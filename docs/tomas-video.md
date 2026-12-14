@@ -5,7 +5,9 @@ Todo se genera solo desde el sitio en producción. Los archivos quedan en `video
 ## Qué hay en `video/`
 | Archivo | Qué es |
 |---|---|
-| `maqueta-sin-voz-en.mp4` | **Corte guía de 4:15**: tomas y diapositivas en los tiempos exactos del guion, con los subtítulos en inglés quemados. Sin audio. |
+| `mou-memory-final-en.mp4` | **Video listo para subir (3:32)**: narración en inglés con voz neuronal (en-US-AndrewNeural), subtítulos sincronizados con la voz y el volumen a −16 LUFS, el estándar de YouTube. Es el respaldo si no alcanzas a grabar tu voz. |
+| `narracion-en.m4a` | Solo la narración, por si quieres usarla en otro editor. |
+| `maqueta-sin-voz-en.mp4` | El mismo corte sin audio, para que grabes tu voz encima leyendo los subtítulos. |
 | `mp4/*.mp4` | Las 7 tomas de pantalla sueltas (1920×1080, 30 fps), para editarlas a tu gusto. |
 | `diapositivas/*.png` | Las 10 diapositivas en 1920×1080. |
 
@@ -19,7 +21,7 @@ Todo se genera solo desde el sitio en producción. Los archivos quedan en `video
 4. Si te adelantas o te atrasas, mueve la voz en el editor; los cortes del video no cambian.
 
 ## Qué toma va en cada sección del guion
-| Sección | Tiempo | Imagen |
+| Sección | Tiempo en el guion | Imagen |
 |---|---|---|
 | 1. Gancho | 0:00–0:20 | `01-gancho`: portada con $84,500 contra $0 |
 | 2. El problema | 0:20–0:50 | Diapositivas 2 y 3, luego `02-ataque-lento` (la ilustración) |
@@ -32,10 +34,13 @@ Todo se genera solo desde el sitio en producción. Los archivos quedan en `video
 | 6. Meko y números | 3:40–4:05 | Diapositivas 7 y 5 |
 | 7. Cierre | 4:05–4:15 | Diapositiva 10 |
 
+> **Tu voz o la voz neuronal.** Con la narración neuronal el video ya se puede entregar. Si grabas la tuya, suena más auténtico y suele ayudar en el voto del público: graba encima de `maqueta-sin-voz-en.mp4`, que ya tiene el ritmo de la narración (cada sección dura lo que su voz más un respiro, sin silencios largos).
+
 ## Volver a generarlo (si cambia el sitio o el guion)
 ```bash
 python3 scripts/grabar-tomas.py                 # graba las tomas desde mou-memory.vercel.app (≈3 min)
+python3 scripts/narracion.py                    # voz neuronal + subtítulos con el tiempo real de cada palabra (≈1 min)
 for f in video/tomas/*.webm; do ffmpeg -y -i "$f" -c:v libx264 -crf 18 -pix_fmt yuv420p -r 30 "video/mp4/$(basename "$f" .webm).mp4"; done
-python3 scripts/maqueta.py en                   # arma el corte guía (≈5 min); «es» para subtítulos en español
+python3 scripts/maqueta.py en                   # arma el corte y, si hay narración, el video final con voz (≈5 min)
 ```
 Para regrabar una sola escena: `python3 scripts/grabar-tomas.py granja`.
