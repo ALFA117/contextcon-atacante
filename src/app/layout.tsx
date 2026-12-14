@@ -1,11 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
-import { AmbientBackground } from "@/components/ambient-background";
+import { Archivo, Inter, JetBrains_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-const grotesk = Space_Grotesk({ variable: "--font-grotesk", subsets: ["latin"], weight: ["500", "600", "700"] });
+const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], weight: ["800", "900"] });
 const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
 
 const SITE = "https://mou-memory.vercel.app";
@@ -25,30 +24,20 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#070b0d" },
-    { media: "(prefers-color-scheme: light)", color: "#f3f6f5" },
-  ],
+  themeColor: "#fffdf5",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
 };
 
-// Aplica el tema guardado (o el del sistema) antes de pintar, sin parpadeo.
-const themeScript = `try{var t=localStorage.getItem("mou-theme");if(!t)t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.dataset.theme=t}catch(e){}`;
-
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" data-theme="dark" suppressHydrationWarning className={`${inter.variable} ${grotesk.variable} ${mono.variable} antialiased`}>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
+    <html lang="es" className={`${inter.variable} ${archivo.variable} ${mono.variable} antialiased`}>
       <body>
         <a href="#contenido" className="skip-link">
           Saltar al contenido
         </a>
         <Providers>
-          <AmbientBackground />
           {children}
         </Providers>
       </body>

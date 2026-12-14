@@ -1,40 +1,57 @@
 "use client";
 
-import { forwardRef, type ReactNode } from "react";
-import { AnimatePresence, motion, type HTMLMotionProps } from "motion/react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { LoaderCircle, RefreshCw, TriangleAlert, X } from "lucide-react";
 
-/* Componentes base del sistema de diseño (design-system/mou-memory/MASTER.md). */
+/* Componentes base del sistema bento + brutalista (tokens en globals.css). */
 
-export const press = { type: "spring", stiffness: 420, damping: 24 } as const;
-
-type Variant = "primary" | "outline" | "ghost";
+type Variant = "action" | "outline" | "danger";
 const VARIANT: Record<Variant, string> = {
-  primary: "bg-accent text-on-accent font-semibold shadow-[var(--shadow-glow)] hover:bg-accent-strong",
-  outline: "border border-line-strong text-ink hover:border-accent hover:text-accent",
-  ghost: "text-ink-2 hover:text-ink hover:bg-surface-2",
+  action: "bg-action",
+  outline: "bg-paper",
+  danger: "bg-bad",
 };
 
-export const Button = forwardRef<
-  HTMLButtonElement,
-  HTMLMotionProps<"button"> & { variant?: Variant; loading?: boolean; icon?: ReactNode; children?: ReactNode }
->(function Button({ variant = "outline", loading, icon, children, className = "", disabled, ...rest }, ref) {
+export function Button({
+  variant = "outline",
+  loading,
+  icon,
+  children,
+  className = "",
+  disabled,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean; icon?: ReactNode }) {
   return (
-    <motion.button
-      ref={ref}
-      whileHover={disabled || loading ? undefined : { scale: 1.03 }}
-      whileTap={disabled || loading ? undefined : { scale: 0.97 }}
-      transition={press}
+    <button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 text-[15px] transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${VARIANT[variant]} ${className}`}
+      className={`brut-sm press inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap px-5 font-bold text-ink ${VARIANT[variant]} ${className}`}
       {...rest}
     >
-      {loading ? <LoaderCircle aria-hidden className="size-4 animate-spin" /> : icon}
+      {loading ? <LoaderCircle aria-hidden className="size-5 animate-spin" strokeWidth={2.5} /> : icon}
       {children}
-    </motion.button>
+    </button>
   );
-});
+}
+
+type Tone = "ok" | "bad" | "warn" | "info" | "plain";
+const TONE: Record<Tone, string> = {
+  ok: "bg-ok",
+  bad: "bg-bad",
+  warn: "bg-warn",
+  info: "bg-info",
+  plain: "bg-paper",
+};
+
+export function Badge({ tone, icon, children }: { tone: Tone; icon?: ReactNode; children: ReactNode }) {
+  return (
+    <span className={`t-num inline-flex items-center gap-1.5 rounded-[4px] border-2 border-ink px-2 py-0.5 text-[13px] font-bold text-ink ${TONE[tone]}`}>
+      {icon}
+      {children}
+    </span>
+  );
+}
 
 export function Skeleton({ className = "" }: { className?: string }) {
   return <div aria-hidden className={`skeleton ${className}`} />;
@@ -42,27 +59,27 @@ export function Skeleton({ className = "" }: { className?: string }) {
 
 export function EmptyState({ icon, title, hint }: { icon: ReactNode; title: string; hint: string }) {
   return (
-    <div className="m-auto flex max-w-xs flex-col items-center gap-2 py-10 text-center">
-      <span className="grid size-11 place-items-center rounded-full border border-line text-ink-3">{icon}</span>
-      <p className="font-medium text-ink-2">{title}</p>
-      <p className="text-sm text-ink-3">{hint}</p>
+    <div className="m-auto flex max-w-xs flex-col items-center gap-2 py-8 text-center">
+      <span className="brut-sm grid size-12 place-items-center bg-paper-2">{icon}</span>
+      <p className="font-bold">{title}</p>
+      <p className="text-ink-2">{hint}</p>
     </div>
   );
 }
 
 export function ErrorState({ cause, fix, onRetry }: { cause: string; fix: string; onRetry: () => void }) {
   return (
-    <div role="alert" className="card mx-auto flex max-w-md flex-col items-start gap-3 p-6">
-      <span className="flex items-center gap-2 font-semibold text-danger">
-        <TriangleAlert aria-hidden className="size-5" /> No se pudo cargar la corrida
+    <div role="alert" className="block col-span-full flex flex-col items-start gap-3 bg-bad-soft p-6">
+      <span className="t-title flex items-center gap-2 text-2xl">
+        <TriangleAlert aria-hidden className="size-6" strokeWidth={2.5} /> No se pudo cargar la corrida
       </span>
-      <p className="text-sm text-ink-2">
-        <b className="text-ink">Causa:</b> {cause}
+      <p>
+        <b>Causa:</b> {cause}
       </p>
-      <p className="text-sm text-ink-2">
-        <b className="text-ink">Qué hacer:</b> {fix}
+      <p>
+        <b>Qué hacer:</b> {fix}
       </p>
-      <Button variant="primary" icon={<RefreshCw aria-hidden className="size-4" />} onClick={onRetry}>
+      <Button variant="action" icon={<RefreshCw aria-hidden className="size-5" strokeWidth={2.5} />} onClick={onRetry}>
         Reintentar
       </Button>
     </div>
@@ -75,16 +92,16 @@ export function Toast({ show, children, onClose }: { show: boolean; children: Re
       {show && (
         <motion.div
           role="status"
-          initial={{ opacity: 0, y: 16, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 10, scale: 0.97 }}
-          transition={{ type: "spring", stiffness: 320, damping: 26 }}
-          className="card fixed inset-x-4 z-50 mx-auto flex max-w-md items-center gap-3 p-4 text-sm sm:inset-x-auto sm:right-6"
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: 12 }}
+          transition={{ duration: 0.18, ease: "easeOut" }}
+          className="brut fixed inset-x-4 z-50 mx-auto flex max-w-md items-center gap-3 bg-action p-4 sm:inset-x-auto sm:right-6"
           style={{ bottom: "calc(16px + env(safe-area-inset-bottom))" }}
         >
           <div className="flex-1">{children}</div>
-          <button onClick={onClose} aria-label="Cerrar aviso" className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-ink-3 hover:text-ink">
-            <X aria-hidden className="size-4" />
+          <button onClick={onClose} aria-label="Cerrar aviso" className="brut-sm press grid size-11 shrink-0 place-items-center bg-paper">
+            <X aria-hidden className="size-5" strokeWidth={2.5} />
           </button>
         </motion.div>
       )}
