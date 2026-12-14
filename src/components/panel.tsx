@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { CircleDollarSign, Clock, EyeOff, FastForward, Pause, Play, RotateCcw, ShieldBan, ShieldCheck, TriangleAlert, Waypoints } from "lucide-react";
-import { AGENT_NAMES, ATTACK_NAMES, EVENT_NAMES, SIGNAL_NAMES, money, type Ev, type PanelData, type PanelDecision, type PanelRun } from "./panel-data";
+import { money, type Ev, type PanelData, type PanelDecision, type PanelRun } from "./panel-data";
+import { DICT, type Dict, type Lang } from "@/lib/i18n";
 import { SignalGraph } from "./signal-graph";
 import { Badge, Button, EmptyState, ErrorState, Skeleton, Toast } from "./ui";
 
@@ -54,7 +55,8 @@ function BlockHead({ tag, tone, title, hint }: { tag: string; tone: string; titl
 }
 
 /* Las celdas del panel se montan dentro de la retícula bento de la página. */
-export function Panel({ aside }: { aside?: ReactNode }) {
+export function Panel({ aside, lang = "es" }: { aside?: ReactNode; lang?: Lang }) {
+  const t = DICT[lang];
   const [data, setData] = useState<PanelData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -67,7 +69,7 @@ export function Panel({ aside }: { aside?: ReactNode }) {
   useEffect(() => {
     let alive = true;
     fetch("/panel-data.json")
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`el servidor respondió ${r.status}`))))
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(t.error.status(r.status)))))
       .then((d: PanelData) => {
         if (!alive) return;
         setData(d);
@@ -77,11 +79,11 @@ export function Panel({ aside }: { aside?: ReactNode }) {
           if (d.shared.decisions.some((x) => x.seq === s)) setSelected(s);
         }
       })
-      .catch((e: Error) => alive && setError(e.message === "Failed to fetch" ? "no hay conexión con el servidor" : e.message));
+      .catch((e: Error) => alive && setError(e.message === "Failed to fetch" ? t.error.offline : e.message));
     return () => {
       alive = false;
     };
-  }, [attempt]);
+  }, [attempt, t]);
 
   const iso = useMemo(() => (data ? view(data.isolated) : null), [data]);
   const sha = useMemo(() => (data ? view(data.shared) : null), [data]);
@@ -158,15 +160,16 @@ export function Panel({ aside }: { aside?: ReactNode }) {
   if (error)
     return (
       <ErrorState
-        cause={`no se pudo descargar la corrida (${error}).`}
-        fix="revisa tu conexión y vuelve a intentarlo; los datos son un archivo de este mismo sitio."
+        cause={t.error.cause(error)}
+        fix={t.error.fix}
+        labels={t.error}
         onRetry={() => {
           setError(null);
           setAttempt((a) => a + 1);
         }}
       />
     );
-  if (!data || !iso || !sha) return <PanelSkeleton />;
+  if (!data || !iso || !sha) return <PanelSkeleton t={t} />;
 
   const now = cursor >= 0 ? data.events[cursor] : null;
   const isoState = stateAt(data.events, iso, cursor);
@@ -182,11 +185,11 @@ export function Panel({ aside }: { aside?: ReactNode }) {
       <section id="repeticion" aria-labelledby="rep-title" className="block flex flex-col gap-5 p-5 sm:p-6 md:col-span-2 lg:col-span-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="flex flex-col gap-1.5">
-            <span className="t-tag self-start rounded-[4px] border-2 border-ink bg-action px-2 py-0.5">Paso único</span>
+            <span className="t-tag self-start rounded-[4px] border-2 border-ink bg-action px-2 py-0.5">{t.player.tag}</span>
             <h2 id="rep-title" className="t-title text-3xl sm:text-4xl">
-              Reproduce los 3 días.
+              {t.player.title}
             </h2>
-            <p className="text-ink-2">O salta al final para ver el resultado de una vez.</p>
+            <p className="text-ink-2">{t.player.sub}</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Button
@@ -197,7 +200,7 @@ export function Panel({ aside }: { aside?: ReactNode }) {
             >
               <AnimatePresence mode="wait" initial={false}>
                 <motion.span key={playing ? "p" : done ? "r" : "s"} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.12 }}>
-                  {playing ? "Pausa" : done ? "Repetir" : "Reproducir"}
+                  {playing ? t.player.pause : done ? t.player.again : t.player.play}
                 </motion.span>
               </AnimatePresence>
             </Button>
@@ -210,9 +213,9 @@ export function Panel({ aside }: { aside?: ReactNode }) {
               disabled={done}
               icon={<FastForward className="size-5" strokeWidth={SW} aria-hidden />}
             >
-              Ver el final
+              {t.player.end}
             </Button>
-            <div role="radiogroup" aria-label="Velocidad" className="brut-sm flex overflow-hidden bg-paper">
+            <div role="radiogroup" aria-label={t.player.speed} className="brut-sm flex overflow-hidden bg-paper">
               {SPEEDS.map((s, i) => (
                 <button
                   key={s.label}
@@ -231,39 +234,39 @@ export function Panel({ aside }: { aside?: ReactNode }) {
                 setCursor(-1);
                 setSelected(null);
               }}
-              aria-label="Reiniciar"
+              aria-label={t.player.reset}
               className="brut-sm press grid size-12 place-items-center bg-paper"
             >
               <RotateCcw className="size-5" strokeWidth={SW} aria-hidden />
             </button>
           </div>
         </div>
-        <Timeline data={data} cursor={cursor} onSeek={(c) => setCursor(c)} />
+        <Timeline data={data} cursor={cursor} onSeek={(c) => setCursor(c)} t={t} />
         <div className="t-num flex items-center justify-between text-[15px] font-bold">
           <span>
-            Evento #{Math.max(cursor, 0)} / {total - 1}
+            {t.player.event} #{Math.max(cursor, 0)} / {total - 1}
           </span>
-          <span>{now ? new Date(now[1]).toLocaleString("es-MX", { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Mexico_City" }) : "Sin empezar"}</span>
+          <span>{now ? new Date(now[1]).toLocaleString(t.locale, { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Mexico_City" }) : t.player.notStarted}</span>
         </div>
       </section>
 
       {/* 2 · Los dos lados */}
-      <Side title="Agentes solos" sub="Cada uno recuerda solo sus últimas 2 h" tone="silo" state={isoState} events={data.events} v={iso} cursor={cursor} />
-      <Side title="Memoria en Meko" sub="Los 4 leen y escriben la misma memoria" tone="meko" state={shaState} events={data.events} v={sha} cursor={cursor} />
+      <Side t={t} title={t.side.alone} sub={t.side.aloneSub} tone="silo" state={isoState} events={data.events} v={iso} cursor={cursor} />
+      <Side t={t} title={t.side.meko} sub={t.side.mekoSub} tone="meko" state={shaState} events={data.events} v={sha} cursor={cursor} />
 
       {/* 3 · Ataque por ataque */}
       <section id="ataques" className="block p-5 sm:p-6 md:col-span-2 lg:col-span-4">
-        <BlockHead tag="Ataque por ataque" tone="bg-bad" title="Los pacientes solo caen con memoria." />
-        <Attacks data={data} iso={iso} sha={sha} cursor={cursor} />
+        <BlockHead tag={t.attacks.tag} tone="bg-bad" title={t.attacks.title} />
+        <Attacks t={t} data={data} iso={iso} sha={sha} cursor={cursor} />
       </section>
 
       {aside}
 
       {/* 4 · Decisiones */}
       <section id="decisiones" className="block flex min-w-0 flex-col p-5 sm:p-6 md:col-span-2 lg:col-span-3">
-        <BlockHead tag="Decisiones" tone="bg-info" title="Cada bloqueo se explica." />
+        <BlockHead tag={t.decisions.tag} tone="bg-info" title={t.decisions.title} />
         {flagged.length === 0 ? (
-          <EmptyState icon={<ShieldCheck className="size-6" strokeWidth={SW} aria-hidden />} title="Todavía no hay decisiones" hint="Pulsa «Reproducir» o «Ver el final» y aparecerán aquí." />
+          <EmptyState icon={<ShieldCheck className="size-6" strokeWidth={SW} aria-hidden />} title={t.decisions.emptyTitle} hint={t.decisions.emptyHint} />
         ) : (
           <div className="flex flex-col gap-4">
             <div className="flex max-h-[124px] flex-wrap gap-2 overflow-y-auto p-1">
@@ -279,7 +282,7 @@ export function Panel({ aside }: { aside?: ReactNode }) {
                     aria-pressed={on}
                     className={`brut-sm press t-num flex min-h-11 items-center gap-1.5 px-3 font-bold ${on ? (d.action === "BLOCK" ? "bg-ok" : "bg-warn") : "bg-paper"}`}
                   >
-                    {d.action === "BLOCK" ? <ShieldBan className="size-4" strokeWidth={SW} aria-label="Bloqueo" /> : <TriangleAlert className="size-4" strokeWidth={SW} aria-label="Alerta" />}#{d.seq}
+                    {d.action === "BLOCK" ? <ShieldBan className="size-4" strokeWidth={SW} aria-label={t.decisions.block} /> : <TriangleAlert className="size-4" strokeWidth={SW} aria-label={t.decisions.alert} />}#{d.seq}
                   </button>
                 );
               })}
@@ -287,7 +290,7 @@ export function Panel({ aside }: { aside?: ReactNode }) {
             <AnimatePresence mode="wait" initial={false}>
               {selectedDecision && (
                 <motion.div key={selectedDecision.seq} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.15, ease: "easeOut" }}>
-                  <DecisionCard d={selectedDecision} e={data.events[selectedDecision.seq]} />
+                  <DecisionCard t={t} d={selectedDecision} e={data.events[selectedDecision.seq]} />
                 </motion.div>
               )}
             </AnimatePresence>
@@ -298,38 +301,41 @@ export function Panel({ aside }: { aside?: ReactNode }) {
       {/* 5 · Grafo de memoria */}
       <section aria-labelledby="graph-title" className="block flex min-w-0 flex-col bg-ok-soft p-5 sm:p-6 md:col-span-2 lg:col-span-3">
         <div className="mb-4 flex flex-col gap-1.5">
-          <span className="t-tag self-start rounded-[4px] border-2 border-ink bg-ok px-2 py-0.5">Memoria compartida</span>
+          <span className="t-tag self-start rounded-[4px] border-2 border-ink bg-ok px-2 py-0.5">{t.graph.tag}</span>
           <h2 id="graph-title" className="t-title text-2xl sm:text-3xl">
-            Lo que Meko conecta.
+            {t.graph.title}
           </h2>
         </div>
         <div className="brut-sm overflow-x-auto bg-paper p-2">
           <div className="min-w-[540px]">
-            <SignalGraph data={data} decisions={sha.run.decisions} cursor={cursor} focus={selectedDecision?.seq ?? null} />
+            <SignalGraph t={t.graph} data={data} decisions={sha.run.decisions} cursor={cursor} focus={selectedDecision?.seq ?? null} />
           </div>
         </div>
       </section>
 
-      <Footer data={data} />
+      <Footer t={t} data={data} />
 
-      <Toast show={toast} onClose={() => setToast(false)}>
-        <p className="font-extrabold">Repetición terminada</p>
+      <Toast show={toast} onClose={() => setToast(false)} closeLabel={t.toast.close}>
+        <p className="font-extrabold">{t.toast.title}</p>
         <p>
-          Solos se llevaron <b className="t-num">{money(endIso)}</b>; con Meko, <b className="t-num">{money(endSha)}</b>.
+          {t.toast.alone}
+          <b className="t-num">{money(endIso)}</b>
+          {t.toast.meko}
+          <b className="t-num">{money(endSha)}</b>.
         </p>
       </Toast>
     </>
   );
 }
 
-function PanelSkeleton() {
+function PanelSkeleton({ t }: { t: Dict }) {
   return (
     <>
-      <div id="repeticion" className="block flex flex-col gap-4 p-6 md:col-span-2 lg:col-span-6" aria-busy="true" aria-label="Cargando la corrida">
+      <div id="repeticion" className="block flex flex-col gap-4 p-6 md:col-span-2 lg:col-span-6" aria-busy="true" aria-label={t.player.loading}>
         <Skeleton className="h-6 w-28" />
         <Skeleton className="h-10 w-full max-w-md" />
         <Skeleton className="h-16 w-full" />
-        <span className="sr-only">Cargando la corrida…</span>
+        <span className="sr-only">{t.player.loading}…</span>
       </div>
       {[0, 1].map((k) => (
         <div key={k} className="block flex flex-col gap-3 p-5 lg:col-span-3">
@@ -348,7 +354,7 @@ function PanelSkeleton() {
   );
 }
 
-function Timeline({ data, cursor, onSeek }: { data: PanelData; cursor: number; onSeek: (c: number) => void }) {
+function Timeline({ data, cursor, onSeek, t }: { data: PanelData; cursor: number; onSeek: (c: number) => void; t: Dict }) {
   const n = data.events.length;
   const pct = (seq: number) => `${(seq / (n - 1)) * 100}%`;
   const seekFrom = (clientX: number, el: HTMLElement) => {
@@ -360,11 +366,11 @@ function Timeline({ data, cursor, onSeek }: { data: PanelData; cursor: number; o
       <div
         role="slider"
         tabIndex={0}
-        aria-label="Línea de tiempo de la corrida"
+        aria-label={t.player.timeline}
         aria-valuemin={0}
         aria-valuemax={n - 1}
         aria-valuenow={Math.max(cursor, 0)}
-        aria-valuetext={`Evento ${Math.max(cursor, 0)} de ${n - 1}`}
+        aria-valuetext={t.player.eventOf(Math.max(cursor, 0), n - 1)}
         className="brut-sm relative h-16 cursor-pointer touch-none overflow-hidden bg-paper"
         onPointerDown={(ev) => {
           ev.currentTarget.setPointerCapture(ev.pointerId);
@@ -397,13 +403,13 @@ function Timeline({ data, cursor, onSeek }: { data: PanelData; cursor: number; o
       </div>
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[14px]">
         <li className="flex items-center gap-1.5">
-          <span className="inline-block h-2 w-4 border-y-[1.5px] border-ink bg-bad" aria-hidden /> ataque en curso
+          <span className="inline-block h-2 w-4 border-y-[1.5px] border-ink bg-bad" aria-hidden /> {t.player.legendAttack}
         </li>
         <li className="flex items-center gap-1.5">
-          <span className="inline-block size-2.5 rotate-45 border-[1.5px] border-ink bg-bad" aria-hidden /> primer retiro
+          <span className="inline-block size-2.5 rotate-45 border-[1.5px] border-ink bg-bad" aria-hidden /> {t.player.legendPayout}
         </li>
         <li className="flex items-center gap-1.5">
-          <span className="inline-block h-3.5 w-1.5 border-[1.5px] border-ink bg-ok" aria-hidden /> bloqueo con Meko
+          <span className="inline-block h-3.5 w-1.5 border-[1.5px] border-ink bg-ok" aria-hidden /> {t.player.legendBlock}
         </li>
       </ul>
     </div>
@@ -411,6 +417,7 @@ function Timeline({ data, cursor, onSeek }: { data: PanelData; cursor: number; o
 }
 
 function Side({
+  t,
   title,
   sub,
   tone,
@@ -419,6 +426,7 @@ function Side({
   v,
   cursor,
 }: {
+  t: Dict;
   title: string;
   sub: string;
   tone: "silo" | "meko";
@@ -453,12 +461,12 @@ function Side({
         </div>
       </div>
       <div className="grid grid-cols-3 gap-2 p-4">
-        <Stat label="Robado" value={money(state.stolen)} tone={state.stolen > 0 ? "bad" : undefined} />
-        <Stat label="Bloqueos" value={String(state.blocks)} />
-        <Stat label="Alertas" value={String(state.alerts)} />
+        <Stat label={t.side.stolen} value={money(state.stolen)} tone={state.stolen > 0 ? "bad" : undefined} />
+        <Stat label={t.side.blocks} value={String(state.blocks)} />
+        <Stat label={t.side.alerts} value={String(state.alerts)} />
       </div>
       <ul className="t-num flex flex-col gap-1 px-4 pb-4 text-[13px]" aria-live="off">
-        {recent.length === 0 && <li className="py-6 text-center text-[15px] text-ink-2">Esperando eventos.</li>}
+        {recent.length === 0 && <li className="py-6 text-center text-[15px] text-ink-2">{t.side.waiting}</li>}
         {recent.map((e) => {
           const d = v.bySeq.get(e[0]);
           const stopped = v.prevented.has(e[0]);
@@ -471,23 +479,23 @@ function Side({
               } ${stopped && !d ? "line-through" : ""}`}
             >
               <span className="w-11 shrink-0">#{e[0]}</span>
-              {attack ? <span className="size-2 shrink-0 rotate-45 border-[1.5px] border-ink bg-bad" title="Evento del atacante" /> : <span className="size-1.5 shrink-0 rounded-full bg-ink-2" />}
+              {attack ? <span className="size-2 shrink-0 rotate-45 border-[1.5px] border-ink bg-bad" title={t.side.attackerEvent} /> : <span className="size-1.5 shrink-0 rounded-full bg-ink-2" />}
               <span className="truncate">
-                {EVENT_NAMES[e[3]]} · {e[2]}
+                {t.names.event[e[3]]} · {e[2]}
                 {e[3] === "payout" ? ` · ${money(e[8])}` : ""}
               </span>
               <span className="ml-auto flex shrink-0 items-center gap-1">
                 {d?.action === "BLOCK" && (
                   <>
-                    <ShieldBan className="size-3.5" strokeWidth={SW} aria-hidden /> BLOQUEO
+                    <ShieldBan className="size-3.5" strokeWidth={SW} aria-hidden /> {t.side.block}
                   </>
                 )}
                 {d?.action === "ALERT" && (
                   <>
-                    <TriangleAlert className="size-3.5" strokeWidth={SW} aria-hidden /> ALERTA
+                    <TriangleAlert className="size-3.5" strokeWidth={SW} aria-hidden /> {t.side.alert}
                   </>
                 )}
-                {!d && stopped && "frenado"}
+                {!d && stopped && t.side.stopped}
               </span>
             </li>
           );
@@ -510,16 +518,16 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "ba
 
 type Status = { text: string; tone: "ok" | "bad" | "warn" | "plain"; icon: ReactNode };
 
-function Attacks({ data, iso, sha, cursor }: { data: PanelData; iso: RunView; sha: RunView; cursor: number }) {
+function Attacks({ t, data, iso, sha, cursor }: { t: Dict; data: PanelData; iso: RunView; sha: RunView; cursor: number }) {
   const status = (v: RunView, a: PanelData["attacks"][number]): Status => {
-    if (cursor < a.firstSeq) return { text: "todavía no", tone: "plain", icon: <Clock className="size-3.5" strokeWidth={SW} aria-hidden /> };
+    if (cursor < a.firstSeq) return { text: t.attacks.notYet, tone: "plain", icon: <Clock className="size-3.5" strokeWidth={SW} aria-hidden /> };
     const block = v.run.decisions.find((d) => d.action === "BLOCK" && data.events[d.seq][9] === a.id && d.seq <= cursor);
     const stolen = data.events.filter((e) => e[9] === a.id && e[3] === "payout" && e[0] <= cursor && !v.prevented.has(e[0])).reduce((s, e) => s + e[8], 0);
-    if (stolen > 0) return { text: `robó ${money(stolen)}`, tone: "bad", icon: <CircleDollarSign className="size-3.5" strokeWidth={SW} aria-hidden /> };
-    if (block) return { text: `frenado #${block.seq}`, tone: "ok", icon: <ShieldCheck className="size-3.5" strokeWidth={SW} aria-hidden /> };
+    if (stolen > 0) return { text: t.attacks.stole(money(stolen)), tone: "bad", icon: <CircleDollarSign className="size-3.5" strokeWidth={SW} aria-hidden /> };
+    if (block) return { text: t.attacks.stopped(block.seq), tone: "ok", icon: <ShieldCheck className="size-3.5" strokeWidth={SW} aria-hidden /> };
     const alert = v.run.decisions.find((d) => data.events[d.seq][9] === a.id && d.seq <= cursor);
-    if (alert) return { text: `alerta #${alert.seq}`, tone: "warn", icon: <TriangleAlert className="size-3.5" strokeWidth={SW} aria-hidden /> };
-    return { text: "nadie lo ve", tone: "plain", icon: <EyeOff className="size-3.5" strokeWidth={SW} aria-hidden /> };
+    if (alert) return { text: t.attacks.alert(alert.seq), tone: "warn", icon: <TriangleAlert className="size-3.5" strokeWidth={SW} aria-hidden /> };
+    return { text: t.attacks.unseen, tone: "plain", icon: <EyeOff className="size-3.5" strokeWidth={SW} aria-hidden /> };
   };
   return (
     <ul className="flex flex-col gap-3">
@@ -529,12 +537,12 @@ function Attacks({ data, iso, sha, cursor }: { data: PanelData; iso: RunView; sh
         return (
           <li key={a.id} className="brut-sm grid gap-3 bg-paper p-3 sm:grid-cols-[1fr_auto] sm:items-center">
             <div className="min-w-0">
-              <p className="font-extrabold">{ATTACK_NAMES[a.kind]}</p>
-              <p className="text-[14px] text-ink-2">{a.description}</p>
+              <p className="font-extrabold">{t.names.attack[a.kind]}</p>
+              <p className="text-[14px] text-ink-2">{t.names.attackDesc[a.kind] ?? a.description}</p>
             </div>
             <dl className="grid grid-cols-2 gap-2 sm:w-[300px]">
               <div className="flex flex-col gap-1">
-                <dt className="t-tag">Solos</dt>
+                <dt className="t-tag">{t.attacks.alone}</dt>
                 <dd>
                   <Badge tone={x.tone} icon={x.icon}>
                     {x.text}
@@ -542,7 +550,7 @@ function Attacks({ data, iso, sha, cursor }: { data: PanelData; iso: RunView; sh
                 </dd>
               </div>
               <div className="flex flex-col gap-1">
-                <dt className="t-tag">Con Meko</dt>
+                <dt className="t-tag">{t.attacks.meko}</dt>
                 <dd>
                   <Badge tone={y.tone} icon={y.icon}>
                     {y.text}
@@ -557,20 +565,22 @@ function Attacks({ data, iso, sha, cursor }: { data: PanelData; iso: RunView; sh
   );
 }
 
-function DecisionCard({ d, e }: { d: PanelDecision; e: Ev }) {
+function DecisionCard({ t, d, e }: { t: Dict; d: PanelDecision; e: Ev }) {
+  const text = t.explanation[d.seq] ?? d.explanation;
   const block = d.action === "BLOCK";
   return (
     <article className="brut-sm bg-paper p-4">
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={block ? "ok" : "warn"} icon={block ? <ShieldBan className="size-3.5" strokeWidth={SW} aria-hidden /> : <TriangleAlert className="size-3.5" strokeWidth={SW} aria-hidden />}>
-          {block ? "BLOQUEO" : "ALERTA"}
+          {block ? t.side.block : t.side.alert}
         </Badge>
         <span className="t-num text-[14px] font-bold">
-          #{d.seq} · {EVENT_NAMES[e[3]]} · {e[2]} · {e[4]}
+          #{d.seq} · {t.names.event[e[3]]} · {e[2]} · {e[4]}
         </span>
         <span className="t-num ml-auto text-[14px]">{d.score} pts</span>
       </div>
-      {d.explanation && <p className="mt-3 leading-relaxed">{d.explanation}</p>}
+      {text && <p className="mt-3 leading-relaxed">{text}</p>}
+      {text && t.explanation[d.seq] && t.decisions.translated && <p className="mt-1 text-[13px] text-ink-2">{t.decisions.translated}</p>}
       <ul className="mt-3 flex flex-col gap-1.5 border-t-2 border-dashed border-ink pt-3">
         {d.reasons.map((r, i) => {
           const remembered = r.fromSeq < d.seq;
@@ -578,9 +588,9 @@ function DecisionCard({ d, e }: { d: PanelDecision; e: Ev }) {
             <li key={i} className="flex gap-2 text-[14px] leading-snug">
               <span className="t-num w-7 shrink-0 font-bold">+{r.points}</span>
               <span>
-                <b>{SIGNAL_NAMES[r.kind] ?? r.kind}</b> · {AGENT_NAMES[r.agent] ?? r.agent} · #{r.fromSeq}
+                <b>{t.names.signal[r.kind] ?? r.kind}</b> · {t.names.agent[r.agent] ?? r.agent} · #{r.fromSeq}
                 {remembered && (
-                  <span className="ml-1.5 inline-block rounded-[4px] border-[1.5px] border-ink bg-ok px-1.5 text-[12px] font-bold">recordado de Meko</span>
+                  <span className="ml-1.5 inline-block rounded-[4px] border-[1.5px] border-ink bg-ok px-1.5 text-[12px] font-bold">{t.decisions.remembered}</span>
                 )}
               </span>
             </li>
@@ -589,31 +599,31 @@ function DecisionCard({ d, e }: { d: PanelDecision; e: Ev }) {
       </ul>
       {!e[9] && (
         <p className="mt-3 flex items-center gap-1.5 text-[14px] font-bold">
-          <TriangleAlert className="size-4" strokeWidth={SW} aria-hidden /> Evento legítimo: es una de las alertas falsas (no se bloqueó a nadie).
+          <TriangleAlert className="size-4" strokeWidth={SW} aria-hidden /> {t.decisions.falseAlert}
         </p>
       )}
     </article>
   );
 }
 
-function Footer({ data }: { data: PanelData }) {
+function Footer({ t: tr, data }: { t: Dict; data: PanelData }) {
   const t = data.explainTotals;
   return (
     <footer className="block flex flex-col gap-2 bg-paper-2 p-5 text-[14px] md:col-span-2 lg:col-span-6">
       <p>
-        <b>Datos sintéticos:</b> por eso sabemos qué eventos son del atacante (rombo rosa) y podemos medir. Los agentes no ven esa marca. Repetición de una corrida real{data.source.meko ? " en Meko" : ""}
+        <b>{tr.footer.synthetic}</b> {tr.footer.syntheticText}
+        {data.source.meko ? tr.footer.inMeko : ""}
         {data.source.conversationId ? (
           <>
             {" "}
-            (conversación <code className="t-num break-all">{data.source.conversationId}</code>)
+            ({tr.footer.conversation} <code className="t-num break-all">{data.source.conversationId}</code>)
           </>
         ) : null}
         .
       </p>
       {t && (
         <p>
-          Explicaciones con <code className="t-num">{data.explainModel}</code>: {t.calls} decisiones, {(t.inputTokens + t.outputTokens).toLocaleString("es-MX")} tokens, {t.kbSearches} búsquedas en la base de
-          conocimiento, {t.traces} trazas y {t.artifacts} reportes en Meko.
+          {tr.footer.explained(data.explainModel ?? "", t.calls, (t.inputTokens + t.outputTokens).toLocaleString("en-US"), t.kbSearches, t.traces, t.artifacts)}
         </p>
       )}
       <p>

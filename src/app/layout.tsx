@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   title: { default: TITLE, template: "%s · Mou Memory" },
   description: DESC,
   applicationName: "Mou Memory",
-  alternates: { canonical: "/" },
+  alternates: { canonical: "/", languages: { es: "/", en: "/en" } },
   openGraph: { type: "website", url: SITE, siteName: "Mou Memory", title: TITLE, description: DESC, locale: "es_MX" },
   twitter: { card: "summary_large_image", title: TITLE, description: DESC },
   robots: { index: true, follow: true },
@@ -34,9 +34,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="es" className={`${inter.variable} ${archivo.variable} ${mono.variable} antialiased`}>
       <body>
-        <a href="#contenido" className="skip-link">
-          Saltar al contenido
-        </a>
         <Providers>
           {children}
         </Providers>

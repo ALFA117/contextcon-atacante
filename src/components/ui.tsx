@@ -67,26 +67,29 @@ export function EmptyState({ icon, title, hint }: { icon: ReactNode; title: stri
   );
 }
 
-export function ErrorState({ cause, fix, onRetry }: { cause: string; fix: string; onRetry: () => void }) {
+type ErrorLabels = { title: string; causeLabel: string; fixLabel: string; retry: string };
+const ERROR_ES: ErrorLabels = { title: "No se pudo cargar la corrida", causeLabel: "Causa:", fixLabel: "Qué hacer:", retry: "Reintentar" };
+
+export function ErrorState({ cause, fix, onRetry, labels = ERROR_ES }: { cause: string; fix: string; onRetry: () => void; labels?: ErrorLabels }) {
   return (
     <div role="alert" className="block col-span-full flex flex-col items-start gap-3 bg-bad-soft p-6">
       <span className="t-title flex items-center gap-2 text-2xl">
-        <TriangleAlert aria-hidden className="size-6" strokeWidth={2.5} /> No se pudo cargar la corrida
+        <TriangleAlert aria-hidden className="size-6" strokeWidth={2.5} /> {labels.title}
       </span>
       <p>
-        <b>Causa:</b> {cause}
+        <b>{labels.causeLabel}</b> {cause}
       </p>
       <p>
-        <b>Qué hacer:</b> {fix}
+        <b>{labels.fixLabel}</b> {fix}
       </p>
       <Button variant="action" icon={<RefreshCw aria-hidden className="size-5" strokeWidth={2.5} />} onClick={onRetry}>
-        Reintentar
+        {labels.retry}
       </Button>
     </div>
   );
 }
 
-export function Toast({ show, children, onClose }: { show: boolean; children: ReactNode; onClose: () => void }) {
+export function Toast({ show, children, onClose, closeLabel = "Cerrar aviso" }: { show: boolean; children: ReactNode; onClose: () => void; closeLabel?: string }) {
   return (
     <AnimatePresence>
       {show && (
@@ -100,7 +103,7 @@ export function Toast({ show, children, onClose }: { show: boolean; children: Re
           style={{ bottom: "calc(16px + env(safe-area-inset-bottom))" }}
         >
           <div className="flex-1">{children}</div>
-          <button onClick={onClose} aria-label="Cerrar aviso" className="brut-sm press grid size-11 shrink-0 place-items-center bg-paper">
+          <button onClick={onClose} aria-label={closeLabel} className="brut-sm press grid size-11 shrink-0 place-items-center bg-paper">
             <X aria-hidden className="size-5" strokeWidth={2.5} />
           </button>
         </motion.div>

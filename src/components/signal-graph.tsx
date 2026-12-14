@@ -2,13 +2,14 @@
 
 import { useMemo } from "react";
 import type { PanelData, PanelDecision } from "./panel-data";
+import { DICT, type Dict } from "@/lib/i18n";
 
 type Col = "subnet" | "ip" | "device" | "user";
-const COLS: { key: Col; label: string; x: number }[] = [
-  { key: "subnet", label: "Subred", x: 105 },
-  { key: "ip", label: "IP", x: 265 },
-  { key: "device", label: "Aparato", x: 425 },
-  { key: "user", label: "Cuenta", x: 570 },
+const COLS: { key: Col; x: number }[] = [
+  { key: "subnet", x: 105 },
+  { key: "ip", x: 265 },
+  { key: "device", x: 425 },
+  { key: "user", x: 570 },
 ];
 const W = 640;
 const H = 400;
@@ -36,11 +37,13 @@ const shortLabel = (id: string) => {
 };
 
 export function SignalGraph({
+  t = DICT.es.graph,
   data,
   decisions,
   cursor,
   focus,
 }: {
+  t?: Dict["graph"];
   data: PanelData;
   decisions: PanelDecision[];
   cursor: number;
@@ -121,14 +124,14 @@ export function SignalGraph({
   }, [data, focus]);
 
   if (graph.nodes.length === 0) {
-    return <div className="flex h-[300px] items-center justify-center text-sm text-ink-2">Todavía no hay nada que conectar.</div>;
+    return <div className="flex h-[300px] items-center justify-center text-sm text-ink-2">{t.empty}</div>;
   }
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Grafo de señales en la memoria compartida">
+    <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={t.aria}>
       {COLS.map((c) => (
         <text key={c.key} x={c.x} y={22} textAnchor="middle" className="fill-ink-2 font-mono text-[12px] uppercase tracking-widest">
-          {c.label}
+          {t.cols[c.key]}
         </text>
       ))}
       {graph.edges.map((ed) => {
@@ -169,9 +172,9 @@ export function SignalGraph({
       })}
       <g transform={`translate(12,${H - 8})`} className="font-mono text-[12px]">
         <circle r={4} cy={-3} className="fill-bad" />
-        <text x={8} className="fill-ink-2">en un bloqueo</text>
+        <text x={8} className="fill-ink-2">{t.inBlock}</text>
         <line x1={118} x2={142} y1={-3} y2={-3} strokeDasharray="4 3" className="stroke-ink" />
-        <text x={148} className="fill-ink-2">conexión que solo existe recordando (Meko)</text>
+        <text x={148} className="fill-ink-2">{t.remembered}</text>
       </g>
     </svg>
   );

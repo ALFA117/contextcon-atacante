@@ -70,43 +70,6 @@ export interface PanelData {
   shared: PanelRun;
 }
 
-export const ATTACK_NAMES: Record<string, string> = {
-  credential_stuffing: "Relleno de credenciales",
-  impossible_travel: "Viaje imposible",
-  device_farm: "Granja de dispositivos",
-  full_ato: "Robo de cuenta (phishing)",
-  low_and_slow: "Ataque lento",
-};
-
-export const EVENT_NAMES: Record<Ev[3], string> = {
-  login_ok: "Inicio de sesión",
-  login_fail: "Intento fallido",
-  password_change: "Cambio de contraseña",
-  email_change: "Cambio de correo",
-  mfa_change: "Cambio de MFA",
-  payout: "Retiro",
-};
-
-export const SIGNAL_NAMES: Record<string, string> = {
-  ip_bruteforce: "Fuerza bruta desde una IP",
-  ip_known_bad: "IP que ya atacó",
-  foreign_fail: "Intento desde el extranjero",
-  foreign_login: "Acceso desde el extranjero",
-  impossible_travel: "Viaje imposible",
-  new_device: "Aparato nuevo",
-  device_shared: "Aparato en varias cuentas",
-  account_change: "Cambio sensible",
-  change_burst: "Varios cambios seguidos",
-  payout_after_change: "Retiro tras un cambio",
-  slow_campaign: "Campaña lenta (memoria)",
-  device_farm: "Granja de dispositivos (memoria)",
-};
-
-export const AGENT_NAMES: Record<string, string> = {
-  "vigilante-login": "Vigilante de inicios de sesión",
-  "vigilante-dispositivos": "Vigilante de dispositivos",
-  "vigilante-comportamiento": "Vigilante de comportamiento",
-  investigador: "Investigador",
-};
+// Los nombres de ataques, eventos, señales y agentes viven en src/lib/i18n.ts (español e inglés).
 
 export const money = (n: number) => `$${n.toLocaleString("es-MX")}`;

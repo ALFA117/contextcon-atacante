@@ -1,10 +1,5 @@
-import { Code2 } from "lucide-react";
-
-const LINKS = [
-  { id: "repeticion", label: "Repetición" },
-  { id: "ataques", label: "Ataques" },
-  { id: "decisiones", label: "Decisiones" },
-];
+import { Code2, Languages } from "lucide-react";
+import { DICT, type Lang } from "@/lib/i18n";
 
 /* Marca propia: un escudo con tres nodos de memoria; el rosa es el atacante. */
 export function Mark({ className = "size-9" }: { className?: string }) {
@@ -19,16 +14,23 @@ export function Mark({ className = "size-9" }: { className?: string }) {
   );
 }
 
-export function SiteNav() {
+export function SiteNav({ lang = "es" }: { lang?: Lang }) {
+  const d = DICT[lang];
+  const t = d.nav;
+  const links = [
+    { id: "repeticion", label: t.replay },
+    { id: "ataques", label: t.attacks },
+    { id: "decisiones", label: t.decisions },
+  ];
   return (
     <header className="sticky top-0 z-40 border-b-[3px] border-ink bg-paper" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-      <nav aria-label="Principal" className="mx-auto flex h-[68px] max-w-[1320px] items-center gap-2 px-4 sm:px-6">
+      <nav aria-label={t.main} className="mx-auto flex h-[68px] max-w-[1320px] items-center gap-2 px-4 sm:px-6">
         <a href="#inicio" className="mr-auto flex min-h-11 items-center gap-2.5">
           <Mark />
-          <span className="t-title text-xl uppercase">Mou Memory</span>
+          <span className="t-title whitespace-nowrap text-lg uppercase min-[380px]:text-xl">Mou Memory</span>
         </a>
         <ul className="hidden items-center gap-2 md:flex">
-          {LINKS.map((l) => (
+          {links.map((l) => (
             <li key={l.id}>
               <a href={`#${l.id}`} className="flex min-h-11 items-center px-3 font-bold underline-offset-[6px] hover:underline hover:decoration-[3px]">
                 {l.label}
@@ -37,12 +39,22 @@ export function SiteNav() {
           ))}
         </ul>
         <a
+          href={d.other.href}
+          hrefLang={lang === "es" ? "en" : "es"}
+          lang={lang === "es" ? "en" : "es"}
+          aria-label={d.other.name}
+          className="brut-sm press flex min-h-11 min-w-11 items-center justify-center gap-1.5 bg-paper px-3 font-bold"
+        >
+          <Languages className="size-5" strokeWidth={2.5} aria-hidden />
+          <span className="t-num">{d.other.label}</span>
+        </a>
+        <a
           href="https://github.com/ALFA117/contextcon-atacante"
           className="brut-sm press flex min-h-11 min-w-11 items-center justify-center gap-2 bg-info px-3 font-bold sm:px-4"
-          aria-label="Código en GitHub"
+          aria-label={t.codeLabel}
         >
           <Code2 className="size-5" strokeWidth={2.5} aria-hidden />
-          <span className="hidden sm:inline">Código</span>
+          <span className="hidden sm:inline">{t.code}</span>
         </a>
       </nav>
     </header>
