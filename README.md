@@ -73,3 +73,31 @@ En la corrida oficial: 13 decisiones explicadas con 6,429 tokens, 8 búsquedas e
 | Granja de dispositivos | 1 aparato entra a 8 cuentas desde IPs distintas | Cada inicio de sesión se ve normal |
 | Robo de cuenta (phishing) | Entra a la primera, cambia MFA, correo y contraseña, retira | Cada evento por separado es legítimo |
 | Ataque lento | 1 intento cada ~2 h en 20 cuentas desde una subred extranjera; días después entra por un proxy mexicano con el aparato de la granja | Solo se conecta recordando señales de horas antes |
+
+## FIX_NOTES (rediseño del panel, 13-dic-2026)
+- **Tabla de ataques en celular:** a 380 px se cortaba la columna «Con Meko» y había que deslizar a los lados. Ahora en celular son tarjetas apiladas y la tabla queda para pantallas medianas en adelante.
+- **Desborde a 320 px:** el grafo de señales tiene un ancho mínimo y estiraba toda la columna. Las tarjetas de la cuadrícula llevan `min-w-0` y el grafo se desliza dentro de su tarjeta.
+- **Texto menor a 12 px:** etiquetas de 10 y 11 px (estadísticas, leyenda, eventos y grafo) subieron a 12 px o más. El texto de la ilustración del hero crece en pantallas angostas.
+- **Áreas táctiles:** velocidades, chips de decisión, botones y enlaces miden 44 px o casi (las velocidades, 40 px de alto y 44 de ancho, dentro de su grupo).
+- **Emojis como íconos:** ⛔ y ⚠️ cambiaron por íconos Lucide con texto. Ningún estado depende solo del color: también cambia la forma (rombo = atacante) y el texto.
+- **Contraste:** el gris de los textos secundarios (zinc-600) no llegaba a 4.5:1. Los tokens nuevos sí, en oscuro y en claro.
+- **Estados:** la carga ahora es un esqueleto con la forma real del panel, el error dice causa y solución y tiene botón de reintentar, y al terminar la repetición sale un aviso con el resultado.
+- **Línea de tiempo accesible:** es un `slider` con teclado (flechas, Shift para saltos grandes) y se puede arrastrar con el dedo.
+
+## DESIGN_NOTES
+- **Sistema de diseño:** `design-system/mou-memory/MASTER.md`, generado con UI/UX Pro Max (`fraud detection security dashboard dark technical`). De ahí salieron el patrón «Trust & Authority», el estilo suizo minimalista y la idea de bóveda azul con verde seguro. Lo adapté así: se mantuvo el verde esmeralda y el rosa de la marca (los mismos de la presentación), el azul bóveda quedó como luz de fondo y se evitaron los indicadores que solo usan color.
+- **Tokens:** `src/app/globals.css` define fondo, superficies, líneas, tres niveles de texto, acento, peligro, alerta e info para oscuro y claro, más radios, sombras y utilidades de texto (`t-display`, `t-title`, `t-eyebrow`, `t-label`, `t-num`). Componentes base en `src/components/ui.tsx`: botón con variantes y carga, esqueleto, estado vacío, estado de error con reintentar y aviso.
+- **Tipografía:** Space Grotesk para títulos, Inter para el cuerpo y JetBrains Mono para montos, eventos e IDs (las mismas de la presentación).
+- **Fondo 3D:** el dado dio la **receta 5, objetos del tema flotando**. La adapté a fraude con objetos en CSS 3D real: escudos (la memoria que protege), candados (cuentas bloqueadas a tiempo) y monedas con canto (el dinero que busca el atacante). Hay dos capas con parallax distinto: la aurora (scroll) y los objetos (puntero y scroll según su profundidad). Al bajar al panel la escena se atenúa sola. En celular se queda la mitad de los objetos; con `prefers-reduced-motion` todo queda quieto.
+- **Hero:** el título es la frase del pitch, y el elemento propio es una ilustración del ataque lento: 20 intentos en 72 h, tres ventanas de 2 h de los vigilantes que solo ven un punto cada una, y la línea de memoria que los une hasta el bloqueo. Un pulso la recorre como único movimiento continuo. Las cifras del hero se leen al compilar del mismo `panel-data.json` que reproduce el panel.
+- **Motion (v15):** entrada escalonada del hero tras hidratar (el HTML del servidor siempre es visible), botones con spring al pasar y al presionar, píldoras con `layoutId` en la navegación, las velocidades y las decisiones, `AnimatePresence` al cambiar de decisión, de estado del botón y de tema, y destello rojo cuando se roba dinero. Todo envuelto en `MotionConfig reducedMotion="user"`.
+- **SEO:** metadatos con canonical, Open Graph y X, imagen OG generada, `robots.txt`, `sitemap.xml`, manifest, ícono SVG, apple-icon y página 404 con `noindex`.
+
+### Prueba de 2 minutos en el celular
+1. Abre https://mou-memory.vercel.app y revisa que el título y las cifras se lean sin hacer zoom.
+2. Toca «Ver la repetición»: debe bajar al panel y empezar sola.
+3. Arrastra el dedo sobre la línea de tiempo hasta el final: «Robado» en silo sube a $84,500 y en Meko se queda en $0, y aparece el aviso.
+4. Baja a «Ataque por ataque»: son tarjetas, sin deslizar a los lados.
+5. En «Alertas y bloqueos» toca un chip (#1653): la explicación cambia con una transición.
+6. Toca el botón de sol/luna: todo pasa a modo claro y se sigue leyendo.
+7. Gira el teléfono: nada se debe salir de la pantalla.
