@@ -34,6 +34,8 @@ interface Profile {
   devices: string[];
   activeFrom: number; // hora del día
   activeTo: number;
+  /** Cambio legítimo de celular: desde esa hora usa un aparato nuevo (ruido realista). */
+  newPhone?: { atHour: number; deviceId: string };
 }
 
 const START = Date.UTC(2027, 0, 4, 6, 0, 0); // lunes 4-ene-2027 00:00 CDMX
@@ -62,6 +64,7 @@ export function generateDataset({ seed = 42, users = 50, normalEvents = 1940 }: 
       devices: Array.from({ length: int(1, 2) }, () => `dev-${hex(6)}`),
       activeFrom: from,
       activeTo: from + int(10, 14),
+      newPhone: r() < 0.12 ? { atHour: int(12, 60), deviceId: `dev-${hex(6)}` } : undefined,
     };
   });
 
@@ -90,7 +93,8 @@ export function generateDataset({ seed = 42, users = 50, normalEvents = 1940 }: 
   const at = (hour: number, min = 0) => START + hour * 3600_000 + min * 60_000;
 
   // ---------- Tráfico normal (con ruido realista) ----------
-  // Un viajero legítimo: Edgar-like que vuela a Madrid (debe NO ser falsa alarma si se razona el tiempo de vuelo).
+  // Un viajero legítimo que vuela a Madrid: sin actividad durante el vuelo (horas 26 a 38) y luego entra desde España.
+  // Debe NO ser falsa alarma, porque el tiempo entre ciudades es posible.
   const traveler = profiles[7];
   let normal = 0;
   while (normal < normalEvents) {
@@ -98,10 +102,11 @@ export function generateDataset({ seed = 42, users = 50, normalEvents = 1940 }: 
     const day = int(0, 2);
     const hour = day * 24 + int(p.activeFrom, Math.min(p.activeTo, 23));
     const t = at(hour, int(0, 59));
-    const abroad = p === traveler && hour >= 30;
+    if (p === traveler && hour >= 26 && hour < 38) continue; // va en el avión
+    const abroad = p === traveler && hour >= 38;
     const city: City = abroad ? "Madrid" : p.home;
     const ip = abroad ? `88.${int(0, 31)}.${int(0, 255)}.${int(1, 254)}` : r() < 0.7 ? p.ip : p.mobileIp;
-    const deviceId = pick(p.devices);
+    const deviceId = p.newPhone && hour >= p.newPhone.atHour ? p.newPhone.deviceId : pick(p.devices);
     const roll = r();
     if (roll < 0.05) {
       // se equivoca de contraseña y luego entra
@@ -162,7 +167,7 @@ export function generateDataset({ seed = 42, users = 50, normalEvents = 1940 }: 
     const ips = v.map(() => ipMx());
     const id = addAttack("device_farm", "Un mismo dispositivo entra a 8 cuentas desde IPs residenciales distintas durante el día.", v.map((u) => u.id), ips, [farmDevice]);
     v.forEach((u, i) => {
-      const t = at(20 + i * 1.5, int(0, 50));
+      const t = at(28 + i * 1.5, int(0, 50));
       ev({ userId: u.id, type: "login_ok", ip: ips[i], city: u.home, deviceId: farmDevice }, t, id);
       if (i % 3 === 2) ev({ userId: u.id, type: "payout", ip: ips[i], city: u.home, deviceId: farmDevice, amount: int(40, 90) * 100 }, t + 7 * 60_000, id);
     });
@@ -184,8 +189,9 @@ export function generateDataset({ seed = 42, users = 50, normalEvents = 1940 }: 
     ev({ userId: v.id, type: "payout", ip, city, deviceId: dev, amount: 45_000 }, t0 + 12 * 60_000, id);
   }
 
-  // A5 ataque lento: una subred rota IPs, 1 intento cada ~40 min en 20 cuentas durante 2 días.
-  // Al final entra a una cuenta usando el MISMO dispositivo de la granja (A3): solo se conecta con memoria.
+  // A5 ataque lento: una subred extranjera rota IPs y hace 1 intento cada ~2 h en 20 cuentas durante 2 días.
+  // Al final entra a una de esas cuentas por un proxy residencial MEXICANO, desde la ciudad de la víctima,
+  // usando el MISMO aparato de la granja (A3). Ese acceso, solo, se ve normal: únicamente se conecta con memoria.
   {
     const v = takeVictims(20);
     const subnet = `185.220.${int(100, 103)}`;
@@ -196,11 +202,11 @@ export function generateDataset({ seed = 42, users = 50, normalEvents = 1940 }: 
       ips.push(ip);
       ev({ userId: u.id, type: "login_fail", ip, city: "Ámsterdam", deviceId: `dev-${hex(6)}` }, at(8 + i * 2, int(0, 59)), id);
     });
-    const finalIp = `${subnet}.${int(1, 254)}`;
+    const finalIp = ipMx();
     ips.push(finalIp);
     const tf = at(62, 20);
-    ev({ userId: v[19].id, type: "login_ok", ip: finalIp, city: "Ámsterdam", deviceId: farmDevice }, tf, id);
-    ev({ userId: v[19].id, type: "payout", ip: finalIp, city: "Ámsterdam", deviceId: farmDevice, amount: 27_000 }, tf + 10 * 60_000, id);
+    ev({ userId: v[19].id, type: "login_ok", ip: finalIp, city: v[19].home, deviceId: farmDevice }, tf, id);
+    ev({ userId: v[19].id, type: "payout", ip: finalIp, city: v[19].home, deviceId: farmDevice, amount: 27_000 }, tf + 10 * 60_000, id);
   }
 
   // ---------- Ordenar y numerar ----------

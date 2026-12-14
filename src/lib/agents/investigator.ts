@@ -1,0 +1,65 @@
+import type { AuthEvent } from "../data/types";
+import type { SignalMemory } from "./memory";
+import { entitiesOf, type Action, type Decision, type Reason, type Signal } from "./types";
+
+export const BLOCK_AT = 4;
+export const ALERT_AT = 3;
+
+/**
+ * Junta las señales del evento actual con las que recuerda la memoria compartida y decide.
+ * Cada tipo de señal cuenta una sola vez (la más grave), para que repetir lo mismo no infle el puntaje.
+ * Dos patrones solo aparecen al juntar historia de varias horas y varios agentes:
+ *  - campaña lenta: intentos fallidos desde una misma subred en 5+ cuentas distintas;
+ *  - granja: un mismo aparato nuevo en 3+ cuentas distintas.
+ */
+export function score(current: Signal[], recalled: Signal[], e: AuthEvent): { score: number; reasons: Reason[] } {
+  const all = new Map<string, Signal>();
+  [...recalled, ...current].forEach((s) => all.set(s.id, s));
+  const sigs = [...all.values()];
+  const reasons: Reason[] = [];
+
+  const best = new Map<string, Signal>();
+  for (const s of sigs) {
+    // Solo cuentan para esta cuenta las señales de su usuario o de la IP/subred/aparato que trae este evento.
+    const prev = best.get(s.kind);
+    if (!prev || s.severity > prev.severity || (s.severity === prev.severity && s.seq > prev.seq)) best.set(s.kind, s);
+  }
+  for (const s of best.values()) reasons.push({ kind: s.kind, points: s.severity, agent: s.agent, fromSeq: s.seq, detail: s.text });
+
+  const net = `subnet:${e.ip.split(".").slice(0, 3).join(".")}`;
+  const slow = sigs.filter((s) => s.kind === "foreign_fail" && s.entities.includes(net));
+  const slowUsers = new Set(slow.map((s) => s.userId));
+  if (slowUsers.size >= 5) {
+    const first = Math.min(...slow.map((s) => s.seq));
+    reasons.push({ kind: "slow_campaign", points: 3, agent: "investigador", fromSeq: first, detail: `La subred ${net.slice(7)} ha fallado en ${slowUsers.size} cuentas distintas desde el evento #${first}: es una campaña lenta.` });
+  }
+
+  const dev = `device:${e.deviceId}`;
+  const farm = sigs.filter((s) => s.kind === "new_device" && s.entities.includes(dev));
+  const farmUsers = new Set(farm.map((s) => s.userId));
+  if (farmUsers.size >= 3) {
+    const first = Math.min(...farm.map((s) => s.seq));
+    reasons.push({ kind: "device_farm", points: 3, agent: "investigador", fromSeq: first, detail: `El aparato ${e.deviceId} apareció como nuevo en ${farmUsers.size} cuentas distintas desde el evento #${first}: es una granja de dispositivos.` });
+  }
+
+  return { score: reasons.reduce((a, r) => a + r.points, 0), reasons };
+}
+
+export class Investigator {
+  readonly name = "investigador" as const;
+  constructor(private readonly memory: SignalMemory) {}
+
+  /** Devuelve una decisión o null si no hizo falta investigar. */
+  async investigate(e: AuthEvent, current: Signal[]): Promise<Decision | null> {
+    const entities = entitiesOf(e);
+    const sensitive = e.type !== "login_fail" && e.type !== "login_ok";
+    // Solo investiga lo que trae una señal nueva o lo que mueve dinero o la seguridad de la cuenta.
+    if (current.length === 0 && !sensitive) return null;
+    const recalled = this.memory.mightKnow(entities) ? await this.memory.recall(entities, e.seq) : [];
+    if (current.length === 0 && recalled.length === 0) return null;
+    const memoryHits = recalled.filter((s) => s.seq < e.seq).length;
+    const { score: points, reasons } = score(current, recalled, e);
+    const action: Action = points >= BLOCK_AT ? "BLOCK" : points >= ALERT_AT ? "ALERT" : "ALLOW";
+    return { seq: e.seq, eventId: e.id, userId: e.userId, eventType: e.type, action, score: points, reasons, memoryHits, attackId: e.attackId };
+  }
+}

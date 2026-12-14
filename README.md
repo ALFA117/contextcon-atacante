@@ -5,8 +5,9 @@ Sistema multiagente que detecta robos de cuenta compartiendo señales en **Meko*
 ## Estado
 - [x] Cliente de Meko por MCP (`src/lib/meko.ts`)
 - [x] Generador de ~2,000 eventos sintéticos con 5 ataques sembrados y respuestas correctas (`src/lib/data/`)
-- [ ] Agentes vigilantes e investigador
-- [ ] Comparación con Meko vs. sin Meko
+- [x] 3 vigilantes (inicios de sesión, dispositivos, comportamiento) e Investigador (`src/lib/agents/`)
+- [x] Comparación con Meko vs. sin memoria compartida (`pnpm run:compare 42 --meko`)
+- [ ] Explicación de decisiones con el modelo (Groq) y trazas en Meko
 - [ ] Panel en vivo
 
 ## Correrlo
@@ -16,7 +17,26 @@ cp .env.example .env.local   # y pon tus llaves
 pnpm test                    # pruebas
 pnpm data:gen                # genera data/events-seed{42,7,1337}.json
 pnpm meko:smoke              # prueba la conexión con Meko (gasta 1 memory search)
+pnpm run:compare 42          # compara sin memoria vs. memoria compartida local (desarrollo)
+pnpm run:compare 42 --meko   # lo mismo con Meko real (~105 memory searches)
 ```
+
+## Resultado con Meko real (semilla 42, 1,998 eventos)
+| Métrica | Sin memoria compartida | Memoria compartida (Meko) |
+|---|---|---|
+| Ataques detectados (de 5) | 3 | **5** |
+| Frenados antes del primer retiro | 2 | **5** |
+| Dinero robado | $84,500 | **$0** |
+| Alertas falsas | 0 | 2 |
+| Usuarios legítimos congelados | 0 | 0 |
+
+El ataque lento se identifica **1,201 eventos antes** de que intente retirar. Detalle completo en [`results/seed42-meko.md`](results/seed42-meko.md).
+
+## Cómo funciona
+- Cada vigilante solo recuerda por su cuenta **2 horas**, como un agente con contexto limitado.
+- Cada señal se guarda en Meko (`memory_add`, mismo `run_id` por corrida) y el Investigador la recupera con `memory_search` cuando un evento la necesita.
+- Dos patrones solo existen juntando horas de historia de varios agentes: la **campaña lenta** (una subred que falla en 5+ cuentas) y la **granja** (un aparato nuevo en 3+ cuentas).
+- Sin memoria compartida, el Investigador solo ve las señales del evento actual.
 
 ## Ataques sembrados
 | Ataque | Qué hace | Por qué cuesta detectarlo |

@@ -1,0 +1,154 @@
+import type { AuthEvent } from "../data/types";
+import type { AgentName, Signal, SignalKind } from "./types";
+
+/**
+ * Los vigilantes solo recuerdan por su cuenta una ventana corta (por defecto 2 horas), como un agente
+ * con contexto limitado. Lo que pasa antes de esa ventana solo se conserva si se comparte en la memoria.
+ */
+export const WINDOW_MS = 2 * 3600_000;
+
+const t = (e: AuthEvent) => Date.parse(e.ts);
+const subnet = (ip: string) => ip.split(".").slice(0, 3).join(".");
+const isSensitive = (e: AuthEvent) => e.type === "mfa_change" || e.type === "email_change" || e.type === "password_change";
+
+let counter = 0;
+function signal(
+  agent: AgentName,
+  e: AuthEvent,
+  kind: SignalKind,
+  severity: 1 | 2 | 3,
+  entities: string[],
+  text: string,
+): Signal {
+  return { id: `s${++counter}-${e.seq}-${kind}`, kind, severity, agent, seq: e.seq, ts: e.ts, userId: e.userId, entities, text };
+}
+
+export interface Watcher {
+  readonly name: AgentName;
+  observe(e: AuthEvent): Signal[];
+}
+
+function haversineKm(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
+  const R = 6371;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLon = ((b.lon - a.lon) * Math.PI) / 180;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+
+/** Fuerza bruta por IP, intentos y accesos desde el extranjero, viaje imposible. */
+export class LoginWatcher implements Watcher {
+  readonly name = "vigilante-login" as const;
+  private fails: { ip: string; user: string; ms: number }[] = [];
+  private badIps = new Map<string, number>(); // ip -> ms en que se marcó
+  private lastLogin = new Map<string, AuthEvent>(); // perfil del usuario (último acceso)
+
+  constructor(private readonly windowMs = WINDOW_MS) {}
+
+  observe(e: AuthEvent): Signal[] {
+    const out: Signal[] = [];
+    const ms = t(e);
+    this.fails = this.fails.filter((f) => ms - f.ms <= this.windowMs);
+    for (const [ip, at] of this.badIps) if (ms - at > this.windowMs) this.badIps.delete(ip);
+    const ipE = `ip:${e.ip}`;
+    const netE = `subnet:${subnet(e.ip)}`;
+    const userE = `user:${e.userId}`;
+
+    if (this.badIps.has(e.ip)) {
+      out.push(signal(this.name, e, "ip_known_bad", 3, [ipE, netE, userE], `La IP ${e.ip} ya hizo fuerza bruta hace poco y ahora aparece en la cuenta ${e.userId} (${e.type}).`));
+    }
+
+    if (e.type === "login_fail") {
+      this.fails.push({ ip: e.ip, user: e.userId, ms });
+      const recent = this.fails.filter((f) => f.ip === e.ip && ms - f.ms <= 10 * 60_000);
+      const users = new Set(recent.map((f) => f.user));
+      if (users.size >= 5 && !this.badIps.has(e.ip)) {
+        this.badIps.set(e.ip, ms);
+        out.push(signal(this.name, e, "ip_bruteforce", 3, [ipE, netE], `La IP ${e.ip} falló el inicio de sesión en ${users.size} cuentas distintas en menos de 10 minutos (relleno de credenciales).`));
+      }
+      if (e.country !== "MX") {
+        out.push(signal(this.name, e, "foreign_fail", 1, [ipE, netE, userE], `Intento fallido en la cuenta ${e.userId} desde ${e.city} (${e.country}), IP ${e.ip}, subred ${subnet(e.ip)}.`));
+      }
+    }
+
+    if (e.type === "login_ok") {
+      const prev = this.lastLogin.get(e.userId);
+      if (prev) {
+        const km = haversineKm(prev, e);
+        const hours = Math.max((ms - t(prev)) / 3600_000, 1 / 60);
+        if (km > 500 && km / hours > 900) {
+          out.push(signal(this.name, e, "impossible_travel", 3, [userE, ipE, `device:${e.deviceId}`], `Viaje imposible en ${e.userId}: de ${prev.city} a ${e.city} (${Math.round(km)} km) en ${Math.round(hours * 60)} minutos.`));
+        }
+      }
+      if (e.country !== "MX") {
+        out.push(signal(this.name, e, "foreign_login", 1, [userE, ipE, netE], `Inicio de sesión de ${e.userId} desde ${e.city} (${e.country}), IP ${e.ip}.`));
+      }
+      this.lastLogin.set(e.userId, e);
+    }
+    return out;
+  }
+}
+
+/** Aparatos nuevos por usuario y aparatos usados en varias cuentas. */
+export class DeviceWatcher implements Watcher {
+  readonly name = "vigilante-dispositivos" as const;
+  private known = new Map<string, Set<string>>(); // usuario -> aparatos conocidos (perfil)
+  private logins = new Map<string, number>(); // usuario -> accesos vistos (en los primeros 6 se aprenden sus aparatos)
+  private seen: { device: string; user: string; ms: number }[] = [];
+
+  constructor(private readonly windowMs = WINDOW_MS) {}
+
+  observe(e: AuthEvent): Signal[] {
+    const out: Signal[] = [];
+    if (e.type !== "login_ok") return out;
+    const ms = t(e);
+    const devE = `device:${e.deviceId}`;
+    const userE = `user:${e.userId}`;
+    const mine = this.known.get(e.userId) ?? new Set<string>();
+    this.known.set(e.userId, mine);
+    const n = (this.logins.get(e.userId) ?? 0) + 1;
+    this.logins.set(e.userId, n);
+    const learning = n <= 6;
+    if (learning) {
+      mine.add(e.deviceId); // periodo de aprendizaje: sus aparatos habituales
+    } else if (!mine.has(e.deviceId)) {
+      mine.add(e.deviceId);
+      out.push(signal(this.name, e, "new_device", 1, [userE, devE], `La cuenta ${e.userId} entró con un aparato nuevo (${e.deviceId}) desde ${e.city}, IP ${e.ip}.`));
+    }
+    this.seen = this.seen.filter((s) => ms - s.ms <= this.windowMs);
+    this.seen.push({ device: e.deviceId, user: e.userId, ms });
+    const users = new Set(this.seen.filter((s) => s.device === e.deviceId).map((s) => s.user));
+    if (users.size >= 3) {
+      out.push(signal(this.name, e, "device_shared", 3, [devE, userE], `El aparato ${e.deviceId} entró a ${users.size} cuentas distintas en menos de 2 horas.`));
+    }
+    return out;
+  }
+}
+
+/** Cambios sensibles en la cuenta y retiros después de esos cambios. */
+export class BehaviorWatcher implements Watcher {
+  readonly name = "vigilante-comportamiento" as const;
+  private changes = new Map<string, number[]>(); // usuario -> ms de cambios
+
+  constructor(private readonly windowMs = WINDOW_MS) {}
+
+  observe(e: AuthEvent): Signal[] {
+    const out: Signal[] = [];
+    const ms = t(e);
+    const userE = `user:${e.userId}`;
+    const list = (this.changes.get(e.userId) ?? []).filter((c) => ms - c <= this.windowMs);
+    if (isSensitive(e)) {
+      list.push(ms);
+      out.push(signal(this.name, e, "account_change", 1, [userE, `device:${e.deviceId}`], `La cuenta ${e.userId} hizo ${e.type} desde ${e.city}, aparato ${e.deviceId}.`));
+      const burst = list.filter((c) => ms - c <= 30 * 60_000).length;
+      if (burst >= 2) {
+        out.push(signal(this.name, e, "change_burst", 2, [userE], `La cuenta ${e.userId} hizo ${burst} cambios sensibles en menos de 30 minutos.`));
+      }
+    }
+    if (e.type === "payout" && list.some((c) => ms - c <= 60 * 60_000)) {
+      out.push(signal(this.name, e, "payout_after_change", 2, [userE], `La cuenta ${e.userId} retiró $${e.amount} menos de una hora después de un cambio sensible.`));
+    }
+    this.changes.set(e.userId, list);
+    return out;
+  }
+}

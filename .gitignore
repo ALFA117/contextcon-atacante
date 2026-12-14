@@ -43,3 +43,7 @@ next-env.d.ts
 
 # datos generados (se regeneran con pnpm data:gen)
 /data/*.json
+
+# corridas de desarrollo (solo se guardan las de Meko completas)
+/results/*-local*
+/results/*-[0-9][0-9]*.*
