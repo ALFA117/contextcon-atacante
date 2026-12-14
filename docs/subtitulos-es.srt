@@ -1,0 +1,295 @@
+1
+00:00:00,300 --> 00:00:03,006
+Los mismos cuatro agentes.
+
+2
+00:00:03,056 --> 00:00:05,869
+Los mismos dos mil eventos.
+
+3
+00:00:05,919 --> 00:00:08,519
+Cinco ataques escondidos.
+
+4
+00:00:08,569 --> 00:00:14,031
+A la izquierda los atacantes se
+llevan 84 mil pesos.
+
+5
+00:00:14,081 --> 00:00:16,046
+A la derecha, nada.
+
+6
+00:00:16,096 --> 00:00:19,650
+La única diferencia es la memoria.
+
+7
+00:00:20,300 --> 00:00:24,125
+Los equipos antifraude ya usan
+varios agentes:
+
+8
+00:00:24,175 --> 00:00:30,612
+uno vigila inicios de sesión, otro
+dispositivos, otro el comportamiento de la
+
+9
+00:00:30,662 --> 00:00:31,201
+cuenta.
+
+10
+00:00:31,251 --> 00:00:36,930
+Pero cada agente vive en su silo, con una
+ventana de contexto corta.
+
+11
+00:00:36,980 --> 00:00:40,047
+Un atacante listo lo sabe y va lento:
+
+12
+00:00:40,097 --> 00:00:45,438
+un intento cada dos horas, con IPs que
+rotan, en veinte cuentas.
+
+13
+00:00:45,488 --> 00:00:49,650
+Ningún agente ve lo suficiente
+para dar la alarma.
+
+14
+00:00:50,300 --> 00:00:56,862
+Mou Memory les da a esos agentes una sola
+memoria compartida en Meko.
+
+15
+00:00:56,912 --> 00:01:02,132
+Tres vigilantes escriben cada
+señal sospechosa en Meko.
+
+16
+00:01:02,182 --> 00:01:09,702
+Un agente Investigador recupera todo lo que
+Meko sabe de la IP, el aparato y la
+
+17
+00:01:09,752 --> 00:01:12,002
+cuenta antes de decidir:
+
+18
+00:01:12,052 --> 00:01:15,068
+dejar pasar, alertar o bloquear.
+
+19
+00:01:15,118 --> 00:01:22,829
+Cada vigilante solo recuerda dos horas por su
+cuenta; lo más viejo sobrevive solo
+
+20
+00:01:22,879 --> 00:01:24,650
+porque se comparte.
+
+21
+00:01:25,300 --> 00:01:27,134
+Primero los fáciles:
+
+22
+00:01:27,184 --> 00:01:34,953
+quince intentos desde una IP en cuatro minutos,
+un acceso desde Moscú cinco minutos
+
+23
+00:01:35,003 --> 00:01:37,309
+después de uno en México.
+
+24
+00:01:37,359 --> 00:01:41,454
+Los dos sistemas los atrapan,
+y eso importa:
+
+25
+00:01:41,504 --> 00:01:43,715
+la comparación es justa.
+
+26
+00:01:43,765 --> 00:01:49,650
+La diferencia aparece cuando el ataque
+se reparte en el tiempo.
+
+27
+00:01:50,300 --> 00:01:56,289
+Aquí un solo celular entra a ocho cuentas
+distintas, cada una desde una IP
+
+28
+00:01:56,339 --> 00:02:00,206
+residencial diferente y con
+horas de diferencia.
+
+29
+00:02:00,256 --> 00:02:02,246
+Cada acceso se ve normal.
+
+30
+00:02:02,296 --> 00:02:05,265
+Sin memoria compartida nadie lo nota.
+
+31
+00:02:05,315 --> 00:02:11,957
+Con Meko, el Investigador recuerda que ese
+aparato ya apareció como nuevo en otras
+
+32
+00:02:12,007 --> 00:02:14,650
+dos cuentas y bloquea la tercera.
+
+33
+00:02:15,300 --> 00:02:15,832
+Phishing.
+
+34
+00:02:15,882 --> 00:02:20,682
+El atacante tiene la contraseña correcta,
+así que no hay intentos fallidos.
+
+35
+00:02:20,732 --> 00:02:25,532
+Aparato nuevo, cambio de MFA, cambio de
+correo y un retiro de 45 mil pesos.
+
+36
+00:02:25,582 --> 00:02:28,701
+El sistema aislado solo alerta
+y el dinero se va.
+
+37
+00:02:28,751 --> 00:02:33,939
+Con Meko, el aparato nuevo y los cambios se
+conectan y la cuenta se congela antes
+
+38
+00:02:33,989 --> 00:02:34,650
+del retiro.
+
+39
+00:02:35,300 --> 00:02:37,325
+Y este es el que importa.
+
+40
+00:02:37,375 --> 00:02:43,300
+Una subred extranjera prueba una cuenta
+cada dos horas durante dos días.
+
+41
+00:02:43,350 --> 00:02:50,105
+En el evento 456, Meko ya la vio fallar en cinco
+cuentas a lo largo de horas, y el
+
+42
+00:02:50,155 --> 00:02:52,014
+Investigador la nombra:
+
+43
+00:02:52,064 --> 00:02:53,176
+campaña lenta.
+
+44
+00:02:53,226 --> 00:02:59,400
+Mil doscientos eventos después, el atacante
+vuelve por un proxy residencial
+
+45
+00:02:59,450 --> 00:03:02,720
+mexicano, desde la ciudad de la víctima.
+
+46
+00:03:02,770 --> 00:03:09,110
+Por sí solo, ese acceso se ve normal, pero
+usa el mismo celular de la granja.
+
+47
+00:03:09,160 --> 00:03:10,521
+Meko lo recuerda.
+
+48
+00:03:10,571 --> 00:03:11,932
+Cuenta congelada.
+
+49
+00:03:11,982 --> 00:03:14,173
+Miren las líneas punteadas:
+
+50
+00:03:14,223 --> 00:03:19,650
+esas conexiones solo existen porque los
+agentes comparten memoria.
+
+51
+00:03:20,300 --> 00:03:25,753
+Cada alerta y bloqueo trae una explicación que
+un juez lee en veinte segundos:
+
+52
+00:03:25,803 --> 00:03:31,608
+qué agentes vieron qué, en qué evento y qué
+patrón de nuestra guía de fraude, en la
+
+53
+00:03:31,658 --> 00:03:34,218
+base de conocimiento de Meko, aplica.
+
+54
+00:03:34,268 --> 00:03:39,650
+Cada decisión también queda en Meko como
+traza, con un reporte del incidente.
+
+55
+00:03:40,300 --> 00:03:41,208
+Usamos todo Meko:
+
+56
+00:03:41,258 --> 00:03:45,772
+memoria compartida para las señales, base de
+conocimiento para la guía de fraude,
+
+57
+00:03:45,822 --> 00:03:50,506
+conversaciones para las trazas, artefactos para
+los reportes y conteo de tokens para
+
+58
+00:03:50,556 --> 00:03:51,464
+cada explicación.
+
+59
+00:03:51,514 --> 00:03:53,831
+El resultado en una corrida real con Meko:
+
+60
+00:03:53,881 --> 00:03:58,508
+cinco de cinco ataques frenados antes de que
+saliera dinero, contra dos sin memoria
+
+61
+00:03:58,558 --> 00:03:59,128
+compartida.
+
+62
+00:03:59,178 --> 00:04:01,269
+Cero pesos robados en lugar de 84 mil.
+
+63
+00:04:01,319 --> 00:04:04,650
+Ningún usuario legítimo bloqueado y
+solo dos alertas falsas.
+
+64
+00:04:05,300 --> 00:04:08,540
+Los atacantes son pacientes.
+
+65
+00:04:08,590 --> 00:04:12,418
+Ahora nuestros agentes recuerdan.
+
+66
+00:04:12,468 --> 00:04:14,650
+Esto es Mou Memory.

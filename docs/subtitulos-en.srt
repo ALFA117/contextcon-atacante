@@ -1,0 +1,311 @@
+1
+00:00:00,300 --> 00:00:02,180
+Same four AI agents.
+
+2
+00:00:02,230 --> 00:00:05,172
+Same two thousand login events.
+
+3
+00:00:05,222 --> 00:00:07,103
+Five hidden attacks.
+
+4
+00:00:07,153 --> 00:00:13,762
+On the left, the attackers walk away with
+eighty-four thousand pesos.
+
+5
+00:00:13,812 --> 00:00:16,754
+On the right, they get nothing.
+
+6
+00:00:16,804 --> 00:00:19,650
+The only difference is memory.
+
+7
+00:00:20,300 --> 00:00:24,308
+Fraud teams already use several
+detection agents:
+
+8
+00:00:24,358 --> 00:00:30,105
+one watches logins, one watches devices,
+one watches account behavior.
+
+9
+00:00:30,155 --> 00:00:35,571
+But each agent lives in its own silo,
+with a short context window.
+
+10
+00:00:35,621 --> 00:00:37,890
+A smart attacker knows this.
+
+11
+00:00:37,940 --> 00:00:38,967
+They go slow.
+
+12
+00:00:39,017 --> 00:00:45,426
+One failed attempt every two hours, from
+rotating IPs, across twenty accounts.
+
+13
+00:00:45,476 --> 00:00:49,650
+No single agent ever sees enough
+to raise an alarm.
+
+14
+00:00:50,300 --> 00:00:56,424
+Mou Memory gives those agents one
+shared memory, built on Meko.
+
+15
+00:00:56,474 --> 00:01:01,619
+Three watchers write every
+suspicious signal to Meko.
+
+16
+00:01:01,669 --> 00:01:09,851
+An Investigator agent recalls everything Meko
+knows about the IP, the device and the
+
+17
+00:01:09,901 --> 00:01:12,203
+account before deciding:
+
+18
+00:01:12,253 --> 00:01:14,457
+allow, alert, or block.
+
+19
+00:01:14,507 --> 00:01:19,848
+Each watcher still only remembers
+two hours on its own.
+
+20
+00:01:19,898 --> 00:01:24,650
+Anything older survives only
+because it's shared.
+
+21
+00:01:25,300 --> 00:01:27,275
+First, the easy ones.
+
+22
+00:01:27,325 --> 00:01:32,097
+Fifteen failed logins from one
+IP in four minutes.
+
+23
+00:01:32,147 --> 00:01:37,402
+A login from Moscow five minutes
+after one from Mexico.
+
+24
+00:01:37,452 --> 00:01:39,813
+Both systems catch these.
+
+25
+00:01:39,863 --> 00:01:41,452
+That's important:
+
+26
+00:01:41,502 --> 00:01:43,671
+the comparison is fair.
+
+27
+00:01:43,721 --> 00:01:49,650
+The difference shows up when the
+attack is spread across time.
+
+28
+00:01:50,300 --> 00:01:57,320
+Here, one phone logs into eight different
+accounts, each from a different home IP,
+
+29
+00:01:57,370 --> 00:01:58,355
+hours apart.
+
+30
+00:01:58,405 --> 00:02:00,424
+Each login looks normal.
+
+31
+00:02:00,474 --> 00:02:03,700
+Without shared memory, nobody notices.
+
+32
+00:02:03,750 --> 00:02:10,856
+With Meko, the Investigator remembers that this
+same device already appeared as new
+
+33
+00:02:10,906 --> 00:02:14,650
+in two other accounts, and
+blocks the third.
+
+34
+00:02:15,300 --> 00:02:15,777
+Phishing.
+
+35
+00:02:15,827 --> 00:02:19,822
+The attacker has the right password, so
+there are no failed attempts.
+
+36
+00:02:19,872 --> 00:02:24,100
+New device, then MFA change, email change,
+and a forty-five-thousand-peso
+
+37
+00:02:24,150 --> 00:02:24,745
+withdrawal.
+
+38
+00:02:24,795 --> 00:02:28,437
+The isolated system only raises an
+alert and the money is gone.
+
+39
+00:02:28,487 --> 00:02:33,361
+With Meko, the new device and the account changes
+connect, and the account is frozen
+
+40
+00:02:33,411 --> 00:02:34,650
+before the withdrawal.
+
+41
+00:02:35,300 --> 00:02:37,848
+And this is the one that matters.
+
+42
+00:02:37,898 --> 00:02:42,965
+A foreign subnet tries one account
+every two hours, for two days.
+
+43
+00:02:43,015 --> 00:02:49,105
+At event four-fifty-six, Meko has seen it fail
+on five different accounts over
+
+44
+00:02:49,155 --> 00:02:52,884
+hours, and the Investigator
+calls it what it is:
+
+45
+00:02:52,934 --> 00:02:54,144
+a slow campaign.
+
+46
+00:02:54,194 --> 00:03:00,599
+Twelve hundred events later, the attacker comes
+back through a Mexican residential
+
+47
+00:03:00,649 --> 00:03:03,276
+proxy, from the victim's own city.
+
+48
+00:03:03,326 --> 00:03:06,897
+On its own, that login looks
+perfectly normal.
+
+49
+00:03:06,947 --> 00:03:10,518
+But it uses the same phone as
+the device farm.
+
+50
+00:03:10,568 --> 00:03:11,699
+Meko remembers.
+
+51
+00:03:11,749 --> 00:03:12,880
+Account frozen.
+
+52
+00:03:12,930 --> 00:03:14,848
+Look at the dotted lines:
+
+53
+00:03:14,898 --> 00:03:19,650
+those connections only exist because
+the agents share memory.
+
+54
+00:03:20,300 --> 00:03:26,192
+Every alert and block comes with an explanation
+a judge can read in twenty seconds:
+
+55
+00:03:26,242 --> 00:03:31,919
+which agents saw what, in which event, and
+which pattern from our fraud guide in
+
+56
+00:03:31,969 --> 00:03:34,066
+Meko's knowledge base applies.
+
+57
+00:03:34,116 --> 00:03:39,650
+Every decision is also stored in Meko as a
+trace, with a full incident report.
+
+58
+00:03:40,300 --> 00:03:41,354
+We use all of Meko:
+
+59
+00:03:41,404 --> 00:03:46,234
+shared memory for the signals, the knowledge base
+for the fraud guide, conversations
+
+60
+00:03:46,284 --> 00:03:50,940
+for decision traces, artifacts for incident
+reports, and token tracking for every
+
+61
+00:03:50,990 --> 00:03:51,637
+explanation.
+
+62
+00:03:51,687 --> 00:03:53,380
+The result on a real Meko run:
+
+63
+00:03:53,430 --> 00:03:58,085
+five out of five attacks stopped before any
+money left, versus two without shared
+
+64
+00:03:58,135 --> 00:03:58,492
+memory.
+
+65
+00:03:58,542 --> 00:04:01,397
+Zero pesos stolen instead of
+eighty-four thousand.
+
+66
+00:04:01,447 --> 00:04:04,650
+Zero legitimate users frozen, and
+only two false alerts.
+
+67
+00:04:05,300 --> 00:04:08,432
+Attackers are patient.
+
+68
+00:04:08,482 --> 00:04:11,902
+Now our agents remember.
+
+69
+00:04:11,952 --> 00:04:14,650
+This is Mou Memory.
