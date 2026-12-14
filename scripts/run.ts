@@ -13,6 +13,7 @@ async function main() {
   const seed = Number(args.find((a) => /^\d+$/.test(a)) ?? 42);
   const useMeko = args.includes("--meko");
   const explain = args.includes("--explain");
+  const panel = args.includes("--panel");
   const li = args.indexOf("--limit");
   const limit = li >= 0 ? Number(args[li + 1]) : undefined;
   const ds = generateDataset({ seed });
@@ -26,6 +27,7 @@ async function main() {
   // El Investigador explica cada alerta y bloqueo, y deja la traza en Meko.
   let explained = "";
   let explainTotals: Explainer["totals"] | null = null;
+  const explanations: Record<number, string> = {};
   if (explain) {
     const ex = shared instanceof MekoMemory ? new Explainer(undefined, shared.meko, shared.runId) : new Explainer();
     const flagged = withMemory.decisions.filter((d) => d.action !== "ALLOW");
@@ -33,6 +35,7 @@ async function main() {
     for (const d of flagged) {
       const e = ds.events[d.seq];
       const x = await ex.explain(e, d);
+      explanations[d.seq] = x.text;
       const tag = e.attackId ? `ataque ${e.attackId}` : "evento legítimo (alerta falsa)";
       lines.push(`### #${d.seq} · ${d.action} · ${e.type} de ${e.userId} · ${tag}\n\n${x.text}\n\n<details><summary>Señales (${d.score} puntos)</summary>\n\n${d.reasons.map((r) => `- **${r.kind}** (+${r.points}) por *${r.agent}* en el evento #${r.fromSeq}: ${r.detail}`).join("\n")}\n\n</details>\n`);
       console.log(`  explicado #${d.seq} (${x.inputTokens}+${x.outputTokens} tokens, ${x.ms} ms)`);
@@ -56,6 +59,30 @@ async function main() {
     ? `\n## Explicaciones del Investigador\n\nModelo \`openai/gpt-oss-20b\` en Groq · ${explainTotals.calls} explicaciones · ${explainTotals.inputTokens + explainTotals.outputTokens} tokens · ${explainTotals.kbSearches} búsquedas en la base de conocimiento · ${explainTotals.traces} trazas y ${explainTotals.artifacts} reportes guardados en Meko.\n\n${explained}`
     : "";
   writeFileSync(`results/${tag}.md`, `# Semilla ${seed}\n${runInfo}\n${table}\n${explainInfo}`);
+  if (panel) {
+    const compactRun = (run: typeof isolated, m: typeof a) => ({
+      label: m.label,
+      metrics: m,
+      prevented: [...run.prevented],
+      signals: run.signals.map((s) => [s.seq, s.kind, s.agent, s.severity, s.entities]),
+      decisions: run.decisions
+        .filter((d) => d.action !== "ALLOW")
+        .map((d) => ({ seq: d.seq, action: d.action, score: d.score, reasons: d.reasons, memoryHits: d.memoryHits, explanation: explanations[d.seq] ?? null })),
+    });
+    const data = {
+      seed,
+      source: shared instanceof MekoMemory ? { meko: true, conversationId: shared.runId, datapackId: process.env.MEKO_DATAPACK_ID } : { meko: false },
+      explainModel: explain ? "openai/gpt-oss-20b" : null,
+      explainTotals,
+      events: (limit ? ds.events.slice(0, limit) : ds.events).map((e) => [e.seq, e.ts, e.userId, e.type, e.city, e.country, e.ip, e.deviceId, e.amount ?? 0, e.attackId]),
+      attacks: ds.attacks,
+      isolated: compactRun(isolated, a),
+      shared: compactRun(withMemory, b),
+    };
+    mkdirSync("public", { recursive: true });
+    writeFileSync("public/panel-data.json", JSON.stringify(data));
+    console.log("Datos del panel → public/panel-data.json");
+  }
   writeFileSync(
     `results/${tag}.json`,
     JSON.stringify({ isolated: a, shared: b, decisions: withMemory.decisions.filter((d) => d.action !== "ALLOW") }, null, 2),

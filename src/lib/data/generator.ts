@@ -39,7 +39,6 @@ interface Profile {
 }
 
 const START = Date.UTC(2027, 0, 4, 6, 0, 0); // lunes 4-ene-2027 00:00 CDMX
-const HOURS = 72;
 
 export interface GenOptions {
   seed?: number;
@@ -196,7 +195,7 @@ export function generateDataset({ seed = 42, users = 50, normalEvents = 1940 }: 
     const v = takeVictims(20);
     const subnet = `185.220.${int(100, 103)}`;
     const ips: string[] = [];
-    const id = addAttack("low_and_slow", "Una subred rota IPs y hace 1 intento cada ~40 min en 20 cuentas; entra al final con el dispositivo de la granja.", [v[19].id], ips, [farmDevice]);
+    const id = addAttack("low_and_slow", "Una subred extranjera hace 1 intento cada ~2 h en 20 cuentas; días después entra por un proxy mexicano con el aparato de la granja.", [v[19].id], ips, [farmDevice]);
     v.forEach((u, i) => {
       const ip = `${subnet}.${int(1, 254)}`;
       ips.push(ip);

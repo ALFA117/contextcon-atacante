@@ -8,7 +8,7 @@
 - [x] 3 vigilantes (inicios de sesión, dispositivos, comportamiento) e Investigador (`src/lib/agents/`)
 - [x] Comparación con Meko vs. sin memoria compartida (`pnpm run:compare 42 --meko`)
 - [x] Explicación de cada alerta y bloqueo con `gpt-oss-20b` (Groq), apoyada en la guía de la base de conocimiento, con trazas en Meko
-- [ ] Panel en vivo
+- [x] Panel en vivo: repetición lado a lado, ataques, grafo de señales y explicaciones (`pnpm dev` → http://localhost:3000)
 
 ## Correrlo
 ```bash
@@ -21,6 +21,8 @@ pnpm run:compare 42          # compara sin memoria vs. memoria compartida local 
 pnpm run:compare 42 --meko   # lo mismo con Meko real (~105 memory searches)
 pnpm run:compare 42 --meko --explain  # además explica cada decisión y guarda trazas en Meko
 pnpm kb:upload               # sube knowledge/guia-fraude.md a la base de conocimiento
+pnpm run:compare 42 --meko --explain --panel  # regenera public/panel-data.json para el panel
+pnpm dev                     # abre el panel
 ```
 
 ## Resultado con Meko real (semilla 42, 1,998 eventos)
@@ -58,4 +60,4 @@ En la corrida oficial: 13 decisiones explicadas con 6,429 tokens, 8 búsquedas e
 | Viaje imposible | México y Moscú en 5 minutos | Hay un viajero legítimo a Madrid como trampa |
 | Granja de dispositivos | 1 aparato entra a 8 cuentas desde IPs distintas | Cada inicio de sesión se ve normal |
 | Robo de cuenta (phishing) | Entra a la primera, cambia MFA, correo y contraseña, retira | Cada evento por separado es legítimo |
-| Ataque lento | 1 intento cada ~40 min en 20 cuentas; entra con el aparato de la granja | Solo se conecta recordando señales de horas antes |
+| Ataque lento | 1 intento cada ~2 h en 20 cuentas desde una subred extranjera; días después entra por un proxy mexicano con el aparato de la granja | Solo se conecta recordando señales de horas antes |

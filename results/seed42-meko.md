@@ -1,6 +1,6 @@
 # Semilla 42
 
-Corrida en Meko: conversación `d6edad9cc31948a4bc5a191b6f8f8763` del datapack `d4b28f60-4763-43bf-935e-02fe62afb77b`.
+Corrida en Meko: conversación `db6a7994af5043d686f68428f0867377` del datapack `d4b28f60-4763-43bf-935e-02fe62afb77b`.
 
 | Métrica | Sin memoria compartida | Memoria compartida (Meko) |
 |---|---|---|
@@ -22,11 +22,11 @@ Corrida en Meko: conversación `d6edad9cc31948a4bc5a191b6f8f8763` del datapack `
 
 ## Explicaciones del Investigador
 
-Modelo `openai/gpt-oss-20b` en Groq · 13 explicaciones · 6429 tokens · 8 búsquedas en la base de conocimiento · 13 trazas y 11 reportes guardados en Meko.
+Modelo `openai/gpt-oss-20b` en Groq · 13 explicaciones · 6534 tokens · 8 búsquedas en la base de conocimiento · 13 trazas y 11 reportes guardados en Meko.
 
 ### #313 · BLOCK · login_fail de u005 · ataque A1-credential_stuffing
 
-Se bloqueó la IP 45.83.244.123 porque el patrón “Intentos fallidos masivos desde la misma IP” se activó: el agente *vigilante-login* reportó el evento #313 con +1 y, en el mismo evento, +3 por fallos en 5 cuentas distintas en 10 minutos. Con el bloqueo se evitó que el atacante siguiera intentando credenciales y se protegió la red sin afectar la cuenta u005.
+Se bloqueó la IP 45.83.244.123 porque el patrón “Intentos fallidos masivos desde la misma IP” se activó: el agente *vigilante-login* reportó el evento #313 con +1 y, en el mismo evento, +3 por haber fallado en 5 cuentas distintas en menos de 10 minutos. Al bloquear la dirección origen se evitó que el atacante continuara intentando credenciales, sin afectar la cuenta u005.
 
 <details><summary>Señales (4 puntos)</summary>
 
@@ -37,7 +37,7 @@ Se bloqueó la IP 45.83.244.123 porque el patrón “Intentos fallidos masivos d
 
 ### #456 · BLOCK · login_fail de u016 · ataque A5-low_and_slow
 
-Se bloqueó la IP 185.220.103.100 porque el patrón “Campaña lenta en subred” se activó: el investigador detectó que la subred 185.220.103 había fallado en 5 cuentas distintas en 8 horas (evento #47). El vigilante de login reportó el intento fallido (evento #456). Al bloquear la IP se evitó que el atacante continuara intentando acceder a la cuenta u016 y a otras cuentas en la misma subred.
+Se bloqueó la IP 185.220.103.100 (y la subred 185.220.103) porque el patrón “Campaña lenta de múltiples cuentas” se activó: el agente *investigador* reportó en el evento #47 que esa subred había fallado en 5 cuentas distintas en 8 horas. El agente *vigilante-login* aportó la señal del intento fallido en la cuenta u016 (evento #456). Al bloquear la fuente se evitó que el atacante continuara intentando acceder a la cuenta u016 y a otras cuentas en la misma subred.
 
 <details><summary>Señales (4 puntos)</summary>
 
@@ -48,7 +48,7 @@ Se bloqueó la IP 185.220.103.100 porque el patrón “Campaña lenta en subred�
 
 ### #676 · BLOCK · login_ok de u033 · ataque A3-device_farm
 
-Se bloqueó la cuenta u033 porque el patrón “Dispositivo nuevo en múltiples cuentas” se activó: el agente *vigilante‑dispositivos* reportó el login con el aparato dev‑07d33f (evento #676) y el investigador confirmó que ese mismo dispositivo había aparecido en tres cuentas distintas (evento #659), indicando una granja de dispositivos. Al congelar la cuenta se evitó que se retirara dinero antes de que se pudiera verificar la legitimidad del acceso.
+Se bloqueó la cuenta u033 porque el patrón “Dispositivo nuevo en múltiples cuentas” se activó: el agente *vigilante‑dispositivos* reportó el login con el aparato dev‑07d33f desde CDMX (evento #676) y el investigador confirmó que ese mismo dispositivo apareció en tres cuentas distintas (evento #659), indicando una granja de dispositivos. Al congelar la cuenta se evitó que se retirara dinero antes de que se pudiera verificar la legitimidad del acceso.
 
 <details><summary>Señales (4 puntos)</summary>
 
@@ -59,7 +59,7 @@ Se bloqueó la cuenta u033 porque el patrón “Dispositivo nuevo en múltiples 
 
 ### #703 · BLOCK · login_ok de u014 · ataque A3-device_farm
 
-Se bloqueó la cuenta u014 porque el patrón “Dispositivo nuevo en múltiples cuentas” se activó: el agente *vigilante‑dispositivos* reportó el login con el nuevo aparato dev‑07d33f (evento #703) y el investigador confirmó que ese mismo dispositivo había aparecido en cuatro cuentas distintas (evento #659), indicando una granja de dispositivos. Al congelar la cuenta se evitó que se retirara dinero antes de que se pudiera verificar la legitimidad del acceso.
+Se bloqueó la cuenta u014 porque el patrón “Dispositivo nuevo en múltiples cuentas” se activó: el agente *vigilante‑dispositivos* reportó en el evento #703 que la cuenta entró con el aparato dev‑07d33f desde Guadalajara, y el investigador confirmó en el evento #659 que ese mismo dispositivo había aparecido en cuatro cuentas distintas, indicando una granja de dispositivos. Al congelar la cuenta se evitó que se retirara dinero antes de que se pudiera verificar la legitimidad del acceso.
 
 <details><summary>Señales (4 puntos)</summary>
 
@@ -70,7 +70,7 @@ Se bloqueó la cuenta u014 porque el patrón “Dispositivo nuevo en múltiples 
 
 ### #719 · BLOCK · login_ok de u047 · ataque A2-impossible_travel
 
-Se bloqueó la cuenta u047 porque el patrón “Viaje imposible” se activó: el inicio de sesión desde Moscú (IP 95.30.90.190) con un nuevo dispositivo dev‑af3605 ocurrió 5 minutos después de una sesión en Puebla, lo que implica un desplazamiento de 10 721 km imposible en ese tiempo. El agente *vigilante-login* aportó las señales de inicio de sesión y la distancia, mientras que *vigilante-dispositivos* confirmó el nuevo aparato. El bloqueo evitó que la cuenta pudiera usarse para transferencias fraudulentas antes de que se detectara la anomalía.
+Se bloqueó la cuenta u047 porque el patrón “Viaje imposible” se activó: el inicio de sesión desde Moscú (IP 95.30.90.190) con un dispositivo nuevo (dev‑af3605) ocurrió en menos de 5 min tras una sesión en Puebla, lo que excede la distancia de 10 721 km. Los agentes *vigilante‑dispositivos* y *vigilante‑login* aportaron las señales del evento #719, y la acción evitó que se pudiera retirar dinero antes de que la cuenta quedara congelada.
 
 <details><summary>Señales (5 puntos)</summary>
 
@@ -82,7 +82,7 @@ Se bloqueó la cuenta u047 porque el patrón “Viaje imposible” se activó: e
 
 ### #756 · BLOCK · login_ok de u021 · ataque A3-device_farm
 
-Se bloqueó la cuenta u021 porque el patrón “Dispositivo nuevo en ubicación inesperada” se activó: el agente *vigilante-dispositivos* reportó el login con el nuevo aparato dev‑07d33f desde Monterrey (evento #756), y el agente *investigador* confirmó que ese mismo dispositivo aparece en cinco cuentas distintas (evento #659), indicando una granja de dispositivos. Además, *vigilante-comportamiento* mostró un cambio de contraseña desde la misma ubicación, reforzando la sospecha. El bloqueo evitó que la cuenta pudiera transferir fondos antes de que se verificara la legitimidad del acceso.
+Se bloqueó la cuenta u021 porque el patrón “Dispositivo nuevo en ubicación inusual” se activó: el agente *vigilante-dispositivos* reportó el login con el nuevo aparato dev‑07d33f desde Monterrey (evento #756), y el agente *investigador* confirmó que ese mismo dispositivo aparece en cinco cuentas distintas (evento #659), indicando una granja de dispositivos. Además, *vigilante-comportamiento* mostró un cambio de contraseña desde la misma ubicación (evento #708), reforzando la sospecha de actividad fraudulenta. El bloqueo evitó que la cuenta se congelara antes de que se pudiera retirar dinero.
 
 <details><summary>Señales (5 puntos)</summary>
 
@@ -94,7 +94,7 @@ Se bloqueó la cuenta u021 porque el patrón “Dispositivo nuevo en ubicación 
 
 ### #853 · BLOCK · login_ok de u048 · ataque A3-device_farm
 
-Se bloqueó la cuenta u048 porque el patrón “Dispositivo nuevo en ubicación inesperada” se activó: el agente *vigilante‑dispositivos* reportó el login con el nuevo aparato dev‑07d33f desde Guadalajara (evento #853), y el agente *investigador* confirmó que ese mismo dispositivo aparece en seis cuentas distintas (evento #659), indicando una granja de dispositivos. Además, *vigilante‑comportamiento* mostró un cambio de contraseña reciente desde la misma ubicación (evento #799). Al congelar la cuenta se evitó que se retirara dinero antes de que se verificara la legitimidad del acceso.
+Se bloqueó la cuenta u048 porque el patrón “Dispositivo nuevo en ubicación inesperada” se activó: el agente *vigilante‑dispositivos* reportó el login con el nuevo aparato dev‑07d33f desde Guadalajara (evento #853), y el agente *investigador* confirmó que ese mismo dispositivo aparece en seis cuentas distintas (evento #659), indicando una granja de dispositivos. Además, *vigilante‑comportamiento* mostró un cambio de contraseña reciente desde la misma ubicación (evento #799), reforzando la sospecha de fraude. El bloqueo evitó que la cuenta pudiera transferir fondos antes de que se verificara la autenticidad del acceso.
 
 <details><summary>Señales (5 puntos)</summary>
 
@@ -106,7 +106,7 @@ Se bloqueó la cuenta u048 porque el patrón “Dispositivo nuevo en ubicación 
 
 ### #958 · BLOCK · login_ok de u026 · ataque A3-device_farm
 
-Se bloqueó la cuenta u026 porque se detectó un patrón de “Dispositivo nuevo en ubicación inesperada” (pattern 1). El agente *vigilante-dispositivos* reportó el login con el nuevo aparato dev‑07d33f (evento #958) y *investigador* confirmó que ese mismo dispositivo aparece en siete cuentas distintas, indicando una granja de dispositivos (evento #659). Al congelar la cuenta se evitó que se retirara dinero antes de que se verificara la autenticidad del acceso.
+Se bloqueó la cuenta u026 porque el patrón “Dispositivo nuevo en ubicación sospechosa” se activó: el agente *vigilante‑dispositivos* reportó el login con el nuevo aparato dev‑07d33f desde Guadalajara (evento #958), y el agente *vigilante‑comportamiento* confirmó que la misma cuenta había cambiado la contraseña desde la misma ciudad (evento #475). Además, el investigador *investigador* identificó que dev‑07d33f pertenece a una granja de dispositivos usados en siete cuentas distintas (evento #659). Con esta acción se evitó que la cuenta pudiera transferir fondos antes de que se detectara la actividad fraudulenta.
 
 <details><summary>Señales (5 puntos)</summary>
 
@@ -118,7 +118,7 @@ Se bloqueó la cuenta u026 porque se detectó un patrón de “Dispositivo nuevo
 
 ### #1050 · BLOCK · login_ok de u044 · ataque A3-device_farm
 
-Se bloqueó la cuenta u044 porque el patrón “Dispositivo nuevo en múltiples cuentas” se activó: el agente *vigilante‑dispositivos* reportó el login con el aparato dev‑07d33f (evento #1050) y el investigador confirmó que ese mismo dispositivo había aparecido en ocho cuentas distintas (evento #659), indicando una granja de dispositivos. Con la acción de bloqueo se evitó que la cuenta pudiera transferir fondos antes de que se verificara la legitimidad del acceso.
+Se bloqueó la cuenta u044 porque el patrón “Dispositivo nuevo en múltiples cuentas” se activó: el agente *vigilante‑dispositivos* reportó el login con el nuevo aparato dev‑07d33f (evento #1050) y el investigador confirmó que ese mismo dispositivo apareció en ocho cuentas distintas (evento #659). Al congelar la cuenta se evitó que se retirara dinero antes de que se verificara la legitimidad del acceso.
 
 <details><summary>Señales (4 puntos)</summary>
 
@@ -129,7 +129,7 @@ Se bloqueó la cuenta u044 porque el patrón “Dispositivo nuevo en múltiples 
 
 ### #1370 · BLOCK · email_change de u017 · ataque A4-full_ato
 
-Se bloqueó la cuenta u017 porque el patrón “Cambio de email con nuevo dispositivo” se activó: el agente *vigilante-dispositivos* detectó el ingreso con el nuevo aparato dev‑617377 desde Puebla (evento #1368) y el agente *vigilante-comportamiento* registró el cambio de email (evento #1370) y la segunda acción sensible en menos de 30 min. Al congelar la cuenta se evitó que el titular pudiera retirar fondos antes de que se verificara la legitimidad del cambio.
+Se bloqueó la cuenta u017 porque el patrón “Cambios sensibles en corto tiempo” se activó: el usuario cambió su correo y realizó otro cambio sensible en menos de 30 min, ambos desde un nuevo dispositivo (dev‑617377) y la misma IP 187.163.151.152 en Puebla. Los agentes *vigilante‑dispositivos* (evento #1368) y *vigilante‑comportamiento* (eventos #1370) aportaron las señales. Al congelar la cuenta se evitó que se retirara dinero antes de verificar la autenticidad del cambio.
 
 <details><summary>Señales (4 puntos)</summary>
 
@@ -141,7 +141,7 @@ Se bloqueó la cuenta u017 porque el patrón “Cambio de email con nuevo dispos
 
 ### #1416 · ALERT · payout de u031 · evento legítimo (alerta falsa)
 
-Se tomó la decisión de generar una alerta porque el patrón “Cambio de contraseña seguido de retiro grande” se activó: la cuenta u031 cambió su contraseña en Querétaro con el dispositivo dev‑fa5857 (evento #1393) y, menos de una hora después, retiró $4 000 (evento #1416). Los agentes “vigilante‑comportamiento” aportaron las señales de los dos eventos, lo que permitió evitar un posible fraude antes de que el retiro se completara.
+Se generó una alerta porque la cuenta u031 realizó un cambio de contraseña y, menos de una hora después, retiró $4,000 desde un dispositivo nuevo y una IP que no coincide con su ubicación habitual. El patrón “Cambio sensible seguido de retiro inmediato” se activó gracias a los agentes *vigilante‑comportamiento* que detectaron el evento #1393 (cambio de contraseña) y el evento #1416 (payout). Al bloquear la transacción se evitó un posible fraude de cuenta comprometida.
 
 <details><summary>Señales (3 puntos)</summary>
 
@@ -152,7 +152,7 @@ Se tomó la decisión de generar una alerta porque el patrón “Cambio de contr
 
 ### #1498 · ALERT · password_change de u001 · evento legítimo (alerta falsa)
 
-Se activó una alerta porque la cuenta u001 cambió su contraseña desde Monterrey con un dispositivo nuevo (dev‑8a907d), lo que coincide con el patrón “Cambio de contraseña en ubicación inesperada”. El agente *vigilante‑dispositivos* aportó la señal del nuevo aparato (evento #356) y *vigilante‑login* reportó un intento fallido previo desde Ámsterdam (evento #309). Al generar la alerta, se evitó que la cuenta fuera bloqueada automáticamente, permitiendo que un analista revise la actividad antes de tomar medidas más drásticas.
+Se tomó la decisión de generar una alerta con 3 puntos porque la cuenta u001 realizó un cambio de contraseña desde Monterrey con un dispositivo nuevo (dev‑8a907d), lo que coincide con el patrón de “Cambio de contraseña en ubicación inesperada”. El agente *vigilante‑dispositivos* aportó la señal del evento #356 indicando un nuevo aparato, y el agente *vigilante‑login* aportó la señal del evento #309 con un intento fallido desde Ámsterdam, lo que refuerza la sospecha de actividad anómala. Al emitir la alerta en lugar de bloquear, se evitó interrumpir al usuario legítimo mientras se mantiene la supervisión de un analista para investigar la posible intrusión.
 
 <details><summary>Señales (3 puntos)</summary>
 
@@ -164,7 +164,7 @@ Se activó una alerta porque la cuenta u001 cambió su contraseña desde Monterr
 
 ### #1653 · BLOCK · login_ok de u003 · ataque A5-low_and_slow
 
-Se bloqueó la cuenta u003 porque el patrón “Dispositivo nuevo en múltiples cuentas” se activó: el agente *vigilante‑dispositivos* reportó en el evento #1653 que la cuenta entró con un aparato nuevo (dev‑07d33f) desde Guadalajara, y el investigador confirmó en el evento #659 que ese mismo dispositivo apareció en nueve cuentas distintas, indicando una granja de dispositivos. Al congelar la cuenta antes de que pudiera realizar transferencias, se evitó la posible extracción de fondos mediante esta infraestructura fraudulenta.
+Se bloqueó la cuenta u003 porque el patrón “Dispositivo nuevo en múltiples cuentas” se activó: el agente *vigilante-dispositivos* reportó el login con el nuevo aparato dev‑07d33f desde Guadalajara (evento #1653) y el investigador confirmó que ese mismo dispositivo apareció en 9 cuentas distintas (evento #659), indicando una granja de dispositivos. Con la acción de bloqueo se evitó que la cuenta pudiera transferir fondos antes de que se verificara la legitimidad del acceso.
 
 <details><summary>Señales (4 puntos)</summary>
 
