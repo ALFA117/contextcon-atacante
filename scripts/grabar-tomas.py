@@ -159,26 +159,24 @@ def s04c_phishing(t):
 
 
 def s04d_lento(t):
+    # Orden de la narración: campaña lenta (#456) → regreso por el proxy (#1653) → líneas punteadas del grafo.
     open_at(t, "/#evento-440")
     t.play_until(470)
     t.wait(1.5)
     t.scroll_to("#decisiones", dur=1.3)
     t.chip(456)
-    t.wait(5)
-    t.scroll_to("#decisiones", offset=96, dur=0.1)
-    t.move(1467, 560, steps=40)  # señala el grafo (columna derecha)
+    t.move(600, 613, steps=40)
     t.wait(6)
     t.scroll_to("#repeticion", dur=1.3)
     t.click("#repeticion button:has-text('Ver el final')")
-    t.wait(2.5)
+    t.wait(2)
     t.close_toast()
     t.scroll_to("#decisiones", dur=1.3)
     t.chip(1653)
     t.move(600, 613, steps=40)
+    t.wait(9)
+    t.move(1467, 560, steps=50)  # señala las líneas punteadas del grafo
     t.wait(8)
-    t.scroll_to("#ataques", dur=1.3)
-    t.move(1013, 800, steps=30)
-    t.wait(4)
 
 
 def s05_explicacion(t):

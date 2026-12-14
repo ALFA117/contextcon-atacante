@@ -70,9 +70,8 @@
 ### 4d. El ataque lento: el momento clave · 2:35 – 3:20
 **En pantalla:**
 1. Salta al **#456**: en el bloque **«Memoria en Meko»** aparece el primer evento tachado como **frenado**. En «Decisiones» toca el chip **#456**.
-2. Baja al bloque verde **«Lo que Meko conecta»**: señala las **líneas punteadas** («conexión que solo existe recordando») que van de la subred a muchas cuentas.
-3. Pulsa **Ver el final** (o salta al **#1653**): el atacante vuelve por un proxy mexicano con el aparato de la granja. En «Decisiones» toca **#1653** (ya viene seleccionada al final) y lee en voz alta un pedazo de la explicación.
-4. Sube a «Ataque por ataque», fila «Ataque lento»: SOLOS **robó $27,000**, CON MEKO en verde.
+2. Pulsa **Ver el final** (o salta al **#1653**): el atacante vuelve por un proxy mexicano con el aparato de la granja. En «Decisiones» toca **#1653** (ya viene seleccionada al final) y lee en voz alta un pedazo de la explicación.
+3. Cierra con el bloque verde **«Lo que Meko conecta»**, junto a la decisión: señala las **líneas punteadas** («conexión que solo existe recordando») justo cuando dices «Look at the dotted lines».
 
 > **EN:** And this is the one that matters. A foreign subnet tries one account every two hours, for two days. At event four-fifty-six, Meko has seen it fail on five different accounts over hours, and the Investigator calls it what it is: a slow campaign. Twelve hundred events later, the attacker comes back through a Mexican residential proxy, from the victim's own city. On its own, that login looks perfectly normal. But it uses the same phone as the device farm. Meko remembers. Account frozen. Look at the dotted lines: those connections only exist because the agents share memory.
 >

@@ -19,21 +19,33 @@ TMP = os.path.join(V, "_maqueta")
 FPS = 30
 
 # (tipo, archivo, inicio dentro del clip, duración final). Suma: 255 s = 4:15, igual que el guion.
+# (sección, tipo, archivo, inicio dentro del clip, duración con los tiempos del guion: 255 s = 4:15).
 LINEA = [
-    ("toma", "01-gancho", 0, 20),          # 1. Gancho 0:00–0:20
-    ("diap", "02-silos", 0, 15),           # 2. Problema 0:20–0:50
-    ("diap", "03-slow", 0, 9),
-    ("toma", "02-ataque-lento", 4, 6),
-    ("diap", "04-how", 0, 35),             # 3. Qué es 0:50–1:25
-    ("toma", "04a-faciles", 0, 25),        # 4a 1:25–1:50
-    ("toma", "04b-granja", 0, 25),         # 4b 1:50–2:15
-    ("toma", "04c-phishing", 0, 20),       # 4c 2:15–2:35
-    ("toma", "04d-lento", 0, 45),          # 4d 2:35–3:20
-    ("toma", "05-explicacion", 0, 20),     # 5. Explicación 3:20–3:40
-    ("diap", "07-meko", 0, 13),            # 6. Meko y números 3:40–4:05
-    ("diap", "05-money", 0, 12),
-    ("diap", "10-close", 0, 10),           # 7. Cierre 4:05–4:15
+    (1, "toma", "01-gancho", 0, 20),          # Gancho
+    (2, "diap", "02-silos", 0, 15),           # El problema
+    (2, "diap", "03-slow", 0, 9),
+    (2, "toma", "02-ataque-lento", 4, 6),
+    (3, "diap", "04-how", 0, 35),             # Qué es
+    (4, "toma", "04a-faciles", 5, 25),        # 4a ataques fáciles
+    (5, "toma", "04b-granja", 0, 25),         # 4b granja
+    (6, "toma", "04c-phishing", 0, 20),       # 4c phishing
+    (7, "toma", "04d-lento", 0, 45),          # 4d ataque lento
+    (8, "toma", "05-explicacion", 0, 20),     # 5. Explicación
+    (9, "diap", "07-meko", 0, 13),            # 6. Meko y números
+    (9, "diap", "05-money", 0, 12),
+    (10, "diap", "10-close", 0, 10),          # 7. Cierre
 ]
+# Si hay narración (scripts/narracion.py), cada sección dura lo que su voz y sus clips se reparten en proporción.
+TIEMPOS = os.path.join(V, "narracion-tiempos.json")
+if os.path.exists(TIEMPOS):
+    import json
+
+    largos = json.load(open(TIEMPOS))["secciones"]
+    guion = {}
+    for sec, *_, d in LINEA:
+        guion[sec] = guion.get(sec, 0) + d
+    LINEA = [(sec, t, n, ini, round(d * largos[sec - 1] / guion[sec], 3)) for sec, t, n, ini, d in LINEA]
+LINEA = [x[1:] for x in LINEA]
 
 
 def run(*a):
@@ -48,7 +60,7 @@ def segmento(i, tipo, nombre, ini, objetivo):
     out = os.path.join(TMP, f"seg{i:02}.mp4")
     enc = ["-an", "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-r", str(FPS)]
     if tipo == "diap":
-        n = objetivo * FPS
+        n = round(objetivo * FPS)
         # Acercamiento lento (2 % a 5 %), escalado al doble para que no tiemble.
         zoom = f"scale=3840:2160,zoompan=z='1+0.05*on/{n}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={n}:s=1920x1080:fps={FPS}"
         run("-loop", "1", "-t", str(objetivo), "-i", os.path.join(V, "diapositivas", f"{nombre}.png"), "-vf", zoom, "-t", str(objetivo), *enc, out)
@@ -56,7 +68,7 @@ def segmento(i, tipo, nombre, ini, objetivo):
     src = os.path.join(V, "mp4", f"{nombre}.mp4")
     disp = dur(src) - ini
     if disp > objetivo:  # más largo: se acelera un poco (máximo 1.35x) y lo que sobre se corta
-        f = min(disp / objetivo, 1.35)
+        f = min(disp / objetivo, 1.45)
         vf = f"setpts=PTS/{f:.4f}"
     else:  # más corto: se congela el último cuadro
         vf = f"tpad=stop_mode=clone:stop_duration={objetivo - disp + 0.5:.2f}"
@@ -130,6 +142,12 @@ def main():
     out = os.path.join(V, f"maqueta-sin-voz-{LANG}.mp4")
     run("-i", base, "-i", subs, "-filter_complex", "[0:v][1:v]overlay=0:0:shortest=1[v]", "-map", "[v]",
         "-c:v", "libx264", "-preset", "slow", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-t", str(total), out)
+    voz = os.path.join(V, f"narracion-{LANG}.m4a")
+    if os.path.exists(voz) and os.path.exists(TIEMPOS):
+        final = os.path.join(V, f"mou-memory-final-{LANG}.mp4")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", out, "-i", voz, "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                        "-shortest", "-movflags", "+faststart", final], check=True)
+        print(f"✓ {final}  ({dur(final):.1f} s, con voz)")
     shutil.rmtree(TMP, ignore_errors=True)
     print(f"✓ {out}  ({dur(out):.1f} s)")
 
