@@ -74,30 +74,53 @@ En la corrida oficial: 13 decisiones explicadas con 6,429 tokens, 8 búsquedas e
 | Robo de cuenta (phishing) | Entra a la primera, cambia MFA, correo y contraseña, retira | Cada evento por separado es legítimo |
 | Ataque lento | 1 intento cada ~2 h en 20 cuentas desde una subred extranjera; días después entra por un proxy mexicano con el aparato de la granja | Solo se conecta recordando señales de horas antes |
 
-## FIX_NOTES (rediseño del panel, 13-dic-2026)
-- **Tabla de ataques en celular:** a 380 px se cortaba la columna «Con Meko» y había que deslizar a los lados. Ahora en celular son tarjetas apiladas y la tabla queda para pantallas medianas en adelante.
-- **Desborde a 320 px:** el grafo de señales tiene un ancho mínimo y estiraba toda la columna. Las tarjetas de la cuadrícula llevan `min-w-0` y el grafo se desliza dentro de su tarjeta.
-- **Texto menor a 12 px:** etiquetas de 10 y 11 px (estadísticas, leyenda, eventos y grafo) subieron a 12 px o más. El texto de la ilustración del hero crece en pantallas angostas.
-- **Áreas táctiles:** velocidades, chips de decisión, botones y enlaces miden 44 px o casi (las velocidades, 40 px de alto y 44 de ancho, dentro de su grupo).
-- **Emojis como íconos:** ⛔ y ⚠️ cambiaron por íconos Lucide con texto. Ningún estado depende solo del color: también cambia la forma (rombo = atacante) y el texto.
-- **Contraste:** el gris de los textos secundarios (zinc-600) no llegaba a 4.5:1. Los tokens nuevos sí, en oscuro y en claro.
-- **Estados:** la carga ahora es un esqueleto con la forma real del panel, el error dice causa y solución y tiene botón de reintentar, y al terminar la repetición sale un aviso con el resultado.
-- **Línea de tiempo accesible:** es un `slider` con teclado (flechas, Shift para saltos grandes) y se puede arrastrar con el dedo.
+## DESIGN_NOTES (bento + brutalismo, 14-dic-2026)
+La versión oscura con fondo 3D se veía genérica. Ahora es una sola página en retícula bento, con estilo brutalista (UI/UX Pro Max: `neubrutalism`).
 
-## DESIGN_NOTES
-- **Sistema de diseño:** `design-system/mou-memory/MASTER.md`, generado con UI/UX Pro Max (`fraud detection security dashboard dark technical`). De ahí salieron el patrón «Trust & Authority», el estilo suizo minimalista y la idea de bóveda azul con verde seguro. Lo adapté así: se mantuvo el verde esmeralda y el rosa de la marca (los mismos de la presentación), el azul bóveda quedó como luz de fondo y se evitaron los indicadores que solo usan color.
-- **Tokens:** `src/app/globals.css` define fondo, superficies, líneas, tres niveles de texto, acento, peligro, alerta e info para oscuro y claro, más radios, sombras y utilidades de texto (`t-display`, `t-title`, `t-eyebrow`, `t-label`, `t-num`). Componentes base en `src/components/ui.tsx`: botón con variantes y carga, esqueleto, estado vacío, estado de error con reintentar y aviso.
-- **Tipografía:** Space Grotesk para títulos, Inter para el cuerpo y JetBrains Mono para montos, eventos e IDs (las mismas de la presentación).
-- **Fondo 3D:** el dado dio la **receta 5, objetos del tema flotando**. La adapté a fraude con objetos en CSS 3D real: escudos (la memoria que protege), candados (cuentas bloqueadas a tiempo) y monedas con canto (el dinero que busca el atacante). Hay dos capas con parallax distinto: la aurora (scroll) y los objetos (puntero y scroll según su profundidad). Al bajar al panel la escena se atenúa sola. En celular se queda la mitad de los objetos; con `prefers-reduced-motion` todo queda quieto.
-- **Hero:** el título es la frase del pitch, y el elemento propio es una ilustración del ataque lento: 20 intentos en 72 h, tres ventanas de 2 h de los vigilantes que solo ven un punto cada una, y la línea de memoria que los une hasta el bloqueo. Un pulso la recorre como único movimiento continuo. Las cifras del hero se leen al compilar del mismo `panel-data.json` que reproduce el panel.
-- **Motion (v15):** entrada escalonada del hero tras hidratar (el HTML del servidor siempre es visible), botones con spring al pasar y al presionar, píldoras con `layoutId` en la navegación, las velocidades y las decisiones, `AnimatePresence` al cambiar de decisión, de estado del botón y de tema, y destello rojo cuando se roba dinero. Todo envuelto en `MotionConfig reducedMotion="user"`.
-- **SEO:** metadatos con canonical, Open Graph y X, imagen OG generada, `robots.txt`, `sitemap.xml`, manifest, ícono SVG, apple-icon y página 404 con `noindex`.
+**Paleta: cada color significa una sola cosa**
+| Color | Hex | Significado |
+|---|---|---|
+| Crema | `#FFFDF5` | Fondo |
+| Casi negro | `#111111` | Texto, bordes, sombras duras y el bloque del resultado |
+| Amarillo | `#FFD23F` | Acción principal (Reproducir, aviso final) |
+| Verde | `#06D6A0` | Memoria compartida y ataque frenado a tiempo (es el color de marca que se conservó) |
+| Rosa | `#FF5DA2` | Atacante y dinero robado |
+| Naranja | `#FF8A1F` | Alerta |
+| Azul | `#3A86FF` | Información y navegación (enlace al código, etiquetas) |
+
+Sobre cualquier acento el texto es negro: el contraste mínimo es 5.4:1 (azul) y el máximo 13:1 (amarillo), calculado con la fórmula WCAG. El gris secundario `#454545` solo va sobre crema y tonos suaves (≥ 7.3:1). Ningún estado depende solo del color: todos llevan ícono y texto, y el atacante se marca además con un rombo.
+
+**Sistema:** bordes de 3 px, radio único de 6 px, sombras duras de 3, 5 y 8 px (sin desenfoque, más chicas en celular). Tipografías: Archivo 900 en mayúsculas para títulos, Inter para el cuerpo y JetBrains Mono para montos y eventos. Sin gradientes, sin fondo 3D y sin glassmorphism; el único patrón es el de puntos del bloque de la ilustración.
+
+**Retícula bento (6 columnas en escritorio, 2 en tableta, 1 en celular)**
+| Bloque | Tamaño | Qué cuenta |
+|---|---|---|
+| Título «Recuerda al atacante» | 4×1 | Qué es, en una frase |
+| Resultado ($84,500 contra $0) | 2×1, negro | El dato más importante |
+| Reproductor | 6×1 | La acción principal: Reproducir y Ver el final |
+| Agentes solos / Memoria en Meko | 3×1 cada uno | Lo que pasa en cada lado |
+| Ataque por ataque | 4×1 | Estado de los 5 ataques |
+| Ilustración del ataque lento | 2×1 | Por qué cuesta detectarlo (SVG propio) |
+| Decisiones | 3×1 | La explicación de cada bloqueo |
+| Grafo de memoria | 3×1 | Qué conecta Meko |
+
+**Recorrido para ver el resultado**
+- Antes (6 pasos): leer el hero → clic en «Ver la repetición» → esperar unos 40 s → bajar a ataques → bajar a decisiones → clic en un chip.
+- Ahora (1 paso): clic en **«Ver el final»**. El resultado ya se ve sin clics en el bloque negro de arriba, y la última decisión se abre sola. Reproducir sigue disponible para verlo en vivo.
+
+## FIX_NOTES
+- **Se veía genérico:** se quitaron el fondo 3D, los gradientes y las sombras difusas; ahora la jerarquía la da el tamaño de cada bloque.
+- **Flujo largo:** el botón «Ver el final» y la decisión seleccionada por defecto dejan ver todo en un clic.
+- **Clases que pisaban colores:** los estilos propios (`.block`, `.brut`, `.press`) viven en `@layer components`, así que los fondos de Tailwind (`bg-ink`, `bg-ok-soft`) sí se aplican.
+- **320 px:** el título bajó a 40 px en pantallas angostas, porque «ATACANTE.» se salía 2 px.
+- **Celular:** los ataques son tarjetas con insignias de ícono y texto; el grafo se desliza dentro de su bloque; todo lo táctil mide 44 px o más y nada mide menos de 12 px.
+- **Modo oscuro:** se quitó junto con el selector de tema; el estilo es claro por diseño.
 
 ### Prueba de 2 minutos en el celular
-1. Abre https://mou-memory.vercel.app y revisa que el título y las cifras se lean sin hacer zoom.
-2. Toca «Ver la repetición»: debe bajar al panel y empezar sola.
-3. Arrastra el dedo sobre la línea de tiempo hasta el final: «Robado» en silo sube a $84,500 y en Meko se queda en $0, y aparece el aviso.
-4. Baja a «Ataque por ataque»: son tarjetas, sin deslizar a los lados.
-5. En «Alertas y bloqueos» toca un chip (#1653): la explicación cambia con una transición.
-6. Toca el botón de sol/luna: todo pasa a modo claro y se sigue leyendo.
-7. Gira el teléfono: nada se debe salir de la pantalla.
+1. Abre https://mou-memory.vercel.app: arriba se lee «RECUERDA AL ATACANTE.» y debajo el bloque negro con $84,500 contra $0.
+2. Toca **Ver el final**: «Robado» queda en $84,500 en «Agentes solos» y en $0 en «Memoria en Meko», y sale el aviso amarillo.
+3. Toca **Reproducir**: el botón se hunde al presionarlo y la línea de tiempo avanza.
+4. Arrastra el dedo sobre la línea de tiempo: el evento cambia.
+5. Baja a «Ataque por ataque»: cada ataque dice con insignia rosa, verde o naranja qué pasó en cada lado.
+6. En «Decisiones» toca otro chip: la explicación cambia.
+7. Nada debe obligarte a deslizar la página a los lados (solo el grafo, dentro de su bloque).
