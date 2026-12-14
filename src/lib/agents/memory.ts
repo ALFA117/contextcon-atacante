@@ -101,7 +101,7 @@ export class MekoMemory implements SignalMemory {
   static readonly AGENT_ID = "contextcon:atacante";
 
   constructor(
-    private readonly meko: Meko,
+    readonly meko: Meko,
     private readonly conversationId: string,
   ) {}
 

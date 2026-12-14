@@ -29,9 +29,10 @@ export function score(current: Signal[], recalled: Signal[], e: AuthEvent): { sc
   const net = `subnet:${e.ip.split(".").slice(0, 3).join(".")}`;
   const slow = sigs.filter((s) => s.kind === "foreign_fail" && s.entities.includes(net));
   const slowUsers = new Set(slow.map((s) => s.userId));
-  if (slowUsers.size >= 5) {
+  const spanH = slow.length ? (Math.max(...slow.map((s) => Date.parse(s.ts))) - Math.min(...slow.map((s) => Date.parse(s.ts)))) / 3600_000 : 0;
+  if (slowUsers.size >= 5 && spanH >= 1) {
     const first = Math.min(...slow.map((s) => s.seq));
-    reasons.push({ kind: "slow_campaign", points: 3, agent: "investigador", fromSeq: first, detail: `La subred ${net.slice(7)} ha fallado en ${slowUsers.size} cuentas distintas desde el evento #${first}: es una campaña lenta.` });
+    reasons.push({ kind: "slow_campaign", points: 3, agent: "investigador", fromSeq: first, detail: `La subred ${net.slice(7)} ha fallado en ${slowUsers.size} cuentas distintas desde el evento #${first}: en ${Math.round(spanH)} horas: es una campaña lenta.` });
   }
 
   const dev = `device:${e.deviceId}`;

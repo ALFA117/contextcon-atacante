@@ -6,11 +6,13 @@ import { IsolatedMemory, LocalSharedMemory, MekoMemory, type SignalMemory } from
 import { runStream } from "../src/lib/agents/pipeline";
 import { compareTable, measure } from "../src/lib/agents/metrics";
 import { Meko } from "../src/lib/meko";
+import { Explainer } from "../src/lib/agents/explainer";
 
 async function main() {
   const args = process.argv.slice(2);
   const seed = Number(args.find((a) => /^\d+$/.test(a)) ?? 42);
   const useMeko = args.includes("--meko");
+  const explain = args.includes("--explain");
   const li = args.indexOf("--limit");
   const limit = li >= 0 ? Number(args[li + 1]) : undefined;
   const ds = generateDataset({ seed });
@@ -20,6 +22,24 @@ async function main() {
     ? await MekoMemory.open(new Meko(), `Corrida semilla ${seed}${limit ? ` (${limit} eventos)` : ""}`)
     : new LocalSharedMemory();
   const withMemory = await runStream(ds, shared, { limit });
+
+  // El Investigador explica cada alerta y bloqueo, y deja la traza en Meko.
+  let explained = "";
+  let explainTotals: Explainer["totals"] | null = null;
+  if (explain) {
+    const ex = shared instanceof MekoMemory ? new Explainer(undefined, shared.meko, shared.runId) : new Explainer();
+    const flagged = withMemory.decisions.filter((d) => d.action !== "ALLOW");
+    const lines: string[] = [];
+    for (const d of flagged) {
+      const e = ds.events[d.seq];
+      const x = await ex.explain(e, d);
+      const tag = e.attackId ? `ataque ${e.attackId}` : "evento legítimo (alerta falsa)";
+      lines.push(`### #${d.seq} · ${d.action} · ${e.type} de ${e.userId} · ${tag}\n\n${x.text}\n\n<details><summary>Señales (${d.score} puntos)</summary>\n\n${d.reasons.map((r) => `- **${r.kind}** (+${r.points}) por *${r.agent}* en el evento #${r.fromSeq}: ${r.detail}`).join("\n")}\n\n</details>\n`);
+      console.log(`  explicado #${d.seq} (${x.inputTokens}+${x.outputTokens} tokens, ${x.ms} ms)`);
+    }
+    explained = lines.join("\n");
+    explainTotals = ex.totals;
+  }
   await shared.close();
 
   const a = measure(ds, isolated);
@@ -31,7 +51,11 @@ async function main() {
 
   mkdirSync("results", { recursive: true });
   const tag = `seed${seed}-${useMeko ? "meko" : "local"}${limit ? `-${limit}` : ""}`;
-  writeFileSync(`results/${tag}.md`, `# Semilla ${seed}\n\n${table}\n`);
+  const runInfo = shared instanceof MekoMemory ? `\nCorrida en Meko: conversación \`${shared.runId}\` del datapack \`${process.env.MEKO_DATAPACK_ID}\`.\n` : "";
+  const explainInfo = explainTotals
+    ? `\n## Explicaciones del Investigador\n\nModelo \`openai/gpt-oss-20b\` en Groq · ${explainTotals.calls} explicaciones · ${explainTotals.inputTokens + explainTotals.outputTokens} tokens · ${explainTotals.kbSearches} búsquedas en la base de conocimiento · ${explainTotals.traces} trazas y ${explainTotals.artifacts} reportes guardados en Meko.\n\n${explained}`
+    : "";
+  writeFileSync(`results/${tag}.md`, `# Semilla ${seed}\n${runInfo}\n${table}\n${explainInfo}`);
   writeFileSync(
     `results/${tag}.json`,
     JSON.stringify({ isolated: a, shared: b, decisions: withMemory.decisions.filter((d) => d.action !== "ALLOW") }, null, 2),

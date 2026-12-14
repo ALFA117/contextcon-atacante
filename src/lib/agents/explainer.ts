@@ -1,0 +1,139 @@
+import type { AuthEvent } from "../data/types";
+import type { Meko } from "../meko";
+import type { Decision } from "./types";
+
+const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
+export const EXPLAIN_MODEL = "openai/gpt-oss-20b";
+
+export interface Explanation {
+  seq: number;
+  text: string;
+  knowledge: string; // fragmento de la guía que se usó
+  inputTokens: number;
+  outputTokens: number;
+  ms: number;
+}
+
+/**
+ * El Investigador explica cada alerta o bloqueo en lenguaje claro:
+ * 1. busca en la base de conocimiento de Meko el patrón que corresponde,
+ * 2. le pide al modelo una explicación corta con las señales y el patrón,
+ * 3. deja la traza en Meko: conversación (entrada, salida y razonamiento), tokens y, si bloqueó, un reporte.
+ */
+export class Explainer {
+  private kbCache = new Map<string, string>();
+  readonly totals = { calls: 0, inputTokens: 0, outputTokens: 0, kbSearches: 0, traces: 0, artifacts: 0 };
+
+  constructor(
+    private readonly groqKey = process.env.GROQ_API_KEY ?? "",
+    private readonly meko?: Meko,
+    private readonly conversationId?: string,
+  ) {
+    if (!this.groqKey) throw new Error("Falta GROQ_API_KEY en .env.local");
+  }
+
+  private async knowledgeFor(d: Decision): Promise<string> {
+    if (!this.meko || !this.conversationId) return "";
+    const kinds = [...new Set(d.reasons.map((r) => r.kind))].sort().join(",");
+    const cached = this.kbCache.get(kinds);
+    if (cached !== undefined) return cached;
+    this.totals.kbSearches++;
+    const res = await this.meko.call<{ results?: Array<Record<string, unknown>> } | Array<Record<string, unknown>>>("knowledgebase_search", {
+      conversation_id: this.conversationId,
+      query: `Patrón de robo de cuenta con señales: ${kinds}`,
+      limit: 2,
+    });
+    const list = Array.isArray(res) ? res : (res.results ?? []);
+    const text = list
+      .map((r) => String(r.content ?? r.text ?? r.chunk ?? r.document ?? ""))
+      .filter(Boolean)
+      .join("\n---\n")
+      .slice(0, 1800);
+    this.kbCache.set(kinds, text);
+    return text;
+  }
+
+  async explain(e: AuthEvent, d: Decision): Promise<Explanation> {
+    const started = Date.now();
+    const knowledge = await this.knowledgeFor(d);
+    const signals = d.reasons
+      .map((r) => `- [${r.agent}, evento #${r.fromSeq}, +${r.points}] ${r.detail}`)
+      .join("\n");
+    const prompt = `Evento #${e.seq}: ${e.type} de la cuenta ${e.userId} desde ${e.city} (${e.country}), IP ${e.ip}, aparato ${e.deviceId}${e.amount ? `, monto $${e.amount}` : ""}.
+Decisión: ${d.action} con ${d.score} puntos (BLOCK desde 4, ALERT con 3).
+Qué hace esta decisión: ${d.action === "BLOCK" ? (e.type === "login_fail" ? "el atacante no entró; se bloquea la IP de origen (y la subred si es campaña lenta), NO la cuenta de la víctima" : "se congela la cuenta antes de que salga dinero") : "se avisa a un analista sin bloquear"}.
+Señales que se juntaron (agente que la vio y evento de origen):
+${signals}
+
+Guía de patrones (base de conocimiento):
+${knowledge || "(sin guía)"}
+
+Explica en español, en 2 o 3 frases y sin listas, por qué se tomó esta decisión. Nombra el patrón, menciona qué agentes aportaron las señales y desde qué evento, y di qué se evitó.`;
+
+    const res = await fetch(GROQ_URL, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${this.groqKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: EXPLAIN_MODEL,
+        temperature: 0.2,
+        max_tokens: 700,
+        reasoning_effort: "low",
+        messages: [
+          { role: "system", content: "Eres el agente Investigador de un sistema antifraude. Explicas decisiones a un juez que no sabe de seguridad: claro, breve y con datos concretos." },
+          { role: "user", content: prompt },
+        ],
+      }),
+    });
+    if (!res.ok) throw new Error(`Groq ${res.status}: ${await res.text()}`);
+    const json = (await res.json()) as {
+      choices: Array<{ message: { content: string } }>;
+      usage?: { prompt_tokens?: number; completion_tokens?: number };
+    };
+    const text = json.choices[0]?.message.content.trim() ?? "";
+    const inputTokens = json.usage?.prompt_tokens ?? 0;
+    const outputTokens = json.usage?.completion_tokens ?? 0;
+    this.totals.calls++;
+    this.totals.inputTokens += inputTokens;
+    this.totals.outputTokens += outputTokens;
+
+    if (this.meko && this.conversationId) {
+      const conversation_id = this.conversationId;
+      await this.meko.call("track_token_usage", {
+        conversation_id,
+        name: "investigador.explicar",
+        input_tokens: inputTokens,
+        output_tokens: outputTokens,
+        total_tokens: inputTokens + outputTokens,
+        model: EXPLAIN_MODEL,
+      });
+      const plan =
+        d.action === "BLOCK"
+          ? e.type === "login_fail"
+            ? ["Bloquear la IP de origen.", "Bloquear la subred si es una campaña lenta.", "Vigilar las cuentas atacadas."]
+            : ["Congelar la cuenta antes de que salga dinero.", "Marcar la IP y el aparato en la memoria compartida.", "Pedir verificación al titular."]
+          : ["Avisar a un analista.", "Dejar pasar el evento sin bloquear."];
+      await this.meko.call("conversation_add_message", {
+        conversation_id,
+        input: prompt,
+        output: `${d.action} · ${text}`,
+        reasoning: `${d.action} con ${d.score} puntos: ${d.reasons.map((r) => `${r.kind} (+${r.points}, ${r.agent}, #${r.fromSeq})`).join(", ")}.`,
+        metadata: JSON.stringify({ seq: e.seq, userId: e.userId, action: d.action, score: d.score, reasons: d.reasons }),
+        seed: `decision-${conversation_id}-${e.seq}`,
+        plan,
+      });
+      this.totals.traces++;
+      if (d.action === "BLOCK") {
+        const report = { decision: d, event: e, explanation: text, model: EXPLAIN_MODEL, tokens: { inputTokens, outputTokens } };
+        await this.meko.call("artifact_put", {
+          conversation_id,
+          agent_id: "contextcon:investigador",
+          filename: `incidente-${String(e.seq).padStart(5, "0")}-${e.userId}.json`,
+          content_type: "application/json",
+          content_base64: Buffer.from(JSON.stringify(report, null, 2)).toString("base64"),
+        });
+        this.totals.artifacts++;
+      }
+    }
+    return { seq: e.seq, text, knowledge, inputTokens, outputTokens, ms: Date.now() - started };
+  }
+}

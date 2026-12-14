@@ -10,7 +10,8 @@
     "test": "vitest run",
     "meko:smoke": "tsx --env-file=.env.local scripts/meko-smoke.mts",
     "data:gen": "tsx scripts/generate-data.ts",
-    "run:compare": "tsx --env-file-if-exists=.env.local scripts/run.ts"
+    "run:compare": "tsx --env-file-if-exists=.env.local scripts/run.ts",
+    "kb:upload": "tsx --env-file=.env.local scripts/kb-upload.mts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
