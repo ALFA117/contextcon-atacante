@@ -121,13 +121,13 @@ export function SignalGraph({
   }, [data, focus]);
 
   if (graph.nodes.length === 0) {
-    return <div className="flex h-[300px] items-center justify-center text-sm text-ink-3">Todavía no hay nada que conectar.</div>;
+    return <div className="flex h-[300px] items-center justify-center text-sm text-ink-2">Todavía no hay nada que conectar.</div>;
   }
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label="Grafo de señales en la memoria compartida">
       {COLS.map((c) => (
-        <text key={c.key} x={c.x} y={22} textAnchor="middle" className="fill-ink-3 font-mono text-[12px] uppercase tracking-widest">
+        <text key={c.key} x={c.x} y={22} textAnchor="middle" className="fill-ink-2 font-mono text-[12px] uppercase tracking-widest">
           {c.label}
         </text>
       ))}
@@ -142,9 +142,9 @@ export function SignalGraph({
             key={`${ed.a}|${ed.b}`}
             d={`M${a.x},${a.y} C${mx},${a.y} ${mx},${b.y} ${b.x},${b.y}`}
             fill="none"
-            strokeWidth={hot ? 2 : 1}
+            strokeWidth={hot ? 3 : 1.2}
             strokeDasharray={ed.memory ? "4 3" : undefined}
-            className={hot ? "stroke-accent-strong" : ed.memory ? "stroke-accent/50" : "stroke-line-strong"}
+            className={hot ? "stroke-ink" : ed.memory ? "stroke-ink/60" : "stroke-ink/25"}
           />
         );
       })}
@@ -155,12 +155,12 @@ export function SignalGraph({
         const right = n.col === "user";
         return (
           <g key={n.id} transform={`translate(${p.x},${p.y})`}>
-            <circle r={hot ? 6 : 4.5} className={hot ? "fill-accent-strong" : n.flagged ? "fill-danger" : "fill-ink-3"} />
+            <circle r={hot ? 6.5 : 5} stroke="var(--ink)" strokeWidth={1.5} className={hot ? "fill-ok" : n.flagged ? "fill-bad" : "fill-ink-2"} />
             <text
               x={right ? 9 : -9}
               y={3.5}
               textAnchor={right ? "start" : "end"}
-              className={`font-mono text-[12px] ${hot ? "fill-accent" : "fill-ink-2"}`}
+              className={`font-mono text-[12px] ${hot ? "fill-ink" : "fill-ink-2"}`}
             >
               {n.label}
             </text>
@@ -168,10 +168,10 @@ export function SignalGraph({
         );
       })}
       <g transform={`translate(12,${H - 8})`} className="font-mono text-[12px]">
-        <circle r={4} cy={-3} className="fill-danger" />
-        <text x={8} className="fill-ink-3">en un bloqueo</text>
-        <line x1={118} x2={142} y1={-3} y2={-3} strokeDasharray="4 3" className="stroke-accent/70" />
-        <text x={148} className="fill-ink-3">conexión que solo existe recordando (Meko)</text>
+        <circle r={4} cy={-3} className="fill-bad" />
+        <text x={8} className="fill-ink-2">en un bloqueo</text>
+        <line x1={118} x2={142} y1={-3} y2={-3} strokeDasharray="4 3" className="stroke-ink" />
+        <text x={148} className="fill-ink-2">conexión que solo existe recordando (Meko)</text>
       </g>
     </svg>
   );

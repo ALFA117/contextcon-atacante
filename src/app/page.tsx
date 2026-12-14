@@ -1,11 +1,11 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { Hero, type HeroStats } from "@/components/hero";
+import { IntroBlock, ResultBlock, SlowAttackArt, type HeroStats } from "@/components/hero";
 import { Panel } from "@/components/panel";
 import type { PanelData } from "@/components/panel-data";
 import { SiteNav } from "@/components/site-nav";
 
-// Las cifras del hero salen de la misma corrida que reproduce el panel (se leen al compilar).
+// Las cifras salen de la misma corrida que reproduce el panel (se leen al compilar).
 async function stats(): Promise<HeroStats> {
   "use cache";
   const d = JSON.parse(await readFile(join(process.cwd(), "public/panel-data.json"), "utf8")) as PanelData;
@@ -22,12 +22,15 @@ async function stats(): Promise<HeroStats> {
 }
 
 export default async function Home() {
+  const s = await stats();
   return (
     <>
       <SiteNav />
-      <main id="contenido" tabIndex={-1} className="outline-none">
-        <Hero s={await stats()} />
-        <Panel />
+      {/* Retícula bento: 1 columna en celular, 2 en tableta, 6 en escritorio */}
+      <main id="contenido" tabIndex={-1} className="mx-auto grid max-w-[1320px] grid-cols-1 gap-4 px-4 py-6 outline-none md:grid-cols-2 lg:grid-cols-6 lg:gap-6 lg:px-6 lg:py-8">
+        <IntroBlock s={s} />
+        <ResultBlock s={s} />
+        <Panel aside={<SlowAttackArt />} />
       </main>
     </>
   );
