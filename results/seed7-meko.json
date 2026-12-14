@@ -1,0 +1,498 @@
+{
+  "isolated": {
+    "label": "Sin memoria compartida",
+    "seed": 7,
+    "attacks": [
+      {
+        "id": "A1-credential_stuffing",
+        "kind": "credential_stuffing",
+        "firstSeq": 353,
+        "damageSeq": 391,
+        "detectedSeq": 358,
+        "blockedSeq": 358,
+        "blockedBeforeDamage": true,
+        "eventsAhead": 33,
+        "attempted": 18500,
+        "stolen": 0
+      },
+      {
+        "id": "A2-impossible_travel",
+        "kind": "impossible_travel",
+        "firstSeq": 774,
+        "damageSeq": 779,
+        "detectedSeq": 774,
+        "blockedSeq": 774,
+        "blockedBeforeDamage": true,
+        "eventsAhead": 5,
+        "attempted": 32000,
+        "stolen": 0
+      },
+      {
+        "id": "A3-device_farm",
+        "kind": "device_farm",
+        "firstSeq": 679,
+        "damageSeq": 721,
+        "detectedSeq": null,
+        "blockedSeq": null,
+        "blockedBeforeDamage": false,
+        "eventsAhead": null,
+        "attempted": 12200,
+        "stolen": 12200
+      },
+      {
+        "id": "A4-full_ato",
+        "kind": "full_ato",
+        "firstSeq": 1328,
+        "damageSeq": 1332,
+        "detectedSeq": 1330,
+        "blockedSeq": null,
+        "blockedBeforeDamage": false,
+        "eventsAhead": null,
+        "attempted": 45000,
+        "stolen": 45000
+      },
+      {
+        "id": "A5-low_and_slow",
+        "kind": "low_and_slow",
+        "firstSeq": 54,
+        "damageSeq": 1695,
+        "detectedSeq": null,
+        "blockedSeq": null,
+        "blockedBeforeDamage": false,
+        "eventsAhead": null,
+        "attempted": 27000,
+        "stolen": 27000
+      }
+    ],
+    "caught": 3,
+    "blockedInTime": 2,
+    "attempted": 134700,
+    "stolen": 84200,
+    "falseAlerts": 0,
+    "falseBlocks": 0,
+    "legitUsersFrozen": 0,
+    "decisions": 87,
+    "memoryWrites": 0,
+    "memoryReads": 0,
+    "ms": 8
+  },
+  "shared": {
+    "label": "Memoria compartida (Meko)",
+    "seed": 7,
+    "attacks": [
+      {
+        "id": "A1-credential_stuffing",
+        "kind": "credential_stuffing",
+        "firstSeq": 353,
+        "damageSeq": 391,
+        "detectedSeq": 358,
+        "blockedSeq": 358,
+        "blockedBeforeDamage": true,
+        "eventsAhead": 33,
+        "attempted": 18500,
+        "stolen": 0
+      },
+      {
+        "id": "A2-impossible_travel",
+        "kind": "impossible_travel",
+        "firstSeq": 774,
+        "damageSeq": 779,
+        "detectedSeq": 774,
+        "blockedSeq": 774,
+        "blockedBeforeDamage": true,
+        "eventsAhead": 5,
+        "attempted": 32000,
+        "stolen": 0
+      },
+      {
+        "id": "A3-device_farm",
+        "kind": "device_farm",
+        "firstSeq": 679,
+        "damageSeq": 721,
+        "detectedSeq": 717,
+        "blockedSeq": 717,
+        "blockedBeforeDamage": true,
+        "eventsAhead": 4,
+        "attempted": 12200,
+        "stolen": 0
+      },
+      {
+        "id": "A4-full_ato",
+        "kind": "full_ato",
+        "firstSeq": 1328,
+        "damageSeq": 1332,
+        "detectedSeq": 1330,
+        "blockedSeq": 1330,
+        "blockedBeforeDamage": true,
+        "eventsAhead": 2,
+        "attempted": 45000,
+        "stolen": 0
+      },
+      {
+        "id": "A5-low_and_slow",
+        "kind": "low_and_slow",
+        "firstSeq": 54,
+        "damageSeq": 1695,
+        "detectedSeq": 469,
+        "blockedSeq": 469,
+        "blockedBeforeDamage": true,
+        "eventsAhead": 1226,
+        "attempted": 27000,
+        "stolen": 0
+      }
+    ],
+    "caught": 5,
+    "blockedInTime": 5,
+    "attempted": 134700,
+    "stolen": 0,
+    "falseAlerts": 0,
+    "falseBlocks": 1,
+    "legitUsersFrozen": 0,
+    "decisions": 110,
+    "memoryWrites": 71,
+    "memoryReads": 112,
+    "ms": 105535
+  },
+  "decisions": [
+    {
+      "seq": 358,
+      "eventId": "e00358",
+      "userId": "u031",
+      "eventType": "login_fail",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "foreign_fail",
+          "points": 1,
+          "agent": "vigilante-login",
+          "fromSeq": 358,
+          "detail": "Intento fallido en la cuenta u031 desde Ámsterdam (NL), IP 45.83.224.21, subred 45.83.224."
+        },
+        {
+          "kind": "ip_bruteforce",
+          "points": 3,
+          "agent": "vigilante-login",
+          "fromSeq": 358,
+          "detail": "La IP 45.83.224.21 falló el inicio de sesión en 5 cuentas distintas en menos de 10 minutos (relleno de credenciales)."
+        }
+      ],
+      "memoryHits": 4,
+      "attackId": "A1-credential_stuffing"
+    },
+    {
+      "seq": 469,
+      "eventId": "e00469",
+      "userId": "u025",
+      "eventType": "login_fail",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "foreign_fail",
+          "points": 1,
+          "agent": "vigilante-login",
+          "fromSeq": 469,
+          "detail": "Intento fallido en la cuenta u025 desde Ámsterdam (NL), IP 185.220.102.238, subred 185.220.102."
+        },
+        {
+          "kind": "slow_campaign",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 54,
+          "detail": "La subred 185.220.102 ha fallado en 5 cuentas distintas desde el evento #54: en 8 horas: es una campaña lenta."
+        }
+      ],
+      "memoryHits": 4,
+      "attackId": "A5-low_and_slow"
+    },
+    {
+      "seq": 717,
+      "eventId": "e00717",
+      "userId": "u033",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 717,
+          "detail": "La cuenta u033 entró con un aparato nuevo (dev-b17361) desde CDMX, IP 189.186.154.254."
+        },
+        {
+          "kind": "device_farm",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 679,
+          "detail": "El aparato dev-b17361 apareció como nuevo en 3 cuentas distintas desde el evento #679: es una granja de dispositivos."
+        }
+      ],
+      "memoryHits": 2,
+      "attackId": "A3-device_farm"
+    },
+    {
+      "seq": 745,
+      "eventId": "e00745",
+      "userId": "u007",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 745,
+          "detail": "La cuenta u007 entró con un aparato nuevo (dev-b17361) desde Guadalajara, IP 189.130.220.235."
+        },
+        {
+          "kind": "device_farm",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 679,
+          "detail": "El aparato dev-b17361 apareció como nuevo en 4 cuentas distintas desde el evento #679: es una granja de dispositivos."
+        }
+      ],
+      "memoryHits": 3,
+      "attackId": "A3-device_farm"
+    },
+    {
+      "seq": 774,
+      "eventId": "e00774",
+      "userId": "u006",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 5,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 774,
+          "detail": "La cuenta u006 entró con un aparato nuevo (dev-a0261d) desde Moscú, IP 95.31.148.82."
+        },
+        {
+          "kind": "foreign_login",
+          "points": 1,
+          "agent": "vigilante-login",
+          "fromSeq": 774,
+          "detail": "Inicio de sesión de u006 desde Moscú (RU), IP 95.31.148.82."
+        },
+        {
+          "kind": "impossible_travel",
+          "points": 3,
+          "agent": "vigilante-login",
+          "fromSeq": 774,
+          "detail": "Viaje imposible en u006: de Monterrey a Moscú (10123 km) en 5 minutos."
+        }
+      ],
+      "memoryHits": 0,
+      "attackId": "A2-impossible_travel"
+    },
+    {
+      "seq": 841,
+      "eventId": "e00841",
+      "userId": "u023",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 841,
+          "detail": "La cuenta u023 entró con un aparato nuevo (dev-b17361) desde CDMX, IP 189.238.246.202."
+        },
+        {
+          "kind": "device_farm",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 679,
+          "detail": "El aparato dev-b17361 apareció como nuevo en 5 cuentas distintas desde el evento #679: es una granja de dispositivos."
+        }
+      ],
+      "memoryHits": 4,
+      "attackId": "A3-device_farm"
+    },
+    {
+      "seq": 879,
+      "eventId": "e00879",
+      "userId": "u017",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 879,
+          "detail": "La cuenta u017 entró con un aparato nuevo (dev-b17361) desde Puebla, IP 189.170.27.231."
+        },
+        {
+          "kind": "device_farm",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 679,
+          "detail": "El aparato dev-b17361 apareció como nuevo en 6 cuentas distintas desde el evento #679: es una granja de dispositivos."
+        }
+      ],
+      "memoryHits": 5,
+      "attackId": "A3-device_farm"
+    },
+    {
+      "seq": 976,
+      "eventId": "e00976",
+      "userId": "u049",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 976,
+          "detail": "La cuenta u049 entró con un aparato nuevo (dev-b17361) desde Monterrey, IP 189.236.96.138."
+        },
+        {
+          "kind": "device_farm",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 679,
+          "detail": "El aparato dev-b17361 apareció como nuevo en 7 cuentas distintas desde el evento #679: es una granja de dispositivos."
+        }
+      ],
+      "memoryHits": 6,
+      "attackId": "A3-device_farm"
+    },
+    {
+      "seq": 1042,
+      "eventId": "e01042",
+      "userId": "u018",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 1042,
+          "detail": "La cuenta u018 entró con un aparato nuevo (dev-b17361) desde Monterrey, IP 189.226.38.81."
+        },
+        {
+          "kind": "device_farm",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 679,
+          "detail": "El aparato dev-b17361 apareció como nuevo en 8 cuentas distintas desde el evento #679: es una granja de dispositivos."
+        }
+      ],
+      "memoryHits": 7,
+      "attackId": "A3-device_farm"
+    },
+    {
+      "seq": 1330,
+      "eventId": "e01330",
+      "userId": "u001",
+      "eventType": "email_change",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 1328,
+          "detail": "La cuenta u001 entró con un aparato nuevo (dev-88120c) desde Puebla, IP 187.164.195.36."
+        },
+        {
+          "kind": "account_change",
+          "points": 1,
+          "agent": "vigilante-comportamiento",
+          "fromSeq": 1330,
+          "detail": "La cuenta u001 hizo email_change desde Puebla, aparato dev-88120c."
+        },
+        {
+          "kind": "change_burst",
+          "points": 2,
+          "agent": "vigilante-comportamiento",
+          "fromSeq": 1330,
+          "detail": "La cuenta u001 hizo 2 cambios sensibles en menos de 30 minutos."
+        }
+      ],
+      "memoryHits": 2,
+      "attackId": "A4-full_ato"
+    },
+    {
+      "seq": 1671,
+      "eventId": "e01671",
+      "userId": "u020",
+      "eventType": "payout",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "foreign_fail",
+          "points": 1,
+          "agent": "vigilante-login",
+          "fromSeq": 54,
+          "detail": "Intento fallido en la cuenta u020 desde Ámsterdam (NL), IP 185.220.102.159, subred 185.220.102."
+        },
+        {
+          "kind": "account_change",
+          "points": 1,
+          "agent": "vigilante-comportamiento",
+          "fromSeq": 1637,
+          "detail": "La cuenta u020 hizo password_change desde Monterrey, aparato dev-bedaa2."
+        },
+        {
+          "kind": "payout_after_change",
+          "points": 2,
+          "agent": "vigilante-comportamiento",
+          "fromSeq": 1671,
+          "detail": "La cuenta u020 retiró $3100 menos de una hora después de un cambio sensible."
+        }
+      ],
+      "memoryHits": 2,
+      "attackId": null
+    },
+    {
+      "seq": 1682,
+      "eventId": "e01682",
+      "userId": "u021",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 5,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 1682,
+          "detail": "La cuenta u021 entró con un aparato nuevo (dev-b17361) desde Querétaro, IP 189.182.149.127."
+        },
+        {
+          "kind": "account_change",
+          "points": 1,
+          "agent": "vigilante-comportamiento",
+          "fromSeq": 1362,
+          "detail": "La cuenta u021 hizo password_change desde Querétaro, aparato dev-ba514f."
+        },
+        {
+          "kind": "device_farm",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 679,
+          "detail": "El aparato dev-b17361 apareció como nuevo en 9 cuentas distintas desde el evento #679: es una granja de dispositivos."
+        }
+      ],
+      "memoryHits": 9,
+      "attackId": "A5-low_and_slow"
+    }
+  ]
+}

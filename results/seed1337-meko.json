@@ -1,0 +1,555 @@
+{
+  "isolated": {
+    "label": "Sin memoria compartida",
+    "seed": 1337,
+    "attacks": [
+      {
+        "id": "A1-credential_stuffing",
+        "kind": "credential_stuffing",
+        "firstSeq": 356,
+        "damageSeq": 385,
+        "detectedSeq": 360,
+        "blockedSeq": 360,
+        "blockedBeforeDamage": true,
+        "eventsAhead": 25,
+        "attempted": 18500,
+        "stolen": 0
+      },
+      {
+        "id": "A2-impossible_travel",
+        "kind": "impossible_travel",
+        "firstSeq": 772,
+        "damageSeq": 780,
+        "detectedSeq": 772,
+        "blockedSeq": 772,
+        "blockedBeforeDamage": true,
+        "eventsAhead": 8,
+        "attempted": 32000,
+        "stolen": 0
+      },
+      {
+        "id": "A3-device_farm",
+        "kind": "device_farm",
+        "firstSeq": 695,
+        "damageSeq": 720,
+        "detectedSeq": null,
+        "blockedSeq": null,
+        "blockedBeforeDamage": false,
+        "eventsAhead": null,
+        "attempted": 10300,
+        "stolen": 10300
+      },
+      {
+        "id": "A4-full_ato",
+        "kind": "full_ato",
+        "firstSeq": 1355,
+        "damageSeq": 1359,
+        "detectedSeq": 1357,
+        "blockedSeq": null,
+        "blockedBeforeDamage": false,
+        "eventsAhead": null,
+        "attempted": 45000,
+        "stolen": 45000
+      },
+      {
+        "id": "A5-low_and_slow",
+        "kind": "low_and_slow",
+        "firstSeq": 50,
+        "damageSeq": 1710,
+        "detectedSeq": null,
+        "blockedSeq": null,
+        "blockedBeforeDamage": false,
+        "eventsAhead": null,
+        "attempted": 27000,
+        "stolen": 27000
+      }
+    ],
+    "caught": 3,
+    "blockedInTime": 2,
+    "attempted": 132800,
+    "stolen": 82300,
+    "falseAlerts": 0,
+    "falseBlocks": 0,
+    "legitUsersFrozen": 0,
+    "decisions": 82,
+    "memoryWrites": 0,
+    "memoryReads": 0,
+    "ms": 9
+  },
+  "shared": {
+    "label": "Memoria compartida (Meko)",
+    "seed": 1337,
+    "attacks": [
+      {
+        "id": "A1-credential_stuffing",
+        "kind": "credential_stuffing",
+        "firstSeq": 356,
+        "damageSeq": 385,
+        "detectedSeq": 360,
+        "blockedSeq": 360,
+        "blockedBeforeDamage": true,
+        "eventsAhead": 25,
+        "attempted": 18500,
+        "stolen": 0
+      },
+      {
+        "id": "A2-impossible_travel",
+        "kind": "impossible_travel",
+        "firstSeq": 772,
+        "damageSeq": 780,
+        "detectedSeq": 772,
+        "blockedSeq": 772,
+        "blockedBeforeDamage": true,
+        "eventsAhead": 8,
+        "attempted": 32000,
+        "stolen": 0
+      },
+      {
+        "id": "A3-device_farm",
+        "kind": "device_farm",
+        "firstSeq": 695,
+        "damageSeq": 720,
+        "detectedSeq": 763,
+        "blockedSeq": 763,
+        "blockedBeforeDamage": false,
+        "eventsAhead": -43,
+        "attempted": 10300,
+        "stolen": 4500
+      },
+      {
+        "id": "A4-full_ato",
+        "kind": "full_ato",
+        "firstSeq": 1355,
+        "damageSeq": 1359,
+        "detectedSeq": 1357,
+        "blockedSeq": 1357,
+        "blockedBeforeDamage": true,
+        "eventsAhead": 2,
+        "attempted": 45000,
+        "stolen": 0
+      },
+      {
+        "id": "A5-low_and_slow",
+        "kind": "low_and_slow",
+        "firstSeq": 50,
+        "damageSeq": 1710,
+        "detectedSeq": 507,
+        "blockedSeq": 507,
+        "blockedBeforeDamage": true,
+        "eventsAhead": 1203,
+        "attempted": 27000,
+        "stolen": 0
+      }
+    ],
+    "caught": 5,
+    "blockedInTime": 4,
+    "attempted": 132800,
+    "stolen": 4500,
+    "falseAlerts": 5,
+    "falseBlocks": 0,
+    "legitUsersFrozen": 0,
+    "decisions": 101,
+    "memoryWrites": 67,
+    "memoryReads": 103,
+    "ms": 92980
+  },
+  "decisions": [
+    {
+      "seq": 360,
+      "eventId": "e00360",
+      "userId": "u010",
+      "eventType": "login_fail",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "foreign_fail",
+          "points": 1,
+          "agent": "vigilante-login",
+          "fromSeq": 360,
+          "detail": "Intento fallido en la cuenta u010 desde Ámsterdam (NL), IP 45.83.235.212, subred 45.83.235."
+        },
+        {
+          "kind": "ip_bruteforce",
+          "points": 3,
+          "agent": "vigilante-login",
+          "fromSeq": 360,
+          "detail": "La IP 45.83.235.212 falló el inicio de sesión en 5 cuentas distintas en menos de 10 minutos (relleno de credenciales)."
+        }
+      ],
+      "memoryHits": 4,
+      "attackId": "A1-credential_stuffing"
+    },
+    {
+      "seq": 507,
+      "eventId": "e00507",
+      "userId": "u004",
+      "eventType": "login_fail",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "foreign_fail",
+          "points": 1,
+          "agent": "vigilante-login",
+          "fromSeq": 507,
+          "detail": "Intento fallido en la cuenta u004 desde Ámsterdam (NL), IP 185.220.102.151, subred 185.220.102."
+        },
+        {
+          "kind": "slow_campaign",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 50,
+          "detail": "La subred 185.220.102 ha fallado en 5 cuentas distintas desde el evento #50: en 9 horas: es una campaña lenta."
+        }
+      ],
+      "memoryHits": 4,
+      "attackId": "A5-low_and_slow"
+    },
+    {
+      "seq": 763,
+      "eventId": "e00763",
+      "userId": "u028",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 763,
+          "detail": "La cuenta u028 entró con un aparato nuevo (dev-534ddc) desde Querétaro, IP 189.202.249.24."
+        },
+        {
+          "kind": "device_farm",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 703,
+          "detail": "El aparato dev-534ddc apareció como nuevo en 3 cuentas distintas desde el evento #703: es una granja de dispositivos."
+        }
+      ],
+      "memoryHits": 2,
+      "attackId": "A3-device_farm"
+    },
+    {
+      "seq": 772,
+      "eventId": "e00772",
+      "userId": "u021",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "foreign_login",
+          "points": 1,
+          "agent": "vigilante-login",
+          "fromSeq": 772,
+          "detail": "Inicio de sesión de u021 desde Moscú (RU), IP 95.24.23.178."
+        },
+        {
+          "kind": "impossible_travel",
+          "points": 3,
+          "agent": "vigilante-login",
+          "fromSeq": 772,
+          "detail": "Viaje imposible en u021: de Guadalajara a Moscú (10756 km) en 5 minutos."
+        }
+      ],
+      "memoryHits": 0,
+      "attackId": "A2-impossible_travel"
+    },
+    {
+      "seq": 823,
+      "eventId": "e00823",
+      "userId": "u005",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 823,
+          "detail": "La cuenta u005 entró con un aparato nuevo (dev-534ddc) desde Guadalajara, IP 189.128.33.187."
+        },
+        {
+          "kind": "device_farm",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 703,
+          "detail": "El aparato dev-534ddc apareció como nuevo en 4 cuentas distintas desde el evento #703: es una granja de dispositivos."
+        }
+      ],
+      "memoryHits": 3,
+      "attackId": "A3-device_farm"
+    },
+    {
+      "seq": 859,
+      "eventId": "e00859",
+      "userId": "u048",
+      "eventType": "payout",
+      "action": "ALERT",
+      "score": 3,
+      "reasons": [
+        {
+          "kind": "account_change",
+          "points": 1,
+          "agent": "vigilante-comportamiento",
+          "fromSeq": 837,
+          "detail": "La cuenta u048 hizo password_change desde CDMX, aparato dev-e174e5."
+        },
+        {
+          "kind": "payout_after_change",
+          "points": 2,
+          "agent": "vigilante-comportamiento",
+          "fromSeq": 859,
+          "detail": "La cuenta u048 retiró $2200 menos de una hora después de un cambio sensible."
+        }
+      ],
+      "memoryHits": 1,
+      "attackId": null
+    },
+    {
+      "seq": 896,
+      "eventId": "e00896",
+      "userId": "u050",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 896,
+          "detail": "La cuenta u050 entró con un aparato nuevo (dev-534ddc) desde CDMX, IP 189.188.198.108."
+        },
+        {
+          "kind": "device_farm",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 703,
+          "detail": "El aparato dev-534ddc apareció como nuevo en 5 cuentas distintas desde el evento #703: es una granja de dispositivos."
+        }
+      ],
+      "memoryHits": 4,
+      "attackId": "A3-device_farm"
+    },
+    {
+      "seq": 981,
+      "eventId": "e00981",
+      "userId": "u013",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 981,
+          "detail": "La cuenta u013 entró con un aparato nuevo (dev-534ddc) desde Monterrey, IP 189.242.188.32."
+        },
+        {
+          "kind": "device_farm",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 703,
+          "detail": "El aparato dev-534ddc apareció como nuevo en 6 cuentas distintas desde el evento #703: es una granja de dispositivos."
+        }
+      ],
+      "memoryHits": 5,
+      "attackId": "A3-device_farm"
+    },
+    {
+      "seq": 1059,
+      "eventId": "e01059",
+      "userId": "u023",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 1059,
+          "detail": "La cuenta u023 entró con un aparato nuevo (dev-534ddc) desde Guadalajara, IP 189.136.20.252."
+        },
+        {
+          "kind": "device_farm",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 703,
+          "detail": "El aparato dev-534ddc apareció como nuevo en 7 cuentas distintas desde el evento #703: es una granja de dispositivos."
+        }
+      ],
+      "memoryHits": 6,
+      "attackId": "A3-device_farm"
+    },
+    {
+      "seq": 1085,
+      "eventId": "e01085",
+      "userId": "u048",
+      "eventType": "payout",
+      "action": "ALERT",
+      "score": 3,
+      "reasons": [
+        {
+          "kind": "account_change",
+          "points": 1,
+          "agent": "vigilante-comportamiento",
+          "fromSeq": 837,
+          "detail": "La cuenta u048 hizo password_change desde CDMX, aparato dev-e174e5."
+        },
+        {
+          "kind": "payout_after_change",
+          "points": 2,
+          "agent": "vigilante-comportamiento",
+          "fromSeq": 859,
+          "detail": "La cuenta u048 retiró $2200 menos de una hora después de un cambio sensible."
+        }
+      ],
+      "memoryHits": 2,
+      "attackId": null
+    },
+    {
+      "seq": 1211,
+      "eventId": "e01211",
+      "userId": "u048",
+      "eventType": "payout",
+      "action": "ALERT",
+      "score": 3,
+      "reasons": [
+        {
+          "kind": "account_change",
+          "points": 1,
+          "agent": "vigilante-comportamiento",
+          "fromSeq": 837,
+          "detail": "La cuenta u048 hizo password_change desde CDMX, aparato dev-e174e5."
+        },
+        {
+          "kind": "payout_after_change",
+          "points": 2,
+          "agent": "vigilante-comportamiento",
+          "fromSeq": 859,
+          "detail": "La cuenta u048 retiró $2200 menos de una hora después de un cambio sensible."
+        }
+      ],
+      "memoryHits": 2,
+      "attackId": null
+    },
+    {
+      "seq": 1357,
+      "eventId": "e01357",
+      "userId": "u024",
+      "eventType": "email_change",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 1355,
+          "detail": "La cuenta u024 entró con un aparato nuevo (dev-7d4e5c) desde Puebla, IP 187.155.239.208."
+        },
+        {
+          "kind": "account_change",
+          "points": 1,
+          "agent": "vigilante-comportamiento",
+          "fromSeq": 1357,
+          "detail": "La cuenta u024 hizo email_change desde Puebla, aparato dev-7d4e5c."
+        },
+        {
+          "kind": "change_burst",
+          "points": 2,
+          "agent": "vigilante-comportamiento",
+          "fromSeq": 1357,
+          "detail": "La cuenta u024 hizo 2 cambios sensibles en menos de 30 minutos."
+        }
+      ],
+      "memoryHits": 2,
+      "attackId": "A4-full_ato"
+    },
+    {
+      "seq": 1457,
+      "eventId": "e01457",
+      "userId": "u019",
+      "eventType": "payout",
+      "action": "ALERT",
+      "score": 3,
+      "reasons": [
+        {
+          "kind": "account_change",
+          "points": 1,
+          "agent": "vigilante-comportamiento",
+          "fromSeq": 1428,
+          "detail": "La cuenta u019 hizo password_change desde Guadalajara, aparato dev-97d08a."
+        },
+        {
+          "kind": "payout_after_change",
+          "points": 2,
+          "agent": "vigilante-comportamiento",
+          "fromSeq": 1457,
+          "detail": "La cuenta u019 retiró $1000 menos de una hora después de un cambio sensible."
+        }
+      ],
+      "memoryHits": 1,
+      "attackId": null
+    },
+    {
+      "seq": 1617,
+      "eventId": "e01617",
+      "userId": "u036",
+      "eventType": "payout",
+      "action": "ALERT",
+      "score": 3,
+      "reasons": [
+        {
+          "kind": "account_change",
+          "points": 1,
+          "agent": "vigilante-comportamiento",
+          "fromSeq": 1596,
+          "detail": "La cuenta u036 hizo password_change desde Querétaro, aparato dev-8e2d1f."
+        },
+        {
+          "kind": "payout_after_change",
+          "points": 2,
+          "agent": "vigilante-comportamiento",
+          "fromSeq": 1617,
+          "detail": "La cuenta u036 retiró $4800 menos de una hora después de un cambio sensible."
+        }
+      ],
+      "memoryHits": 1,
+      "attackId": null
+    },
+    {
+      "seq": 1701,
+      "eventId": "e01701",
+      "userId": "u009",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 1701,
+          "detail": "La cuenta u009 entró con un aparato nuevo (dev-534ddc) desde CDMX, IP 189.132.188.233."
+        },
+        {
+          "kind": "device_farm",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 703,
+          "detail": "El aparato dev-534ddc apareció como nuevo en 8 cuentas distintas desde el evento #703: es una granja de dispositivos."
+        }
+      ],
+      "memoryHits": 7,
+      "attackId": "A5-low_and_slow"
+    }
+  ]
+}

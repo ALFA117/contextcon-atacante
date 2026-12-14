@@ -36,6 +36,16 @@ pnpm dev                     # abre el panel
 | Alertas falsas | 0 | 2 |
 | Usuarios legítimos congelados | 0 | 0 |
 
+### Las 3 corridas en Meko real
+| Semilla | Detectados (silos → Meko) | Frenados a tiempo | Robado en silos | Robado con Meko | Falsos positivos con Meko |
+|---|---|---|---|---|---|
+| 42 | 3 → **5** | 2 → **5** | $84,500 | **$0** | 2 alertas, 0 bloqueos |
+| 7 | 3 → **5** | 2 → **5** | $84,200 | **$0** | 0 alertas, 1 bloqueo de IP |
+| 1337 | 3 → **5** | 2 → **4** | $82,300 | **$4,500** | 5 alertas, 0 bloqueos |
+| **Total** | | | **$251,000** | **$4,500** (−98 %) | 0 usuarios legítimos congelados |
+
+En la semilla 1337 la granja alcanza a sacar $4,500 antes de su tercer acceso, que es cuando la memoria ya la puede reconocer. Detalle en `results/seed{42,7,1337}-meko.md`.
+
 El ataque lento se identifica **1,201 eventos antes** de que intente retirar. Detalle completo en [`results/seed42-meko.md`](results/seed42-meko.md).
 
 ## Cómo funciona
