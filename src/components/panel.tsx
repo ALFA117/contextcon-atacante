@@ -12,6 +12,11 @@ const SPEEDS = [
   { label: "4×", perSec: 48 },
   { label: "15×", perSec: 180 },
 ];
+function seqFromHash(d: PanelData): number | null {
+  const m = /^#evento-(\d+)$/.exec(typeof location === "undefined" ? "" : location.hash);
+  return m ? Math.min(d.events.length - 1, Number(m[1])) : null;
+}
+
 const SW = 2.5; // grosor de trazo de los íconos, a juego con los bordes
 
 interface RunView {
@@ -63,7 +68,15 @@ export function Panel({ aside }: { aside?: ReactNode }) {
     let alive = true;
     fetch("/panel-data.json")
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`el servidor respondió ${r.status}`))))
-      .then((d: PanelData) => alive && setData(d))
+      .then((d: PanelData) => {
+        if (!alive) return;
+        setData(d);
+        const s = seqFromHash(d);
+        if (s !== null) {
+          setCursor(s);
+          if (d.shared.decisions.some((x) => x.seq === s)) setSelected(s);
+        }
+      })
       .catch((e: Error) => alive && setError(e.message === "Failed to fetch" ? "no hay conexión con el servidor" : e.message));
     return () => {
       alive = false;
@@ -74,6 +87,24 @@ export function Panel({ aside }: { aside?: ReactNode }) {
   const sha = useMemo(() => (data ? view(data.shared) : null), [data]);
   const total = data?.events.length ?? 0;
   const done = cursor >= total - 1 && total > 0;
+
+  // Link directo a un momento: /#evento-1653 abre la repetición en ese evento con su decisión.
+  useEffect(() => {
+    if (!data) return;
+    if (seqFromHash(data) !== null) {
+      history.scrollRestoration = "manual";
+      setTimeout(() => document.getElementById("repeticion")?.scrollIntoView({ block: "start", behavior: "instant" }), 150);
+    }
+    const onHash = () => {
+      const s = seqFromHash(data);
+      if (s === null) return;
+      setPlaying(false);
+      setCursor(s);
+      if (data.shared.decisions.some((x) => x.seq === s)) setSelected(s);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [data]);
 
   const acc = useRef(0);
   useEffect(() => {
@@ -241,7 +272,10 @@ export function Panel({ aside }: { aside?: ReactNode }) {
                 return (
                   <button
                     key={d.seq}
-                    onClick={() => setSelected(d.seq)}
+                    onClick={() => {
+                      setSelected(d.seq);
+                      history.replaceState(null, "", `#evento-${d.seq}`);
+                    }}
                     aria-pressed={on}
                     className={`brut-sm press t-num flex min-h-11 items-center gap-1.5 px-3 font-bold ${on ? (d.action === "BLOCK" ? "bg-ok" : "bg-warn") : "bg-paper"}`}
                   >

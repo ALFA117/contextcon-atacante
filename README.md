@@ -48,6 +48,9 @@ En la semilla 1337 la granja alcanza a sacar $4,500 antes de su tercer acceso, q
 
 El ataque lento se identifica **1,201 eventos antes** de que intente retirar. Detalle completo en [`results/seed42-meko.md`](results/seed42-meko.md).
 
+### Links directos a un momento
+`https://mou-memory.vercel.app/#evento-1653` abre la repetición en ese evento, con su decisión seleccionada y explicada. Al tocar un chip en «Decisiones» la dirección cambia sola, así que se puede copiar y mandar. Algunos útiles: `#evento-676` (granja), `#evento-1370` (phishing), `#evento-456` (campaña lenta), `#evento-1653` (el regreso por el proxy).
+
 ## Cómo funciona
 - Cada vigilante solo recuerda por su cuenta **2 horas**, como un agente con contexto limitado.
 - Cada señal se guarda en Meko (`memory_add`, mismo `run_id` por corrida) y el Investigador la recupera con `memory_search` cuando un evento la necesita.
