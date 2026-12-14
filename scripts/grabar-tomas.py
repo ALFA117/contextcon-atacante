@@ -1,0 +1,219 @@
+"""Graba las tomas de pantalla del video (1920x1080, sin audio), una por escena del guion.
+
+Uso:  python3 scripts/grabar-tomas.py [URL] [escena ...]
+      URL por defecto: https://mou-memory.vercel.app
+Salida: video/tomas/<escena>.webm. Para pasarlas a MP4: ver docs/tomas-video.md.
+Necesita Python con playwright (pip install playwright && playwright install chromium).
+"""
+import os
+import shutil
+import sys
+
+from playwright.sync_api import sync_playwright
+
+URL = next((a for a in sys.argv[1:] if a.startswith("http")), "https://mou-memory.vercel.app").rstrip("/")
+ONLY = [a for a in sys.argv[1:] if not a.startswith("http")]
+OUT = os.path.join(os.path.dirname(__file__), "..", "video", "tomas")
+W, H = 1920, 1080          # tamaño del video
+ZOOM = 4 / 3               # zoom CSS: la página se ve como en una ventana de 1440 px, pero nítida en 1080p
+
+# Cursor visible (Playwright no graba el del sistema): aro negro que se hunde al hacer clic.
+CURSOR = """
+addEventListener('DOMContentLoaded', () => {
+  const c = document.createElement('div');
+  c.style.cssText = 'position:fixed;z-index:2147483647;left:0;top:0;width:28px;height:28px;margin:-14px 0 0 -14px;border:4px solid #111;border-radius:50%;background:rgba(255,210,63,.55);pointer-events:none;transition:transform .12s;transform:translate(-100px,-100px)';
+  document.body.appendChild(c);
+  let x = -100, y = -100, s = 1;
+  const draw = () => (c.style.transform = `translate(${x}px,${y}px) scale(${s})`);
+  addEventListener('mousemove', e => { x = e.clientX; y = e.clientY; draw(); }, true);
+  addEventListener('mousedown', () => { s = .7; draw(); }, true);
+  addEventListener('mouseup', () => { s = 1; draw(); }, true);
+});
+"""
+
+# Oculta el aviso amarillo cuando estorba y el indicador de Next en desarrollo.
+HIDE = "nextjs-portal{display:none!important} html{zoom:%.4f}" % (4 / 3)
+
+
+class Toma:
+    def __init__(self, page):
+        self.p = page
+        self.mx, self.my = W / 2, H / 2
+
+    def wait(self, s):
+        self.p.wait_for_timeout(int(s * 1000))
+
+    def move(self, x, y, steps=25):
+        self.p.mouse.move(x, y, steps=steps)
+        self.mx, self.my = x, y
+
+    def click(self, locator, pause=0.35):
+        loc = self.p.locator(locator).first
+        loc.scroll_into_view_if_needed()
+        b = loc.bounding_box()
+        self.move(b["x"] + b["width"] / 2, b["y"] + b["height"] / 2)
+        self.wait(pause)
+        self.p.mouse.down()
+        self.wait(0.12)
+        self.p.mouse.up()
+        self.wait(0.3)
+
+    def scroll_to(self, selector, offset=96, dur=1.1):
+        """Desplazamiento suave y con aceleración, como lo haría una persona."""
+        self.p.evaluate(
+            """([sel, off, dur]) => new Promise(res => {
+                const el = document.querySelector(sel); if (!el) return res();
+                const y0 = scrollY, y1 = Math.max(0, el.getBoundingClientRect().top + scrollY - off), t0 = performance.now();
+                const ease = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+                const step = now => { const t = Math.min(1, (now - t0) / (dur*1000));
+                  window.scrollTo({top: y0 + (y1 - y0) * ease(t), behavior: 'instant'});
+                  t < 1 ? requestAnimationFrame(step) : res(); };
+                requestAnimationFrame(step);
+            })""",
+            [selector, offset, dur],
+        )
+
+    def cursor(self):
+        return int(self.p.locator("[role=slider]").get_attribute("aria-valuenow"))
+
+    def play_until(self, seq, speed="4×"):
+        self.click(f"#repeticion [role=radio]:has-text('{speed}')")
+        self.click("#repeticion button:has-text('Reproducir'), #repeticion button:has-text('Repetir')")
+        while self.cursor() < seq:
+            self.wait(0.05)
+        self.click("#repeticion button:has-text('Pausa')", pause=0.1)
+
+    def chip(self, seq):
+        self.click(f"#decisiones button[aria-pressed]:text-is('#{seq}')")
+
+    def close_toast(self):
+        btn = self.p.locator("button[aria-label*='errar']").first
+        if btn.count():
+            self.click("button[aria-label*='errar']")
+
+
+def open_at(t, path="/"):
+    t.p.goto(URL + path, wait_until="networkidle")
+    t.p.add_style_tag(content=HIDE)
+    t.p.wait_for_selector("[role=slider]")
+    t.wait(0.6)
+    # Punto de partida fijo: arriba en la portada, o en el reproductor si es un link directo.
+    t.p.evaluate("p => p === '/' ? scrollTo({top: 0, behavior: 'instant'}) : document.getElementById('repeticion').scrollIntoView({block: 'start', behavior: 'instant'})", path)
+    t.wait(0.6)
+
+
+# ---- Escenas (los nombres siguen las secciones de docs/guion-video.md) ----
+
+def s01_gancho(t):
+    open_at(t)
+    t.move(1507, 347, steps=40)
+    t.wait(9)
+
+
+def s02_ataque_lento(t):
+    open_at(t)
+    t.wait(0.8)
+    t.scroll_to("figure", dur=1.6)
+    t.move(1600, 480, steps=40)
+    t.wait(8)
+
+
+def s04a_faciles(t):
+    open_at(t)
+    t.scroll_to("#repeticion", dur=1.2)
+    t.play_until(735)
+    t.wait(2)
+    t.scroll_to("#ataques", dur=1.3)
+    t.move(1013, 400, steps=30)
+    t.wait(3)
+    t.move(1013, 533, steps=30)
+    t.wait(3)
+
+
+def s04b_granja(t):
+    open_at(t, "/#evento-630")
+    t.play_until(700)
+    t.wait(1)
+    t.scroll_to("#repeticion", offset=-200, dur=1.0)  # deja ver los dos lados
+    t.wait(3.5)
+    t.scroll_to("#ataques", dur=1.2)
+    t.move(1013, 533, steps=30)
+    t.wait(3)
+    t.scroll_to("#decisiones", dur=1.2)
+    t.chip(676)
+    t.wait(6)
+
+
+def s04c_phishing(t):
+    open_at(t, "/#evento-1350")
+    t.click("#repeticion [role=radio]:has-text('1×')")
+    t.click("#repeticion button:has-text('Reproducir')")
+    while t.cursor() < 1380:
+        t.wait(0.05)
+    t.click("#repeticion button:has-text('Pausa')", pause=0.1)
+    t.scroll_to("#repeticion", offset=-200, dur=1.0)  # baja a los dos lados: «Robado» de los solos en rosa
+    t.wait(3)
+    t.scroll_to("#ataques", dur=1.2)
+    t.move(1013, 667, steps=30)
+    t.wait(4)
+
+
+def s04d_lento(t):
+    open_at(t, "/#evento-440")
+    t.play_until(470)
+    t.wait(1.5)
+    t.scroll_to("#decisiones", dur=1.3)
+    t.chip(456)
+    t.wait(5)
+    t.scroll_to("#decisiones", offset=96, dur=0.1)
+    t.move(1467, 560, steps=40)  # señala el grafo (columna derecha)
+    t.wait(6)
+    t.scroll_to("#repeticion", dur=1.3)
+    t.click("#repeticion button:has-text('Ver el final')")
+    t.wait(2.5)
+    t.close_toast()
+    t.scroll_to("#decisiones", dur=1.3)
+    t.chip(1653)
+    t.move(600, 613, steps=40)
+    t.wait(8)
+    t.scroll_to("#ataques", dur=1.3)
+    t.move(1013, 800, steps=30)
+    t.wait(4)
+
+
+def s05_explicacion(t):
+    open_at(t, "/#evento-1653")
+    t.scroll_to("#decisiones", dur=1.4)
+    t.move(507, 480, steps=40)
+    t.wait(4)
+    t.move(507, 800, steps=60)
+    t.wait(9)
+
+
+ESCENAS = [s01_gancho, s02_ataque_lento, s04a_faciles, s04b_granja, s04c_phishing, s04d_lento, s05_explicacion]
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    tmp = os.path.join(OUT, "_tmp")
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        for fn in ESCENAS:
+            name = fn.__name__[1:].replace("_", "-")
+            if ONLY and not any(o in name for o in ONLY):
+                continue
+            ctx = browser.new_context(viewport={"width": W, "height": H}, record_video_dir=tmp, record_video_size={"width": W, "height": H})
+            ctx.add_init_script(CURSOR)
+            page = ctx.new_page()
+            fn(Toma(page))
+            video = page.video
+            ctx.close()
+            dst = os.path.join(OUT, f"{name}.webm")
+            shutil.move(video.path(), dst)
+            print("✓", dst)
+        browser.close()
+    shutil.rmtree(tmp, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main()
