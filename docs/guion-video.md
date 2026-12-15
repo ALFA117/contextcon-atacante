@@ -2,7 +2,7 @@
 
 > Actualizado al diseño bento (14-dic-2026): los nombres de botones y bloques coinciden con https://mou-memory.vercel.app y con la presentación nueva.
 
-- **Duración meta:** 4:35 (con la voz neuronal queda en 3:51). El máximo es 5:00, así que quedan 25 segundos de margen.
+- **Duración meta:** 4:55 (con la voz neuronal queda en 4:10). El máximo es 5:00.
 - **Idioma:** la narración va en **inglés** porque los jueces son internacionales, con **subtítulos en español**. Debajo de cada línea en inglés va la traducción para que sepas qué estás diciendo.
 - **Qué se graba:** la pantalla con el panel (https://mou-memory.vercel.app), un poco del código y del datapack en Meko, y tu voz. Tu cara en una esquina es opcional, pero ayuda en el voto del público.
 
