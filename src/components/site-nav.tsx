@@ -45,7 +45,7 @@ export function SiteNav({ lang = "es" }: { lang?: Lang }) {
           aria-label={d.other.name}
           className="brut-sm press flex min-h-11 min-w-11 items-center justify-center gap-1.5 bg-paper px-3 font-bold"
         >
-          <Languages className="size-5" strokeWidth={2.5} aria-hidden />
+          <Languages className="hidden size-5 shrink-0 min-[380px]:block" strokeWidth={2.5} aria-hidden />
           <span className="t-num">{d.other.label}</span>
         </a>
         <a

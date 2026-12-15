@@ -364,5 +364,20 @@
       "memoryHits": 9,
       "attackId": "A5-low_and_slow"
     }
-  ]
+  ],
+  "traces": {
+    "conversationId": "7b90c417cc6e495e80dbcc96d02b096d",
+    "traces": {
+      "54": "ca76f4c76520dd98ec5e540855724c36",
+      "679": "433832e7a268c1962115c33668c88454",
+      "680": "94d10e1eb62fcc1969ff19246ef084f6",
+      "717": "0bbe7903b493d607caaeadd63400d10f",
+      "745": "a4e1e115d90d373a20e748704c131ce3",
+      "841": "e0c34d51d346edfec85701159169e9a1",
+      "879": "271237c56f264713dab1e59a28e9d334",
+      "976": "3c612429cbf808318034041a894c61e6",
+      "1042": "8f0fcb11adeb4e2522bc8a2e25f27748",
+      "1682": "0d82afd6903f6253dbccef0c453ecd29"
+    }
+  }
 }

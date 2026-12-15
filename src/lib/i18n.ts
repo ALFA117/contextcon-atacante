@@ -155,6 +155,15 @@ const es = {
       investigador: "Investigador",
     } as Record<string, string>,
   },
+  trace: {
+    open: "Ver la traza guardada en Meko",
+    recalled: (n: number) => `Recordó ${n} ${n === 1 ? "señal" : "señales"} de antes en la memoria compartida`,
+    guide: "Consultó la guía de fraude; mejor coincidencia:",
+    scored: (pts: number, action: string) => `Sumó ${pts} puntos: ${action}`,
+    wrote: (a: string, b: string) => `Escribió la explicación: ${a} tokens leídos y ${b} escritos`,
+    id: "Traza",
+    report: "Reporte",
+  },
   week2: {
     tag: "Semana 2",
     title: "La banda vuelve. Meko ya la conoce.",
@@ -331,6 +340,15 @@ const en: Dict = {
       "vigilante-comportamiento": "Behavior watcher",
       investigador: "Investigator",
     },
+  },
+  trace: {
+    open: "See the trace stored in Meko",
+    recalled: (n) => `Recalled ${n} earlier ${n === 1 ? "signal" : "signals"} from shared memory`,
+    guide: "Checked the fraud guide; best match:",
+    scored: (pts, action) => `Added up ${pts} points: ${action}`,
+    wrote: (a, b) => `Wrote the explanation: ${a} tokens read and ${b} written`,
+    id: "Trace",
+    report: "Report",
   },
   week2: {
     tag: "Week 2",

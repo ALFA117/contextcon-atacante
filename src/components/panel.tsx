@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { CircleDollarSign, Clock, EyeOff, FastForward, Pause, Play, RotateCcw, ShieldBan, ShieldCheck, TriangleAlert, Waypoints } from "lucide-react";
+import { ChevronRight, CircleDollarSign, Clock, EyeOff, FastForward, Pause, Play, RotateCcw, ShieldBan, ShieldCheck, TriangleAlert, Waypoints } from "lucide-react";
 import { money, type Ev, type PanelData, type PanelDecision, type PanelRun } from "./panel-data";
 import { DICT, type Dict, type Lang } from "@/lib/i18n";
 import { SignalGraph } from "./signal-graph";
@@ -598,12 +598,46 @@ function DecisionCard({ t, d, e }: { t: Dict; d: PanelDecision; e: Ev }) {
           );
         })}
       </ul>
+      {d.trace && <TraceDetails t={t} d={d} trace={d.trace} />}
       {!e[9] && (
         <p className="mt-3 flex items-center gap-1.5 text-[14px] font-bold">
           <TriangleAlert className="size-4" strokeWidth={SW} aria-hidden /> {t.decisions.falseAlert}
         </p>
       )}
     </article>
+  );
+}
+
+/* Lo que el Investigador hizo, en orden, con los identificadores para buscarlo en Meko. */
+function TraceDetails({ t, d, trace }: { t: Dict; d: PanelDecision; trace: NonNullable<PanelDecision["trace"]> }) {
+  const n = (x: number) => x.toLocaleString("en-US");
+  const [es, en] = trace.guide.split(/ \(|\)$/); // la guía titula cada patrón «español (english)»
+  const guide = t.locale.startsWith("en") ? (en ?? es) : es;
+  return (
+    <details className="group mt-3 border-t-2 border-dashed border-ink pt-1 text-[14px]">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-bold [&::-webkit-details-marker]:hidden">
+        <ChevronRight className="size-5 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" strokeWidth={SW} aria-hidden />
+        {t.trace.open}
+      </summary>
+      <ol className="flex list-decimal flex-col gap-1 pl-6 marker:font-bold">
+        <li>{t.trace.recalled(d.memoryHits)}</li>
+        <li>{t.trace.scored(d.score, d.action === "BLOCK" ? t.side.block : t.side.alert)}</li>
+        <li>
+          {t.trace.guide} <b>{guide}</b>
+        </li>
+        <li>{t.trace.wrote(n(trace.inputTokens), n(trace.outputTokens))}</li>
+      </ol>
+      <dl className="t-num mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12px]">
+        <dt className="font-bold">{t.trace.id}</dt>
+        <dd className="break-all">{trace.messageId}</dd>
+        {trace.reportHash && (
+          <>
+            <dt className="font-bold">{t.trace.report}</dt>
+            <dd className="break-all">{trace.reportHash}</dd>
+          </>
+        )}
+      </dl>
+    </details>
   );
 }
 

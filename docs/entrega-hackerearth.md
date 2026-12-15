@@ -66,6 +66,8 @@ We use Meko end to end, and each part has a job:
 6. Separate datapacks and collective memory (datapack_create, memory_promote, context_search): raw signals live in one datapack; only patterns that ended in a block go to the second one, where they are promoted to collective memory and recalled the following week.
 7. Self-learning (selflearning_status, selflearning_verify): it showed that our pattern searches had matches below the quality floor. We added one short fact per pattern and replayed the two searches: both went from low to high (0.86 and 0.94).
 
+Every decision in the demo opens its stored trace, with its Meko ids. "pnpm verify:meko" reads everything back from Meko and fails if any number we publish does not match: 75 signals, 13 traces, 11 reports (by SHA-256), 11,968 tokens, 3 collective patterns and 10 week-2 traces.
+
 Three decisions are walked through step by step with their trace ids: https://github.com/ALFA117/contextcon-atacante/blob/main/docs/decision-walkthroughs.md
 
 Meko is reached over MCP from a typed client (src/lib/meko.ts). The two hardest patterns, the slow campaign (one subnet failing on 5+ accounts over hours) and the device farm (one new device on 3+ accounts), can only be detected by recalling signals that other agents wrote hours earlier.

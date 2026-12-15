@@ -1,3 +1,4 @@
+import type { TraceMeta } from "@/lib/agents/trace";
 // Forma de public/panel-data.json (lo genera `pnpm run:compare 42 --meko --explain --panel`).
 
 export type Ev = [
@@ -30,6 +31,7 @@ export interface PanelDecision {
   reasons: Reason[];
   memoryHits: number;
   explanation: string | null;
+  trace?: TraceMeta | null;
 }
 
 export interface PanelRun {

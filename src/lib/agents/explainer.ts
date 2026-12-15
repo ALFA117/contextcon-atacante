@@ -13,7 +13,14 @@ export interface Explanation {
   inputTokens: number;
   outputTokens: number;
   ms: number;
+  reportHash: string | null; // huella del reporte en Meko (solo bloqueos)
 }
+
+/** Reporte del incidente tal como se guarda en Meko: mismos datos, mismos bytes, misma huella. */
+export function incidentReport(d: Decision, e: AuthEvent, explanation: string, tokens: { inputTokens: number; outputTokens: number }) {
+  return Buffer.from(JSON.stringify({ decision: d, event: e, explanation, model: EXPLAIN_MODEL, tokens }, null, 2));
+}
+
 
 /**
  * El Investigador explica cada alerta o bloqueo en lenguaje claro:
@@ -104,6 +111,7 @@ Explica en español, en 2 o 3 frases y sin listas, por qué se tomó esta decisi
     this.totals.inputTokens += inputTokens;
     this.totals.outputTokens += outputTokens;
 
+    let reportHash: string | null = null;
     if (this.meko && this.conversationId) {
       const conversation_id = this.conversationId;
       await this.meko.call("track_token_usage", {
@@ -132,17 +140,17 @@ Explica en español, en 2 o 3 frases y sin listas, por qué se tomó esta decisi
       });
       this.totals.traces++;
       if (d.action === "BLOCK") {
-        const report = { decision: d, event: e, explanation: text, model: EXPLAIN_MODEL, tokens: { inputTokens, outputTokens } };
-        await this.meko.call("artifact_put", {
+        const saved = await this.meko.call<{ content_hash: string }>("artifact_put", {
           conversation_id,
           agent_id: "contextcon:investigador",
           filename: `incidente-${String(e.seq).padStart(5, "0")}-${e.userId}.json`,
           content_type: "application/json",
-          content_base64: Buffer.from(JSON.stringify(report, null, 2)).toString("base64"),
+          content_base64: incidentReport(d, e, text, { inputTokens, outputTokens }).toString("base64"),
         });
+        reportHash = saved.content_hash;
         this.totals.artifacts++;
       }
     }
-    return { seq: e.seq, text, knowledge, inputTokens, outputTokens, ms: Date.now() - started };
+    return { seq: e.seq, text, knowledge, inputTokens, outputTokens, ms: Date.now() - started, reportHash };
   }
 }

@@ -1,18 +1,96 @@
 {
   "conversationId": "db6a7994af5043d686f68428f0867377",
   "traces": {
-    "313": "0441816c042a5d063758de050ce27af8",
-    "456": "d97df21b86c54cf1a5e24c665700f387",
-    "676": "ecc01102a7ed578197a13454bd646202",
-    "703": "4f5baf91c642f117be0cb45497a902d6",
-    "719": "9137e3b3d0efd47df622bb4570f7aeaa",
-    "756": "95f2e07e7305ce7af97189e11ce8e810",
-    "853": "e78be085a48c4ccbb030a6edb14fd7b5",
-    "958": "72937394a4484e964271b49a50fa9bbd",
-    "1050": "35bbb4a6685ed68848754c3f79a521c6",
-    "1370": "5d98c2604716d507bf6224448ffe5554",
-    "1416": "9074ad8603073b9e59f25bf252196b7a",
-    "1498": "1fb25413cdb4543da43bacaed37b3ee9",
-    "1653": "bae54bb955b727bcfca9de093bf1b11c"
+    "313": {
+      "messageId": "0441816c042a5d063758de050ce27af8",
+      "guide": "Relleno de credenciales (credential stuffing)",
+      "inputTokens": 803,
+      "outputTokens": 116,
+      "reportHash": "a40fd94990b195d8427a2f8f7d43184cc02b807852036ff3c11ae30d9fb6a860"
+    },
+    "456": {
+      "messageId": "d97df21b86c54cf1a5e24c665700f387",
+      "guide": "Campaña lenta (low and slow)",
+      "inputTokens": 792,
+      "outputTokens": 116,
+      "reportHash": "642deb0cf5897e73d5adecdd33d2541b8568851218252e788a4fa763404abea7"
+    },
+    "676": {
+      "messageId": "ecc01102a7ed578197a13454bd646202",
+      "guide": "Granja de dispositivos (device farm)",
+      "inputTokens": 770,
+      "outputTokens": 108,
+      "reportHash": "233988dc800558cf0162aee62bdb0de6a2eb2951b66d051707ce3b6da8a195f6"
+    },
+    "703": {
+      "messageId": "4f5baf91c642f117be0cb45497a902d6",
+      "guide": "Granja de dispositivos (device farm)",
+      "inputTokens": 768,
+      "outputTokens": 112,
+      "reportHash": "db257afd5a3a67fd30562e3324af0dd5a543a28541619e14d1469e75d7eed7cd"
+    },
+    "719": {
+      "messageId": "9137e3b3d0efd47df622bb4570f7aeaa",
+      "guide": "Viaje imposible (impossible travel)",
+      "inputTokens": 791,
+      "outputTokens": 138,
+      "reportHash": "18ab153c6b0b8ca75f2bab790e3afce609491237a4c14596c9345307c6bdad35"
+    },
+    "756": {
+      "messageId": "95f2e07e7305ce7af97189e11ce8e810",
+      "guide": "Robo de cuenta por phishing (account takeover)",
+      "inputTokens": 805,
+      "outputTokens": 178,
+      "reportHash": "152978aa412f2730158007dacbb5b4f42ca1324564b3a6dd8d9cdebec44a7baa"
+    },
+    "853": {
+      "messageId": "e78be085a48c4ccbb030a6edb14fd7b5",
+      "guide": "Robo de cuenta por phishing (account takeover)",
+      "inputTokens": 802,
+      "outputTokens": 173,
+      "reportHash": "29ccd35669262cc88593d98db94115870a002df1d4e5050230e809ab459617ea"
+    },
+    "958": {
+      "messageId": "72937394a4484e964271b49a50fa9bbd",
+      "guide": "Robo de cuenta por phishing (account takeover)",
+      "inputTokens": 802,
+      "outputTokens": 146,
+      "reportHash": "7b22b62d2e862d50e914ba7348ba8d1060dc07f6f507821bea57372310f37408"
+    },
+    "1050": {
+      "messageId": "35bbb4a6685ed68848754c3f79a521c6",
+      "guide": "Granja de dispositivos (device farm)",
+      "inputTokens": 770,
+      "outputTokens": 107,
+      "reportHash": "39da6bcd4780edc7804d658a28c80e24f96ae89839ab6f1d67c58f4b5079390f"
+    },
+    "1370": {
+      "messageId": "5d98c2604716d507bf6224448ffe5554",
+      "guide": "Robo de cuenta por phishing (account takeover)",
+      "inputTokens": 790,
+      "outputTokens": 158,
+      "reportHash": "2252a035ab0964d91b25834ca5b43ba3aa62982b0d413879d00110453fd87d57"
+    },
+    "1416": {
+      "messageId": "9074ad8603073b9e59f25bf252196b7a",
+      "guide": "Robo de cuenta por phishing (account takeover)",
+      "inputTokens": 752,
+      "outputTokens": 133,
+      "reportHash": null
+    },
+    "1498": {
+      "messageId": "1fb25413cdb4543da43bacaed37b3ee9",
+      "guide": "Robo de cuenta por phishing (account takeover)",
+      "inputTokens": 806,
+      "outputTokens": 151,
+      "reportHash": null
+    },
+    "1653": {
+      "messageId": "bae54bb955b727bcfca9de093bf1b11c",
+      "guide": "Granja de dispositivos (device farm)",
+      "inputTokens": 770,
+      "outputTokens": 111,
+      "reportHash": "9acb38d7e2c6188a08a52d465bb0b8c15b995a1bbebeecc0dad6e19768fce541"
+    }
   }
 }

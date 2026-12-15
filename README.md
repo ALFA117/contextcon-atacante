@@ -85,6 +85,11 @@ pnpm run:week2 7          # local
 pnpm run:week2 7 --meko   # real (≈210 búsquedas); necesita MEKO_PATTERNS_DATAPACK_ID
 ```
 
+### Comprobar las cifras
+`pnpm verify:meko` lee de Meko lo que publicamos y falla si algo no coincide. No escribe ni gasta búsquedas. Resultado del 14-dic-2026: 75 señales, 13 trazas con el mismo texto que la demo, 11 reportes (por huella SHA-256), 11,968 tokens, 3 patrones en memoria colectiva y 10 trazas de la semana 2. En la demo, cada decisión tiene **«Ver la traza guardada en Meko»** con sus identificadores.
+
+Las trazas de la semana 2 se guardaron después de la corrida, a partir de sus decisiones registradas (`pnpm run:week2:traces`).
+
 Tres decisiones explicadas paso a paso, con su traza en Meko: [docs/decision-walkthroughs.md](docs/decision-walkthroughs.md).
 
 ## Las partes de Meko que usamos
