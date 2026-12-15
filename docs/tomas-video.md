@@ -5,10 +5,10 @@ Todo se genera solo desde el sitio en producción. Los archivos quedan en `video
 ## Qué hay en `video/`
 | Archivo | Qué es |
 |---|---|
-| `mou-memory-final-en.mp4` | **Video listo para subir (3:51)**: narración en inglés con voz neuronal (en-US-AndrewNeural), subtítulos sincronizados con la voz y el volumen a −16 LUFS, el estándar de YouTube. Es el respaldo si no alcanzas a grabar tu voz. |
+| `mou-memory-final-en.mp4` | **Video listo para subir (4:10)**: narración en inglés con voz neuronal (en-US-AndrewNeural), subtítulos sincronizados con la voz y el volumen a −16 LUFS, el estándar de YouTube. Es el respaldo si no alcanzas a grabar tu voz. |
 | `narracion-en.m4a` | Solo la narración, por si quieres usarla en otro editor. |
 | `maqueta-sin-voz-en.mp4` | El mismo corte sin audio, para que grabes tu voz encima leyendo los subtítulos. |
-| `mp4/*.mp4` | Las 7 tomas de pantalla sueltas (1920×1080, 30 fps), para editarlas a tu gusto. |
+| `mp4/*.mp4` | Las 9 tomas de pantalla sueltas (1920×1080, 30 fps), para editarlas a tu gusto. |
 | `diapositivas/*.png` | Las 11 diapositivas en 1920×1080. |
 
 ## Cómo grabar tu voz (la forma más rápida)
@@ -32,8 +32,9 @@ Todo se genera solo desde el sitio en producción. Los archivos quedan en `video
 | 4d. Ataque lento | 2:35–3:20 | `04d-lento`: chip #456, grafo, «Ver el final», chip #1653, fila «Ataque lento» |
 | 5. Explicación | 3:20–3:40 | `05-explicacion`: tarjeta de #1653 con «recordado de Meko» |
 | 6. Semana 2 | 3:40–4:00 | `06-semana2` |
-| 7. Meko y números | 4:00–4:25 | Diapositivas de Meko y de $84,500 contra $0 |
-| 8. Cierre | 4:25–4:35 | Diapositiva final |
+| 7. 200 semillas | 4:00–4:20 | `07-semillas` |
+| 8. Meko y números | 4:20–4:45 | Diapositivas de Meko y de $84,500 contra $0 |
+| 9. Cierre | 4:45–4:55 | Diapositiva final |
 
 > **Tu voz o la voz neuronal.** Con la narración neuronal el video ya se puede entregar. Si grabas la tuya, suena más auténtico y suele ayudar en el voto del público: graba encima de `maqueta-sin-voz-en.mp4`, que ya tiene el ritmo de la narración (cada sección dura lo que su voz más un respiro, sin silencios largos).
 

@@ -104,7 +104,7 @@ Edgar López (ALFA117) · solo developer
 ---
 
 ## Checklist antes de enviar
-- [ ] El video está en YouTube como **No listado** y dura menos de 5:00 (`video/mou-memory-final-en.mp4` dura 3:51).
+- [ ] El video está en YouTube como **No listado** y dura menos de 5:00 (`video/mou-memory-final-en.mp4` dura 4:10).
 - [ ] El link del video abre en una ventana de incógnito.
 - [ ] Adjuntaste el PDF `docs/mou-memory-slides.pdf`.
 - [ ] https://mou-memory.vercel.app/en abre en inglés y «Jump to the end» funciona.

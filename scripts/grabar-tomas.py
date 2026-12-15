@@ -205,7 +205,7 @@ def s07_semillas(t):
     open_at(t)
     t.scroll_to("#semillas", offset=250, dur=1.6)
     for col, wait in ((2, 6), (3, 10)):
-        b = t.page.locator("#semillas tbody").first.locator("tr").last.locator("td").nth(col - 1).bounding_box()
+        b = t.p.locator("#semillas tbody").first.locator("tr").last.locator("td").nth(col - 1).bounding_box()
         t.move(b["x"] + 60, b["y"] + 45, steps=40)
         t.wait(wait)
 

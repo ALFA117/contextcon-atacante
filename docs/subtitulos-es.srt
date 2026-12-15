@@ -235,49 +235,77 @@ Y un recuerdo solo nunca bloquea a nadie:
 siempre hace falta una señal de hoy.
 
 60
-00:03:15,600 --> 00:03:16,554
-Usamos todo Meko:
+00:03:15,600 --> 00:03:17,263
+Y no es suerte de una corrida.
 
 61
-00:03:16,604 --> 00:03:20,689
-memoria compartida para las señales, base de conocimiento para la guía
+00:03:17,313 --> 00:03:21,030
+En doscientas semillas nuevas, en una simulación local, la memoria
 
 62
-00:03:20,739 --> 00:03:24,351
-de fraude, conversaciones para las trazas, artefactos para los
+00:03:21,080 --> 00:03:24,284
+compartida frena en promedio casi cinco de cinco ataques.
 
 63
-00:03:24,401 --> 00:03:27,304
-reportes y conteo de tokens para cada explicación.
+00:03:24,334 --> 00:03:27,937
+Si a los agentes les das los tres días de memoria pero los dejas
 
 64
-00:03:27,354 --> 00:03:29,785
-El resultado en una corrida real con Meko:
+00:03:27,987 --> 00:03:30,620
+separados, siguen sin frenar nunca el phishing.
 
 65
-00:03:29,835 --> 00:03:33,742
-cinco de cinco ataques frenados antes de que saliera dinero, contra
+00:03:30,670 --> 00:03:31,876
+Recordar más no basta.
 
 66
-00:03:33,792 --> 00:03:35,337
-dos sin memoria compartida.
+00:03:31,926 --> 00:03:33,075
+Tienen que compartir.
 
 67
-00:03:35,387 --> 00:03:37,581
-Cero pesos robados en lugar de 84 mil.
+00:03:34,936 --> 00:03:35,891
+Usamos todo Meko:
 
 68
-00:03:37,631 --> 00:03:41,125
-Ningún usuario legítimo bloqueado y solo dos alertas falsas.
+00:03:35,941 --> 00:03:40,029
+memoria compartida para las señales, base de conocimiento para la guía
 
 69
-00:03:43,000 --> 00:03:44,521
-Los atacantes son pacientes.
+00:03:40,079 --> 00:03:43,695
+de fraude, conversaciones para las trazas, artefactos para los
 
 70
-00:03:44,571 --> 00:03:46,372
-Ahora nuestros agentes recuerdan.
+00:03:43,745 --> 00:03:46,650
+reportes y conteo de tokens para cada explicación.
 
 71
-00:03:46,422 --> 00:03:47,438
+00:03:46,700 --> 00:03:49,133
+El resultado en una corrida real con Meko:
+
+72
+00:03:49,183 --> 00:03:53,094
+cinco de cinco ataques frenados antes de que saliera dinero, contra
+
+73
+00:03:53,144 --> 00:03:54,690
+dos sin memoria compartida.
+
+74
+00:03:54,740 --> 00:03:56,582
+Nada robado, en lugar de 84 mil.
+
+75
+00:03:56,632 --> 00:04:00,011
+Ningún usuario legítimo bloqueado y solo una alerta falsa.
+
+76
+00:04:01,880 --> 00:04:03,401
+Los atacantes son pacientes.
+
+77
+00:04:03,451 --> 00:04:05,252
+Ahora nuestros agentes recuerdan.
+
+78
+00:04:05,302 --> 00:04:06,318
 Esto es Mou Memory.

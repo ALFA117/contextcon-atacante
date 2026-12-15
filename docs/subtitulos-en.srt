@@ -239,49 +239,77 @@ And a memory alone never blocks anyone:
 it always takes a signal from today.
 
 61
-00:03:15,600 --> 00:03:16,900
-We use all of Meko:
+00:03:15,600 --> 00:03:17,250
+And it is not one lucky run.
 
 62
-00:03:17,112 --> 00:03:20,612
-shared memory for the signals, the knowledge base for the fraud guide,
+00:03:17,362 --> 00:03:21,398
+On two hundred new seeds, in a local simulation, shared memory stops
 
 63
-00:03:20,675 --> 00:03:24,872
-conversations for decision traces, artifacts for incident reports, and
+00:03:21,438 --> 00:03:23,988
+almost five of five attacks on average.
 
 64
-00:03:24,912 --> 00:03:27,025
-token tracking for every explanation.
+00:03:24,100 --> 00:03:27,722
+Give the agents all three days of memory but keep them apart, and they
 
 65
-00:03:27,138 --> 00:03:29,000
-The result on a real Meko run:
+00:03:27,762 --> 00:03:29,725
+still never stop the phishing attack.
 
 66
-00:03:29,188 --> 00:03:32,710
-five out of five attacks stopped before any money left, versus two
+00:03:29,838 --> 00:03:31,875
+Remembering longer is not enough.
 
 67
-00:03:32,750 --> 00:03:34,075
-without shared memory.
+00:03:31,988 --> 00:03:33,125
+They have to share.
 
 68
-00:03:34,188 --> 00:03:37,300
-Zero pesos stolen instead of eighty-four thousand.
+00:03:34,936 --> 00:03:36,236
+We use all of Meko:
 
 69
-00:03:37,412 --> 00:03:41,175
-Zero legitimate users frozen, and only two false alerts.
+00:03:36,449 --> 00:03:39,949
+shared memory for the signals, the knowledge base for the fraud guide,
 
 70
-00:03:43,000 --> 00:03:44,412
-Attackers are patient.
+00:03:40,011 --> 00:03:44,209
+conversations for decision traces, artifacts for incident reports, and
 
 71
-00:03:44,525 --> 00:03:46,088
-Now our agents remember.
+00:03:44,248 --> 00:03:46,361
+token tracking for every explanation.
 
 72
-00:03:46,200 --> 00:03:47,488
+00:03:46,474 --> 00:03:48,336
+The result on a real Meko run:
+
+73
+00:03:48,524 --> 00:03:52,046
+five out of five attacks stopped before any money left, versus two
+
+74
+00:03:52,086 --> 00:03:53,411
+without shared memory.
+
+75
+00:03:53,524 --> 00:03:56,311
+Nothing stolen, instead of eighty-four thousand.
+
+76
+00:03:56,424 --> 00:04:00,061
+Zero legitimate users frozen, and only one false alert.
+
+77
+00:04:01,880 --> 00:04:03,293
+Attackers are patient.
+
+78
+00:04:03,405 --> 00:04:04,968
+Now our agents remember.
+
+79
+00:04:05,080 --> 00:04:06,368
 This is Mou Memory.
