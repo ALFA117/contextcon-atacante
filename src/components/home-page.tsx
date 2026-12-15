@@ -4,6 +4,7 @@ import { IntroBlock, ResultBlock, SlowAttackArt, type HeroStats } from "@/compon
 import { Panel } from "@/components/panel";
 import type { PanelData } from "@/components/panel-data";
 import { SiteNav } from "@/components/site-nav";
+import { WeekTwoBlock } from "@/components/week-two";
 import { DICT, type Lang } from "@/lib/i18n";
 
 // Las cifras salen de la misma corrida que reproduce el panel (se leen al compilar).
@@ -35,7 +36,7 @@ export async function HomePage({ lang }: { lang: Lang }) {
       <main id="contenido" tabIndex={-1} className="mx-auto grid max-w-[1320px] grid-cols-1 gap-4 px-4 py-6 outline-none md:grid-cols-2 lg:grid-cols-6 lg:gap-6 lg:px-6 lg:py-8">
         <IntroBlock s={s} lang={lang} />
         <ResultBlock s={s} lang={lang} />
-        <Panel lang={lang} aside={<SlowAttackArt lang={lang} />} />
+        <Panel lang={lang} aside={<SlowAttackArt lang={lang} />} after={<WeekTwoBlock lang={lang} />} />
       </main>
     </div>
   );

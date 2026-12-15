@@ -55,7 +55,7 @@ function BlockHead({ tag, tone, title, hint }: { tag: string; tone: string; titl
 }
 
 /* Las celdas del panel se montan dentro de la retícula bento de la página. */
-export function Panel({ aside, lang = "es" }: { aside?: ReactNode; lang?: Lang }) {
+export function Panel({ aside, after, lang = "es" }: { aside?: ReactNode; after?: ReactNode; lang?: Lang }) {
   const t = DICT[lang];
   const [data, setData] = useState<PanelData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -313,6 +313,7 @@ export function Panel({ aside, lang = "es" }: { aside?: ReactNode; lang?: Lang }
         </div>
       </section>
 
+      {after}
       <Footer t={t} data={data} />
 
       <Toast show={toast} onClose={() => setToast(false)} closeLabel={t.toast.close}>
@@ -566,7 +567,7 @@ function Attacks({ t, data, iso, sha, cursor }: { t: Dict; data: PanelData; iso:
 }
 
 function DecisionCard({ t, d, e }: { t: Dict; d: PanelDecision; e: Ev }) {
-  const text = t.explanation[d.seq] ?? d.explanation;
+  const text = (t.explanation[d.seq] ?? d.explanation)?.replace(/\*+/g, ""); // el modelo escribe negritas en Markdown
   const block = d.action === "BLOCK";
   return (
     <article className="brut-sm bg-paper p-4">

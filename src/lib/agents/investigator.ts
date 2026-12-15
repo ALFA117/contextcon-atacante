@@ -1,5 +1,6 @@
 import type { AuthEvent } from "../data/types";
 import type { SignalMemory } from "./memory";
+import type { Pattern, Playbook } from "./playbook";
 import { entitiesOf, type Action, type Decision, type Reason, type Signal } from "./types";
 
 export const BLOCK_AT = 4;
@@ -12,7 +13,7 @@ export const ALERT_AT = 3;
  *  - campaña lenta: intentos fallidos desde una misma subred en 5+ cuentas distintas;
  *  - granja: un mismo aparato nuevo en 3+ cuentas distintas.
  */
-export function score(current: Signal[], recalled: Signal[], e: AuthEvent): { score: number; reasons: Reason[] } {
+export function score(current: Signal[], recalled: Signal[], e: AuthEvent, known: Pattern | null = null): { score: number; reasons: Reason[] } {
   const all = new Map<string, Signal>();
   [...recalled, ...current].forEach((s) => all.set(s.id, s));
   const sigs = [...all.values()];
@@ -43,23 +44,32 @@ export function score(current: Signal[], recalled: Signal[], e: AuthEvent): { sc
     reasons.push({ kind: "device_farm", points: 3, agent: "investigador", fromSeq: first, detail: `El aparato ${e.deviceId} apareció como nuevo en ${farmUsers.size} cuentas distintas desde el evento #${first}: es una granja de dispositivos.` });
   }
 
+  // Semanas anteriores: 3 puntos no bastan para bloquear; hace falta además una señal de hoy.
+  if (known) {
+    reasons.push({ kind: "known_pattern", points: 3, agent: "investigador", fromSeq: e.seq, detail: `${known.entity.replace(":", " ")} ya es un patrón confirmado (${known.kind}) de ${known.week}, decisión #${known.seq} de esa semana: la banda volvió.` });
+  }
+
   return { score: reasons.reduce((a, r) => a + r.points, 0), reasons };
 }
 
 export class Investigator {
   readonly name = "investigador" as const;
-  constructor(private readonly memory: SignalMemory) {}
+  constructor(
+    private readonly memory: SignalMemory,
+    private readonly playbook?: Playbook,
+  ) {}
 
   /** Devuelve una decisión o null si no hizo falta investigar. */
   async investigate(e: AuthEvent, current: Signal[]): Promise<Decision | null> {
     const entities = entitiesOf(e);
     const sensitive = e.type !== "login_fail" && e.type !== "login_ok";
     // Solo investiga lo que trae una señal nueva o lo que mueve dinero o la seguridad de la cuenta.
-    if (current.length === 0 && !sensitive) return null;
+    const known = (await this.playbook?.match(e)) ?? null;
+    if (current.length === 0 && !sensitive && !known) return null;
     const recalled = this.memory.mightKnow(entities) ? await this.memory.recall(entities, e.seq) : [];
-    if (current.length === 0 && recalled.length === 0) return null;
+    if (current.length === 0 && recalled.length === 0 && !known) return null;
     const memoryHits = recalled.filter((s) => s.seq < e.seq).length;
-    const { score: points, reasons } = score(current, recalled, e);
+    const { score: points, reasons } = score(current, recalled, e, known);
     const action: Action = points >= BLOCK_AT ? "BLOCK" : points >= ALERT_AT ? "ALERT" : "ALLOW";
     return { seq: e.seq, eventId: e.id, userId: e.userId, eventType: e.type, action, score: points, reasons, memoryHits, attackId: e.attackId };
   }

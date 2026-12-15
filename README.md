@@ -60,7 +60,34 @@ La demo también está en inglés en https://mou-memory.vercel.app/en (botón EN
 - Dos patrones solo existen juntando horas de historia de varios agentes: la **campaña lenta** (una subred que falla en 5+ cuentas) y la **granja** (un aparato nuevo en 3+ cuentas).
 - Sin memoria compartida, el Investigador solo ve las señales del evento actual.
 
-## Las cinco partes de Meko que usamos
+## Semana 2: recordar al atacante
+La banda de la semana 1 vuelve contra otros clientes, con el mismo aparato y la misma subred. ¿Cuánto avanza?
+
+| Corrida real en Meko (semilla 7) | Sin recordar la semana 1 | Recordándola |
+|---|---|---|
+| Cuentas a las que entró la granja | 2 | **0** |
+| Contraseñas que probó la campaña lenta | 4 | **0** |
+| Primera cuenta donde se frena la granja | 3.ª | **1.ª** |
+| Búsquedas de señales | 112 | 99 (+2 de patrones) |
+| Bloqueos falsos | 1 | 1 |
+
+- **Dos datapacks.** Las señales crudas viven en uno. En el otro solo entran patrones **confirmados**, es decir, los que terminaron en un bloqueo. Salen de las decisiones del Investigador, nunca de la respuesta correcta.
+- **Memoria colectiva.** La evidencia de cada patrón se promueve con `memory_promote`.
+- **Un recuerdo solo no bloquea.** Suma 3 puntos y hace falta una señal de hoy para llegar a 4. En la semilla 1337 la primera víctima era una cuenta casi nueva sin señal propia: hubo alerta, no bloqueo, y la granja entró a 1 cuenta (contra 3 sin recordar).
+- **Control.** Si la banda no vuelve, recordar no cambia ni una decisión (hay una prueba de eso). Con otras 3 semillas, en local: 1337, 2024 y 99 (`results/week2-*-local.json`).
+- **Límite.** Si la banda cambia de aparato y de subred, estos patrones no la reconocen: se detecta como en la semana 1.
+
+### Ciclo de aprendizaje
+La primera versión guardaba cada patrón como un párrafo largo y `context_search` no lo devolvía. La pestaña Self-learning de Meko lo diagnosticó: «coincidencias, pero todas por debajo del piso de calidad». Agregamos un hecho corto por patrón y `selflearning_verify` repitió las mismas búsquedas: pasaron de **low a high (0.86 y 0.94)**.
+
+```bash
+pnpm run:week2 7          # local
+pnpm run:week2 7 --meko   # real (≈210 búsquedas); necesita MEKO_PATTERNS_DATAPACK_ID
+```
+
+Tres decisiones explicadas paso a paso, con su traza en Meko: [docs/decision-walkthroughs.md](docs/decision-walkthroughs.md).
+
+## Las partes de Meko que usamos
 | Parte de Meko | Para qué |
 |---|---|
 | **Memoria** (`memory_add`, `memory_search`) | Las señales de los 3 vigilantes, compartidas entre agentes y a lo largo de la corrida |
@@ -68,8 +95,10 @@ La demo también está en inglés en https://mou-memory.vercel.app/en (botón EN
 | **Conversaciones** (`conversation_create`, `conversation_add_message`) | Una traza por decisión: entrada, explicación, razonamiento y plan |
 | **Artefactos** (`artifact_put`) | Un reporte JSON por cada bloqueo |
 | **Tokens** (`track_token_usage`) | El costo de cada explicación del modelo |
+| **Segundo datapack y memoria colectiva** (`datapack_create`, `memory_promote`, `context_search`) | Los patrones confirmados que sobreviven de una semana a otra |
+| **Self-learning** (`selflearning_status`, `selflearning_verify`) | Encontrar las búsquedas débiles y comprobar que el arreglo sirvió |
 
-En la corrida oficial: 13 decisiones explicadas con 6,429 tokens, 8 búsquedas en la base de conocimiento, 13 trazas y 11 reportes guardados en Meko.
+En la corrida oficial: 13 decisiones explicadas con 11,968 tokens, 8 búsquedas en la base de conocimiento, 13 trazas y 11 reportes guardados en Meko.
 
 ## Ataques sembrados
 | Ataque | Qué hace | Por qué cuesta detectarlo |
@@ -115,6 +144,8 @@ Sobre cualquier acento el texto es negro: el contraste mínimo es 5.4:1 (azul) y
 - Ahora (1 paso): clic en **«Ver el final»**. El resultado ya se ve sin clics en el bloque negro de arriba, y la última decisión se abre sola. Reproducir sigue disponible para verlo en vivo.
 
 ## FIX_NOTES
+- **Las trazas no se guardaban:** `conversation_add_message` iba sin `agent_id` y Meko la rechazaba dentro de una respuesta normal (`{ error }`), así que el contador decía 13 y había 0. Ahora el cliente lanza ante cualquier `{ error }`, y `pnpm run:explain` lee las trazas de vuelta y exige que coincidan con el panel.
+- **La guía no llegaba al modelo:** la búsqueda devolvía el texto en `chunk_text` y se leía otro campo. Se corrigió y se volvieron a generar las 13 explicaciones; las decisiones y las cifras de dinero no cambian.
 - **Se veía genérico:** se quitaron el fondo 3D, los gradientes y las sombras difusas; ahora la jerarquía la da el tamaño de cada bloque.
 - **Flujo largo:** el botón «Ver el final» y la decisión seleccionada por defecto dejan ver todo en un clic.
 - **Clases que pisaban colores:** los estilos propios (`.block`, `.brut`, `.press`) viven en `@layer components`, así que los fondos de Tailwind (`bg-ink`, `bg-ok-soft`) sí se aplican.

@@ -32,7 +32,7 @@ export interface Signal {
 export type Action = "BLOCK" | "ALERT" | "ALLOW";
 
 export interface Reason {
-  kind: SignalKind | "slow_campaign" | "device_farm";
+  kind: SignalKind | "slow_campaign" | "device_farm" | "known_pattern";
   points: number;
   agent: AgentName;
   fromSeq: number;

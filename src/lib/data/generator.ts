@@ -44,9 +44,11 @@ export interface GenOptions {
   seed?: number;
   users?: number;
   normalEvents?: number;
+  /** La banda de una semana anterior vuelve con su aparato y su subred; lo demás (clientes, tráfico, víctimas) no cambia. */
+  returning?: { farmDevice: string; subnet: string };
 }
 
-export function generateDataset({ seed = 42, users = 50, normalEvents = 1940 }: GenOptions = {}): Dataset {
+export function generateDataset({ seed = 42, users = 50, normalEvents = 1940, returning }: GenOptions = {}): Dataset {
   const r = rng(seed);
   const pick = <T,>(xs: readonly T[]) => xs[Math.floor(r() * xs.length)];
   const int = (lo: number, hi: number) => lo + Math.floor(r() * (hi - lo + 1));
@@ -133,7 +135,8 @@ export function generateDataset({ seed = 42, users = 50, normalEvents = 1940 }: 
   };
   const victimsPool = [...profiles].filter((p) => p !== traveler).sort(() => r() - 0.5);
   const takeVictims = (n: number) => victimsPool.splice(0, n);
-  const farmDevice = `dev-${hex(6)}`;
+  const freshFarm = `dev-${hex(6)}`;
+  const farmDevice = returning?.farmDevice ?? freshFarm;
 
   // A1 relleno de credenciales: 1 IP prueba 15 cuentas en 4 minutos y entra a 1.
   {
@@ -193,7 +196,8 @@ export function generateDataset({ seed = 42, users = 50, normalEvents = 1940 }: 
   // usando el MISMO aparato de la granja (A3). Ese acceso, solo, se ve normal: únicamente se conecta con memoria.
   {
     const v = takeVictims(20);
-    const subnet = `185.220.${int(100, 103)}`;
+    const freshNet = `185.220.${int(100, 103)}`;
+    const subnet = returning?.subnet ?? freshNet;
     const ips: string[] = [];
     const id = addAttack("low_and_slow", "Una subred extranjera hace 1 intento cada ~2 h en 20 cuentas; días después entra por un proxy mexicano con el aparato de la granja.", [v[19].id], ips, [farmDevice]);
     v.forEach((u, i) => {

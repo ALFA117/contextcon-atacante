@@ -1,6 +1,7 @@
 import type { Dataset } from "../data/types";
 import { Investigator } from "./investigator";
 import type { SignalMemory } from "./memory";
+import type { Playbook } from "./playbook";
 import type { Decision, Signal } from "./types";
 import { BehaviorWatcher, DeviceWatcher, LoginWatcher, type Watcher } from "./watchers";
 
@@ -19,12 +20,13 @@ export interface RunResult {
 export interface RunOptions {
   limit?: number; // procesar solo los primeros N eventos
   onDecision?: (d: Decision) => void;
+  playbook?: Playbook; // patrones confirmados en semanas anteriores
 }
 
 export async function runStream(ds: Dataset, memory: SignalMemory, opts: RunOptions = {}): Promise<RunResult> {
   const started = Date.now();
   const watchers: Watcher[] = [new LoginWatcher(), new DeviceWatcher(), new BehaviorWatcher()];
-  const investigator = new Investigator(memory);
+  const investigator = new Investigator(memory, opts.playbook);
   const decisions: Decision[] = [];
   const signals: Signal[] = [];
   const frozenAt = new Map<string, number>();
@@ -52,7 +54,8 @@ export async function runStream(ds: Dataset, memory: SignalMemory, opts: RunOpti
     if (e.type === "login_fail") {
       // El atacante no entró: se bloquea el origen, no la cuenta de la víctima.
       blockedSources.add(e.ip);
-      if (d.reasons.some((r) => r.kind === "slow_campaign")) blockedSources.add(net);
+      const knownNet = d.reasons.some((r) => r.kind === "known_pattern" && r.detail.startsWith(`subnet ${net} `));
+      if (knownNet || d.reasons.some((r) => r.kind === "slow_campaign")) blockedSources.add(net);
     } else {
       frozenAt.set(e.userId, e.seq);
     }
