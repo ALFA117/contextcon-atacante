@@ -2,7 +2,7 @@
 
 Uso:  python3 scripts/maqueta.py [en|es]      (por defecto en)
 Necesita: video/mp4/*.mp4 (scripts/grabar-tomas.py), video/diapositivas/*.png y docs/subtitulos-<lang>.srt.
-Salida: video/maqueta-sin-voz-<lang>.mp4 (1920x1080, 30 fps, 4:15, sin audio).
+Salida: video/maqueta-sin-voz-<lang>.mp4 (1920x1080, 30 fps, sin audio).
 """
 import os
 import re
@@ -18,8 +18,8 @@ LANG = sys.argv[1] if len(sys.argv) > 1 else "en"
 TMP = os.path.join(V, "_maqueta")
 FPS = 30
 
-# (tipo, archivo, inicio dentro del clip, duración final). Suma: 255 s = 4:15, igual que el guion.
-# (sección, tipo, archivo, inicio dentro del clip, duración con los tiempos del guion: 255 s = 4:15).
+# (tipo, archivo, inicio dentro del clip, duración final). Suma: 275 s = 4:35, igual que el guion.
+# (sección, tipo, archivo, inicio dentro del clip, duración con los tiempos del guion: 275 s = 4:35).
 LINEA = [
     (1, "toma", "01-gancho", 0, 20),          # Gancho
     (2, "diap", "02-silos", 0, 15),           # El problema
@@ -31,9 +31,10 @@ LINEA = [
     (6, "toma", "04c-phishing", 0, 20),       # 4c phishing
     (7, "toma", "04d-lento", 0, 45),          # 4d ataque lento
     (8, "toma", "05-explicacion", 0, 20),     # 5. Explicación
-    (9, "diap", "07-meko", 0, 13),            # 6. Meko y números
-    (9, "diap", "05-money", 0, 12),
-    (10, "diap", "10-close", 0, 10),          # 7. Cierre
+    (9, "toma", "06-semana2", 1, 20),         # 6. Semana 2
+    (10, "diap", "07-meko", 0, 13),           # 7. Meko y números
+    (10, "diap", "05-money", 0, 12),
+    (11, "diap", "10-close", 0, 10),          # 8. Cierre
 ]
 # Si hay narración (scripts/narracion.py), cada sección dura lo que su voz y sus clips se reparten en proporción.
 TIEMPOS = os.path.join(V, "narracion-tiempos.json")

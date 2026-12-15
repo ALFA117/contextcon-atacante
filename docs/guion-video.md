@@ -2,7 +2,7 @@
 
 > Actualizado al diseño bento (14-dic-2026): los nombres de botones y bloques coinciden con https://mou-memory.vercel.app y con la presentación nueva.
 
-- **Duración meta:** 4:15. El máximo es 5:00, así que quedan 45 segundos de margen.
+- **Duración meta:** 4:35 (con la voz neuronal queda en 3:51). El máximo es 5:00, así que quedan 25 segundos de margen.
 - **Idioma:** la narración va en **inglés** porque los jueces son internacionales, con **subtítulos en español**. Debajo de cada línea en inglés va la traducción para que sepas qué estás diciendo.
 - **Qué se graba:** la pantalla con el panel (https://mou-memory.vercel.app), un poco del código y del datapack en Meko, y tu voz. Tu cara en una esquina es opcional, pero ayuda en el voto del público.
 
@@ -89,9 +89,19 @@
 
 ---
 
-## 6. Cómo usamos Meko y los números · 3:40 – 4:05
+## 6. Semana 2: la banda vuelve · 3:40 – 4:00
 
-**En pantalla:** la diapositiva 7 («All five parts of Meko, each with a job») y luego la 6 (la tabla de ataques en rosa y verde) o la 5 ($84,500 contra $0 sobre fondo verde).
+**En pantalla:** el bloque **«Week 2»** de https://mou-memory.vercel.app/en: primero la columna rosa (sin recordar) y luego la verde (recordando).
+
+> **EN:** A week later, the same gang comes back for different customers. But confirmed patterns now live in their own Meko datapack, as collective memory. Without them, the farm gets into two accounts. With them, zero. And a memory alone never blocks anyone: it always takes a signal from today.
+>
+> *ES: Una semana después, la misma banda vuelve contra otros clientes. Pero los patrones confirmados ya viven en su propio datapack de Meko, como memoria colectiva. Sin ellos, la granja entra a dos cuentas. Con ellos, a ninguna. Y un recuerdo solo nunca bloquea a nadie: siempre hace falta una señal de hoy.*
+
+---
+
+## 7. Cómo usamos Meko y los números · 4:00 – 4:25
+
+**En pantalla:** la diapositiva 7 («Every part of Meko has a job») y luego la 6 (la tabla de ataques en rosa y verde) o la 5 ($84,500 contra $0 sobre fondo verde).
 
 > **EN:** We use all of Meko: shared memory for the signals, the knowledge base for the fraud guide, conversations for decision traces, artifacts for incident reports, and token tracking for every explanation. The result on a real Meko run: five out of five attacks stopped before any money left, versus two without shared memory. Zero pesos stolen instead of eighty-four thousand. Zero legitimate users frozen, and only two false alerts.
 >
@@ -99,7 +109,7 @@
 
 ---
 
-## 7. Cierre · 4:05 – 4:15
+## 8. Cierre · 4:25 – 4:35
 
 **En pantalla:** la diapositiva 10 («Attackers are patient. Now our agents remember.»), con el link de la demo y el del repositorio.
 

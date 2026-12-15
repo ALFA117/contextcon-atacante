@@ -24,7 +24,8 @@ addEventListener('DOMContentLoaded', () => {
   c.style.cssText = 'position:fixed;z-index:2147483647;left:0;top:0;width:28px;height:28px;margin:-14px 0 0 -14px;border:4px solid #111;border-radius:50%;background:rgba(255,210,63,.55);pointer-events:none;transition:transform .12s;transform:translate(-100px,-100px)';
   document.body.appendChild(c);
   let x = -100, y = -100, s = 1;
-  const draw = () => (c.style.transform = `translate(${x}px,${y}px) scale(${s})`);
+  // El zoom CSS de la página también agranda el desplazamiento: se divide para que el aro caiga justo en el clic.
+  const draw = () => { const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1; c.style.transform = `translate(${x / z}px,${y / z}px) scale(${s})`; };
   addEventListener('mousemove', e => { x = e.clientX; y = e.clientY; draw(); }, true);
   addEventListener('mousedown', () => { s = .7; draw(); }, true);
   addEventListener('mouseup', () => { s = 1; draw(); }, true);
@@ -78,27 +79,27 @@ class Toma:
 
     def play_until(self, seq, speed="4×"):
         self.click(f"#repeticion [role=radio]:has-text('{speed}')")
-        self.click("#repeticion button:has-text('Reproducir'), #repeticion button:has-text('Repetir')")
+        self.click("#repeticion button:has-text('Play'), #repeticion button:text-is('Replay')")
         while self.cursor() < seq:
             self.wait(0.05)
-        self.click("#repeticion button:has-text('Pausa')", pause=0.1)
+        self.click("#repeticion button:has-text('Pause')", pause=0.1)
 
     def chip(self, seq):
         self.click(f"#decisiones button[aria-pressed]:text-is('#{seq}')")
 
     def close_toast(self):
-        btn = self.p.locator("button[aria-label*='errar']").first
+        btn = self.p.locator("button[aria-label*='lose']").first
         if btn.count():
-            self.click("button[aria-label*='errar']")
+            self.click("button[aria-label*='lose']")
 
 
-def open_at(t, path="/"):
+def open_at(t, path="/en"):
     t.p.goto(URL + path, wait_until="networkidle")
     t.p.add_style_tag(content=HIDE)
     t.p.wait_for_selector("[role=slider]")
     t.wait(0.6)
     # Punto de partida fijo: arriba en la portada, o en el reproductor si es un link directo.
-    t.p.evaluate("p => p === '/' ? scrollTo({top: 0, behavior: 'instant'}) : document.getElementById('repeticion').scrollIntoView({block: 'start', behavior: 'instant'})", path)
+    t.p.evaluate("p => !p.includes('#') ? scrollTo({top: 0, behavior: 'instant'}) : document.getElementById('repeticion').scrollIntoView({block: 'start', behavior: 'instant'})", path)
     t.wait(0.6)
 
 
@@ -131,7 +132,7 @@ def s04a_faciles(t):
 
 
 def s04b_granja(t):
-    open_at(t, "/#evento-630")
+    open_at(t, "/en#evento-630")
     t.play_until(700)
     t.wait(1)
     t.scroll_to("#repeticion", offset=-200, dur=1.0)  # deja ver los dos lados
@@ -145,12 +146,12 @@ def s04b_granja(t):
 
 
 def s04c_phishing(t):
-    open_at(t, "/#evento-1350")
+    open_at(t, "/en#evento-1350")
     t.click("#repeticion [role=radio]:has-text('1×')")
-    t.click("#repeticion button:has-text('Reproducir')")
+    t.click("#repeticion button:has-text('Play')")
     while t.cursor() < 1380:
         t.wait(0.05)
-    t.click("#repeticion button:has-text('Pausa')", pause=0.1)
+    t.click("#repeticion button:has-text('Pause')", pause=0.1)
     t.scroll_to("#repeticion", offset=-200, dur=1.0)  # baja a los dos lados: «Robado» de los solos en rosa
     t.wait(3)
     t.scroll_to("#ataques", dur=1.2)
@@ -160,7 +161,7 @@ def s04c_phishing(t):
 
 def s04d_lento(t):
     # Orden de la narración: campaña lenta (#456) → regreso por el proxy (#1653) → líneas punteadas del grafo.
-    open_at(t, "/#evento-440")
+    open_at(t, "/en#evento-440")
     t.play_until(470)
     t.wait(1.5)
     t.scroll_to("#decisiones", dur=1.3)
@@ -168,7 +169,7 @@ def s04d_lento(t):
     t.move(600, 613, steps=40)
     t.wait(6)
     t.scroll_to("#repeticion", dur=1.3)
-    t.click("#repeticion button:has-text('Ver el final')")
+    t.click("#repeticion button:has-text('Jump to the end')")
     t.wait(2)
     t.close_toast()
     t.scroll_to("#decisiones", dur=1.3)
@@ -180,7 +181,7 @@ def s04d_lento(t):
 
 
 def s05_explicacion(t):
-    open_at(t, "/#evento-1653")
+    open_at(t, "/en#evento-1653")
     t.scroll_to("#decisiones", dur=1.4)
     t.move(507, 480, steps=40)
     t.wait(4)
@@ -188,7 +189,18 @@ def s05_explicacion(t):
     t.wait(9)
 
 
-ESCENAS = [s01_gancho, s02_ataque_lento, s04a_faciles, s04b_granja, s04c_phishing, s04d_lento, s05_explicacion]
+def s06_semana2(t):
+    open_at(t)
+    t.scroll_to("#semana-2", offset=250, dur=1.6)
+    t.move(1440, 473, steps=40)
+    t.wait(5)
+    t.move(1655, 473, steps=40)
+    t.wait(3)
+    t.move(1655, 578, steps=30)
+    t.wait(8)
+
+
+ESCENAS = [s01_gancho, s02_ataque_lento, s04a_faciles, s04b_granja, s04c_phishing, s04d_lento, s05_explicacion, s06_semana2]
 
 
 def main():
