@@ -1,0 +1,62 @@
+{
+  "from": 301,
+  "to": 500,
+  "runs": 200,
+  "meko": false,
+  "summary": {
+    "silos": {
+      "label": "Silos, 2 h each",
+      "detected": 3,
+      "stoppedInTime": 2,
+      "stolenMean": 85097,
+      "stolenMax": 89700,
+      "runsWithZeroStolen": 0,
+      "falseAlerts": 0.065,
+      "falseBlocks": 0,
+      "runsFreezingLegitUser": 0,
+      "stoppedByAttack": {
+        "credential_stuffing": 200,
+        "impossible_travel": 200,
+        "device_farm": 0,
+        "full_ato": 0,
+        "low_and_slow": 0
+      }
+    },
+    "silosLong": {
+      "label": "Silos, full 3 days each",
+      "detected": 5,
+      "stoppedInTime": 3.98,
+      "stolenMean": 45127,
+      "stolenMax": 53900,
+      "runsWithZeroStolen": 0,
+      "falseAlerts": 0.06,
+      "falseBlocks": 0,
+      "runsFreezingLegitUser": 0,
+      "stoppedByAttack": {
+        "credential_stuffing": 200,
+        "impossible_travel": 200,
+        "device_farm": 196,
+        "full_ato": 0,
+        "low_and_slow": 200
+      }
+    },
+    "shared": {
+      "label": "Shared memory, 2 h each",
+      "detected": 4.995,
+      "stoppedInTime": 4.92,
+      "stolenMean": 470,
+      "stolenMax": 8900,
+      "runsWithZeroStolen": 185,
+      "falseAlerts": 2.22,
+      "falseBlocks": 0.13,
+      "runsFreezingLegitUser": 6,
+      "stoppedByAttack": {
+        "credential_stuffing": 200,
+        "impossible_travel": 200,
+        "device_farm": 185,
+        "full_ato": 199,
+        "low_and_slow": 200
+      }
+    }
+  }
+}

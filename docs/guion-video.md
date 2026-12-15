@@ -99,17 +99,27 @@
 
 ---
 
-## 7. Cómo usamos Meko y los números · 4:00 – 4:25
+## 7. No es suerte: 200 semillas · 4:00 – 4:20
 
-**En pantalla:** la diapositiva 7 («Every part of Meko has a job») y luego la 6 (la tabla de ataques en rosa y verde) o la 5 ($84,500 contra $0 sobre fondo verde).
+**En pantalla:** el bloque **«200 more seeds»** de https://mou-memory.vercel.app/en: primero la columna de los agentes solos con 3 días de memoria y luego la verde.
 
-> **EN:** We use all of Meko: shared memory for the signals, the knowledge base for the fraud guide, conversations for decision traces, artifacts for incident reports, and token tracking for every explanation. The result on a real Meko run: five out of five attacks stopped before any money left, versus two without shared memory. Zero pesos stolen instead of eighty-four thousand. Zero legitimate users frozen, and only two false alerts.
+> **EN:** And it is not one lucky run. On two hundred new seeds, in a local simulation, shared memory stops almost five of five attacks on average. Give the agents all three days of memory but keep them apart, and they still never stop the phishing attack. Remembering longer is not enough. They have to share.
 >
-> *ES: Usamos todo Meko: memoria compartida para las señales, base de conocimiento para la guía de fraude, conversaciones para las trazas, artefactos para los reportes y conteo de tokens para cada explicación. El resultado en una corrida real con Meko: cinco de cinco ataques frenados antes de que saliera dinero, contra dos sin memoria compartida. Cero pesos robados en lugar de 84 mil. Ningún usuario legítimo bloqueado y solo dos alertas falsas.*
+> *ES: Y no es suerte de una corrida. En doscientas semillas nuevas, en una simulación local, la memoria compartida frena en promedio casi cinco de cinco ataques. Si a los agentes les das los tres días de memoria pero los dejas separados, siguen sin frenar nunca el phishing. Recordar más no basta. Tienen que compartir.*
 
 ---
 
-## 8. Cierre · 4:25 – 4:35
+## 8. Cómo usamos Meko y los números · 4:20 – 4:45
+
+**En pantalla:** la diapositiva 7 («Every part of Meko has a job») y luego la 6 (la tabla de ataques en rosa y verde) o la 5 ($84,500 contra $0 sobre fondo verde).
+
+> **EN:** We use all of Meko: shared memory for the signals, the knowledge base for the fraud guide, conversations for decision traces, artifacts for incident reports, and token tracking for every explanation. The result on a real Meko run: five out of five attacks stopped before any money left, versus two without shared memory. Nothing stolen, instead of eighty-four thousand. Zero legitimate users frozen, and only one false alert.
+>
+> *ES: Usamos todo Meko: memoria compartida para las señales, base de conocimiento para la guía de fraude, conversaciones para las trazas, artefactos para los reportes y conteo de tokens para cada explicación. El resultado en una corrida real con Meko: cinco de cinco ataques frenados antes de que saliera dinero, contra dos sin memoria compartida. Nada robado, en lugar de 84 mil. Ningún usuario legítimo bloqueado y solo una alerta falsa.*
+
+---
+
+## 9. Cierre · 4:45 – 4:55
 
 **En pantalla:** la diapositiva 10 («Attackers are patient. Now our agents remember.»), con el link de la demo y el del repositorio.
 
