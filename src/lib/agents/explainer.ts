@@ -1,5 +1,6 @@
 import type { AuthEvent } from "../data/types";
 import type { Meko } from "../meko";
+import { MekoMemory } from "./memory";
 import type { Decision } from "./types";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
@@ -40,15 +41,17 @@ export class Explainer {
     this.totals.kbSearches++;
     const res = await this.meko.call<{ results?: Array<Record<string, unknown>> } | Array<Record<string, unknown>>>("knowledgebase_search", {
       conversation_id: this.conversationId,
+      agent_id: MekoMemory.AGENT_ID,
       query: `Patrón de robo de cuenta con señales: ${kinds}`,
       limit: 2,
     });
     const list = Array.isArray(res) ? res : (res.results ?? []);
     const text = list
-      .map((r) => String(r.content ?? r.text ?? r.chunk ?? r.document ?? ""))
+      .map((r) => String(r.chunk_text ?? ""))
       .filter(Boolean)
       .join("\n---\n")
       .slice(0, 1800);
+    if (!text) throw new Error(`La base de conocimiento no devolvió la guía para: ${kinds}`);
     this.kbCache.set(kinds, text);
     return text;
   }
@@ -70,7 +73,7 @@ ${knowledge || "(sin guía)"}
 
 Explica en español, en 2 o 3 frases y sin listas, por qué se tomó esta decisión. Nombra el patrón, menciona qué agentes aportaron las señales y desde qué evento, y di qué se evitó.`;
 
-    const res = await fetch(GROQ_URL, {
+    const request = () => fetch(GROQ_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${this.groqKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -84,6 +87,11 @@ Explica en español, en 2 o 3 frases y sin listas, por qué se tomó esta decisi
         ],
       }),
     });
+    let res = await request();
+    for (let i = 0; i < 5 && res.status === 429; i++) {
+      await new Promise((r) => setTimeout(r, 1000 * (Number(res.headers.get("retry-after")) || 8))); // límite por minuto del plan gratis
+      res = await request();
+    }
     if (!res.ok) throw new Error(`Groq ${res.status}: ${await res.text()}`);
     const json = (await res.json()) as {
       choices: Array<{ message: { content: string } }>;
@@ -114,6 +122,7 @@ Explica en español, en 2 o 3 frases y sin listas, por qué se tomó esta decisi
           : ["Avisar a un analista.", "Dejar pasar el evento sin bloquear."];
       await this.meko.call("conversation_add_message", {
         conversation_id,
+        agent_id: MekoMemory.AGENT_ID, // debe ser el agente que creó la conversación; si no, Meko la rechaza
         input: prompt,
         output: `${d.action} · ${text}`,
         reasoning: `${d.action} con ${d.score} puntos: ${d.reasons.map((r) => `${r.kind} (+${r.points}, ${r.agent}, #${r.fromSeq})`).join(", ")}.`,
