@@ -74,7 +74,7 @@
     "decisions": 90,
     "memoryWrites": 0,
     "memoryReads": 0,
-    "ms": 9
+    "ms": 14
   },
   "shared": {
     "label": "Memoria compartida (Meko)",
@@ -145,13 +145,13 @@
     "blockedInTime": 5,
     "attempted": 135000,
     "stolen": 0,
-    "falseAlerts": 2,
+    "falseAlerts": 1,
     "falseBlocks": 0,
     "legitUsersFrozen": 0,
     "decisions": 103,
     "memoryWrites": 75,
     "memoryReads": 105,
-    "ms": 99423
+    "ms": 109490
   },
   "decisions": [
     {
@@ -473,39 +473,6 @@
         }
       ],
       "memoryHits": 1,
-      "attackId": null
-    },
-    {
-      "seq": 1498,
-      "eventId": "e01498",
-      "userId": "u001",
-      "eventType": "password_change",
-      "action": "ALERT",
-      "score": 3,
-      "reasons": [
-        {
-          "kind": "new_device",
-          "points": 1,
-          "agent": "vigilante-dispositivos",
-          "fromSeq": 356,
-          "detail": "La cuenta u001 entró con un aparato nuevo (dev-73eb43) desde Monterrey, IP 189.236.171.45."
-        },
-        {
-          "kind": "foreign_fail",
-          "points": 1,
-          "agent": "vigilante-login",
-          "fromSeq": 309,
-          "detail": "Intento fallido en la cuenta u001 desde Ámsterdam (NL), IP 45.83.244.123, subred 45.83.244."
-        },
-        {
-          "kind": "account_change",
-          "points": 1,
-          "agent": "vigilante-comportamiento",
-          "fromSeq": 1498,
-          "detail": "La cuenta u001 hizo password_change desde Monterrey, aparato dev-8a907d."
-        }
-      ],
-      "memoryHits": 2,
       "attackId": null
     },
     {

@@ -41,10 +41,12 @@ We test it on 1,998 synthetic login events with 50 users and 5 seeded attacks (c
 Result on a real Meko run (seed 42):
 - Attacks stopped before any money left: 2 of 5 in silos, 5 of 5 with Meko.
 - Money stolen: $84,500 in silos, $0 with Meko.
-- Cost: 2 false alerts, 0 legitimate users frozen, 105 memory searches for the whole run.
+- Cost: 1 false alert, 0 legitimate users frozen, 105 memory searches for the whole run.
 - The slow campaign is identified 1,201 events before it tries to withdraw.
 
 Across 3 seeds on real Meko, all 5 attacks are detected every time, and the money stolen drops from $251,000 to $4,500 (-98%). In one seed the device farm gets $4,500 out before its third sighting, which is the first moment memory can recognize it. We report that instead of hiding it.
+
+Three runs could be luck, so we repeated the experiment on 200 new seeds that were never used to tune the rules (local shared memory, same rules, not Meko). Average per run: 2.0 of 5 attacks stopped and $85,097 stolen in silos; 4.9 of 5 and $470 with shared memory. We also ran a control: silos that remember all 3 days instead of 2 hours. They still lose $45,127 and never stop the phishing takeover, because each agent holds a different piece. Sharing is what matters, not just a longer memory. The price is 2.2 false alerts per run, and in 6 of 200 runs an honest customer is frozen.
 
 Then the gang comes back. In week 2, with different customers and traffic, the same attackers reuse their device and subnet. Confirmed patterns from week 1 live in a second datapack as collective memory. On a real Meko run, the farm gets into 0 accounts instead of 2, and the slow campaign tries 0 passwords instead of 4. A memory alone never blocks anyone: it takes a signal from today too. If the gang does not return, remembering changes nothing.
 
@@ -59,14 +61,14 @@ The live demo replays the 3 days side by side: agents alone on one side, agents 
 We use Meko end to end, and each part has a job:
 
 1. Memory (memory_add, memory_search): every signal from the 3 watchers, shared across agents and across the whole run, scoped by run_id. The Investigator recalls by IP, subnet, device and account. 75 signals written, 105 searches.
-2. Knowledge base (knowledgebase_upload_document, knowledgebase_search): our fraud-pattern guide. The Investigator searches it and cites the matching pattern in every explanation. 8 searches.
-3. Conversations (conversation_create, conversation_add_message): one trace per decision with input, explanation, reasoning and plan. 13 traces.
+2. Knowledge base (knowledgebase_upload_document, knowledgebase_search): our fraud-pattern guide. The Investigator searches it and cites the matching pattern in every explanation. 7 searches.
+3. Conversations (conversation_create, conversation_add_message): one trace per decision with input, explanation, reasoning and plan. 12 traces.
 4. Artifacts (artifact_put): one JSON incident report per block. 11 reports.
-5. Token tracking (track_token_usage): the cost of every LLM explanation. 11,968 tokens for 13 decisions.
+5. Token tracking (track_token_usage): the cost of every LLM explanation. 10,930 tokens for 12 decisions.
 6. Separate datapacks and collective memory (datapack_create, memory_promote, context_search): raw signals live in one datapack; only patterns that ended in a block go to the second one, where they are promoted to collective memory and recalled the following week.
 7. Self-learning (selflearning_status, selflearning_verify): it showed that our pattern searches had matches below the quality floor. We added one short fact per pattern and replayed the two searches: both went from low to high (0.86 and 0.94).
 
-Every decision in the demo opens its stored trace, with its Meko ids. "pnpm verify:meko" reads everything back from Meko and fails if any number we publish does not match: 75 signals, 13 traces, 11 reports (by SHA-256), 11,968 tokens, 3 collective patterns and 10 week-2 traces.
+Every decision in the demo opens its stored trace, with its Meko ids. "pnpm verify:meko" reads everything back from Meko and fails if any number we publish does not match: 75 signals, 12 traces, 11 reports (by SHA-256), 10,930 tokens, 3 collective patterns and 10 week-2 traces.
 
 Three decisions are walked through step by step with their trace ids: https://github.com/ALFA117/contextcon-atacante/blob/main/docs/decision-walkthroughs.md
 
@@ -83,7 +85,7 @@ TypeScript, Next.js 16 (App Router), React 19, Tailwind CSS 4, Motion, Vitest, M
 - Making the comparison fair: both runs use the same agents, rules and 2-hour windows, so the easy attacks fall in both and the difference comes only from memory.
 - Keeping memory cheap: the Investigator only searches Meko when an event needs history, which keeps a full run at about 105 searches.
 - Trusting our own counters: our first version reported 13 traces saved, but Meko had rejected all of them inside a normal response. Now the client fails on any error payload, and a script reads every trace back and compares it with the demo.
-- Avoiding false positives: a legitimate traveler to Madrid is seeded as a trap for impossible-travel rules. No legitimate user is frozen in any seed. There is one false block across the 3 seeds (seed 7), on an account that was itself under attack, and we report it.
+- Avoiding false positives: a legitimate traveler to Madrid is seeded as a trap for impossible-travel rules. Our own audit found the rules were unfair to victims: a stranger failing a password made the real owner look suspicious. Now a failed attempt only counts against its origin, and account history fades after 24 hours while attacker infrastructure does not. On the same 200 test seeds, false alerts fell from 5.2 to 2.6 per run and detection stayed the same. The official run uses the new rules; the Meko runs for seeds 7 and 1337 were recorded with the earlier ones, and replaying them locally gives the same money and the same attacks stopped.
 - Explaining instead of scoring: every decision had to be readable by a human in about 20 seconds, with its evidence and the event numbers behind it.
 ```
 
@@ -91,7 +93,7 @@ TypeScript, Next.js 16 (App Router), React 19, Tailwind CSS 4, Motion, Vitest, M
 ```
 - Stream real login logs instead of synthetic ones, with Meko memory scoped per tenant.
 - Let the Investigator write new patterns back to the knowledge base after an analyst confirms a case.
-- Add a memory decay policy so old, harmless signals stop costing searches.
+- Let the decay rule also delete old account signals from Meko, so they stop costing searches.
 ```
 
 ## Team

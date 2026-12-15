@@ -1,6 +1,6 @@
 # Semilla 42
 
-Corrida en Meko: conversación `db6a7994af5043d686f68428f0867377` del datapack `d4b28f60-4763-43bf-935e-02fe62afb77b`.
+Corrida en Meko: conversación `2ca77081be164179875876ac04bda7b1` del datapack `d4b28f60-4763-43bf-935e-02fe62afb77b`.
 
 | Métrica | Sin memoria compartida | Memoria compartida (Meko) |
 |---|---|---|
@@ -8,7 +8,7 @@ Corrida en Meko: conversación `db6a7994af5043d686f68428f0867377` del datapack `
 | Frenados antes del primer retiro | 2 | 5 |
 | Dinero robado | $84,500 | $0 |
 | Dinero que intentaron sacar | $135,000 | $135,000 |
-| Alertas falsas | 0 | 2 |
+| Alertas falsas | 0 | 1 |
 | Bloqueos falsos | 0 | 0 |
 | Usuarios legítimos congelados | 0 | 0 |
 | Consultas a memoria | 0 | 105 |
@@ -22,11 +22,11 @@ Corrida en Meko: conversación `db6a7994af5043d686f68428f0867377` del datapack `
 
 ## Explicaciones del Investigador
 
-Modelo `openai/gpt-oss-20b` en Groq · 13 explicaciones · 11968 tokens · 8 búsquedas en la base de conocimiento · 13 trazas y 11 reportes guardados en Meko.
+Modelo `openai/gpt-oss-20b` en Groq · 12 explicaciones · 10930 tokens · 7 búsquedas en la base de conocimiento · 12 trazas y 11 reportes guardados en Meko.
 
 ### #313 · BLOCK · login_fail de u005 · ataque A1-credential_stuffing
 
-Se bloqueó la IP 45.83.244.123 porque el patrón “credential stuffing” (relleno de credenciales) se activó: la misma IP falló en cinco cuentas distintas en menos de diez minutos. Los agentes *vigilante-login* reportaron el evento #313 y el segundo evento de la misma IP, lo que indica un ataque automatizado. Al bloquear la IP evitamos que el atacante siga intentando acceder a otras cuentas y prevenimos posibles robos de credenciales.
+Se bloqueó la IP 45.83.244.123 porque el patrón “credential stuffing” (relleno de credenciales) se activó: la misma dirección intentó iniciar sesión en cinco cuentas distintas en menos de diez minutos. Los agentes *vigilante-login* reportaron el evento #313 y la señal de 5 fallos en la misma IP. Al bloquear la IP se evitó que el atacante pudiera acceder a la cuenta u005 y a otras cuentas, protegiendo la integridad de los usuarios.
 
 <details><summary>Señales (4 puntos)</summary>
 
@@ -37,7 +37,7 @@ Se bloqueó la IP 45.83.244.123 porque el patrón “credential stuffing” (rel
 
 ### #456 · BLOCK · login_fail de u016 · ataque A5-low_and_slow
 
-Se bloqueó la IP y subred 185.220.103 porque el patrón “Campaña lenta” se activó: cinco intentos fallidos en cuentas distintas desde la misma subred extranjera, con intervalos de horas. El agente *vigilante-login* reportó el evento #456 y el investigador confirmó la campaña con el evento #47. Al bloquear la subred se evitó que el atacante continuara probando credenciales en otras cuentas sin que la víctima fuese bloqueada.
+Se bloqueó la subred 185.220.103 porque el patrón “Campaña lenta” detectó cinco intentos fallidos en cuentas distintas desde esa subred en ocho horas, señalada por el investigador en el evento #47 y confirmada por el vigilante-login en el evento #456. El bloqueo evita que el atacante siga intentando acceder a la cuenta u016 y a otras cuentas de la misma subred, reduciendo la posibilidad de que logre comprometerlas.
 
 <details><summary>Señales (4 puntos)</summary>
 
@@ -48,7 +48,7 @@ Se bloqueó la IP y subred 185.220.103 porque el patrón “Campaña lenta” se
 
 ### #676 · BLOCK · login_ok de u033 · ataque A3-device_farm
 
-Se bloqueó la cuenta u033 porque el patrón “Granja de dispositivos” se activó: el mismo aparato dev‑07d33f apareció como nuevo en tres cuentas distintas (evento #659) y ahora accede a u033 desde CDMX (evento #676). El agente vigilante‑dispositivos y el investigador aportaron las señales. Al congelar la cuenta antes de que pudiera realizar un retiro, evitamos que el atacante retirara fondos.
+Se bloqueó la cuenta u033 porque el patrón “Granja de dispositivos” se activó: el mismo aparato dev‑07d33f apareció como nuevo en tres cuentas distintas (evento #659) y ahora accede a u033 desde CDMX (evento #676). El agente vigilante‑dispositivos y el investigador aportaron las señales, y al congelar la cuenta se evitó que el atacante retirara fondos antes de que se detectara la actividad coordinada.
 
 <details><summary>Señales (4 puntos)</summary>
 
@@ -59,7 +59,7 @@ Se bloqueó la cuenta u033 porque el patrón “Granja de dispositivos” se act
 
 ### #703 · BLOCK · login_ok de u014 · ataque A3-device_farm
 
-Se bloqueó la cuenta u014 porque el patrón “Granja de dispositivos” se activó: el aparato dev‑07d33f, registrado como nuevo en el evento #703, ya había aparecido en cuatro cuentas distintas (evento #659) en la misma ciudad, lo que indica una botnet. El agente vigilante‑dispositivos y el investigador aportaron las señales. Al congelar la cuenta antes de cualquier retiro se evitó que el atacante pudiera mover fondos.
+Se bloqueó la cuenta u014 porque el patrón “Granja de dispositivos” se activó: el aparato dev‑07d33f, marcado como nuevo, ya había accedido a cuatro cuentas distintas (evento #659) desde distintas IP residenciales en la ciudad de la víctima. El agente “vigilante‑dispositivos” reportó el acceso nuevo (evento #703) y el investigador confirmó la actividad de la granja (evento #659). Al congelar la cuenta antes de cualquier retiro se evitó que el atacante pudiera mover fondos con credenciales legítimas.
 
 <details><summary>Señales (4 puntos)</summary>
 
@@ -70,7 +70,7 @@ Se bloqueó la cuenta u014 porque el patrón “Granja de dispositivos” se act
 
 ### #719 · BLOCK · login_ok de u047 · ataque A2-impossible_travel
 
-Se bloqueó la cuenta u047 porque el patrón “Viaje imposible” se activó: dos inicios de sesión en ciudades a más de 500 km (Puebla y Moscú) con una velocidad de 10 721 km en 5 minutos, algo imposible para un viajero real. El agente *vigilante-dispositivos* reportó el nuevo aparato dev‑af3605 y el agente *vigilante-login* registró ambos inicios de sesión. Al congelar la cuenta antes de que el atacante pudiera retirar fondos se evitó un posible robo de fondos.
+Se bloqueó la cuenta u047 porque el patrón “Viaje imposible” se activó: dos inicios de sesión en ciudades separadas por más de 500 km con una velocidad superior a 900 km/h, y el segundo acceso vino de un dispositivo nuevo (dev‑af3605) desde Moscú. El agente *vigilante‑dispositivos* reportó el nuevo aparato y el agente *vigilante‑login* confirmó el inicio de sesión y la distancia imposible. Al congelar la cuenta antes de que el usuario pudiera retirar fondos, se evitó que un atacante con la contraseña legítima pudiera sacar dinero.
 
 <details><summary>Señales (5 puntos)</summary>
 
@@ -82,7 +82,7 @@ Se bloqueó la cuenta u047 porque el patrón “Viaje imposible” se activó: d
 
 ### #756 · BLOCK · login_ok de u021 · ataque A3-device_farm
 
-Se bloqueó la cuenta u021 porque se detectó el patrón **“Robo de cuenta por phishing”**: un nuevo dispositivo (dev‑07d33f) inició sesión en Monterrey y, poco después, la misma cuenta cambió la contraseña con otro aparato nuevo (dev‑897a2f). El agente *vigilante‑dispositivos* reportó el acceso con el nuevo dispositivo en el evento #756, *vigilante‑comportamiento* registró el cambio de contraseña en el evento #708, y el investigador confirmó que dev‑07d33f había aparecido como nuevo en cinco cuentas distintas (evento #659), indicando una granja de dispositivos. Al congelar la cuenta antes de que pudiera realizar un retiro, evitamos que el atacante retirara fondos.
+Se bloqueó la cuenta u021 porque el patrón “Robo de cuenta por phishing” se activó: un nuevo dispositivo (dev‑07d33f) inició sesión y, poco después, se cambió la contraseña. El agente *vigilante‑dispositivos* reportó el acceso con el nuevo aparato (evento #756) y el agente *investigador* confirmó que ese mismo dispositivo había aparecido como nuevo en cinco cuentas distintas (evento #659), indicando una granja de dispositivos. Al congelar la cuenta antes de que pudiera realizar un retiro, evitamos que el atacante retirara fondos.
 
 <details><summary>Señales (5 puntos)</summary>
 
@@ -94,7 +94,7 @@ Se bloqueó la cuenta u021 porque se detectó el patrón **“Robo de cuenta por
 
 ### #853 · BLOCK · login_ok de u048 · ataque A3-device_farm
 
-Se bloqueó la cuenta u048 porque se detectó el patrón “Robo de cuenta por phishing” (account takeover). El agente *vigilante-dispositivos* reportó el evento #853 con un nuevo aparato (dev‑07d33f) y la IP 189.241.248.105, y el agente *vigilante-comportamiento* indicó el evento #799 con un cambio de contraseña en otro dispositivo. Además, el investigador #659 mostró que el mismo aparato había aparecido como nuevo en seis cuentas distintas, señal de una granja de dispositivos. Al combinar el nuevo dispositivo, el cambio de credenciales y la actividad de granja, se congeló la cuenta antes de que el atacante pudiera realizar un retiro, evitando así la pérdida de fondos.
+Se bloqueó la cuenta u048 porque se detectó el patrón “Robo de cuenta por phishing” (account takeover). El agente *vigilante-dispositivos* reportó el evento #853 con un nuevo aparato dev‑07d33f, y *vigilante-comportamiento* indicó el evento #799 con un cambio de contraseña desde el mismo dispositivo. Además, el investigador #659 mostró que dev‑07d33f había aparecido como nuevo en seis cuentas distintas, señal de una granja de dispositivos. Al congelar la cuenta antes de que pudiera realizar un retiro, evitamos que el atacante sacara fondos con la contraseña legítima.
 
 <details><summary>Señales (5 puntos)</summary>
 
@@ -106,7 +106,7 @@ Se bloqueó la cuenta u048 porque se detectó el patrón “Robo de cuenta por p
 
 ### #958 · BLOCK · login_ok de u026 · ataque A3-device_farm
 
-Se bloqueó la cuenta u026 porque se detectó el patrón “Robo de cuenta por phishing” (account takeover). El agente *vigilante-dispositivos* reportó el evento #958 con un nuevo aparato dev‑07d33f, y *vigilante-comportamiento* indicó el evento #475 con un cambio de contraseña desde el mismo lugar. Además, el investigador del evento #659 mostró que dev‑07d33f había aparecido como nuevo en siete cuentas distintas, señal de una granja de dispositivos. Al congelar la cuenta antes de que pudiera realizar un retiro, evitamos que el atacante retirara fondos.
+Se bloqueó la cuenta u026 porque se detectó el patrón “Robo de cuenta por phishing” (account takeover). El agente *vigilante-dispositivos* reportó el evento #958 con un nuevo aparato, *vigilante-comportamiento* indicó el evento #475 con un cambio de contraseña y el investigador #659 reveló que el mismo dispositivo era nuevo en siete cuentas, señal de una granja de dispositivos. Al congelar la cuenta antes de cualquier retiro, se evitó que el atacante retirara fondos.
 
 <details><summary>Señales (5 puntos)</summary>
 
@@ -118,7 +118,7 @@ Se bloqueó la cuenta u026 porque se detectó el patrón “Robo de cuenta por p
 
 ### #1050 · BLOCK · login_ok de u044 · ataque A3-device_farm
 
-Se bloqueó la cuenta u044 porque el patrón “Granja de dispositivos” se activó: el aparato dev‑07d33f, registrado como nuevo en el evento #1050, ya había aparecido en ocho cuentas distintas (evento #659). El agente vigilante‑dispositivos y el investigador aportaron esas señales. Al congelar la cuenta antes de cualquier retiro, evitamos que el atacante pudiera mover fondos con credenciales ya robadas.
+Se bloqueó la cuenta u044 porque se detectó el patrón “Granja de dispositivos”. El agente *vigilante‑dispositivos* reportó el evento #1050 con el nuevo aparato dev‑07d33f, y el investigador confirmó en el evento #659 que el mismo dispositivo había accedido a ocho cuentas distintas, lo que indica una operación coordinada. Al congelar la cuenta antes de cualquier retiro, evitamos que el atacante pudiera mover fondos de la cuenta comprometida.
 
 <details><summary>Señales (4 puntos)</summary>
 
@@ -129,7 +129,7 @@ Se bloqueó la cuenta u044 porque el patrón “Granja de dispositivos” se act
 
 ### #1370 · BLOCK · email_change de u017 · ataque A4-full_ato
 
-Se bloqueó la cuenta porque se detectó el patrón “Robo de cuenta por phishing” (account takeover). El agente *vigilante-dispositivos* reportó en el evento #1368 que la cuenta u017 accedió con un dispositivo nuevo (dev‑617377) desde Puebla, y el agente *vigilante-comportamiento* indicó en el evento #1370 que la misma cuenta cambió su correo y realizó dos cambios sensibles en menos de 30 minutos. Al combinar el nuevo dispositivo con los cambios sensibles, se concluyó que un atacante con la contraseña correcta estaba intentando transferir fondos, por lo que se congeló la cuenta antes de que pudiera realizar un retiro.
+Se bloqueó la cuenta porque se detectó el patrón “Robo de cuenta por phishing (account takeover)”. Los agentes *vigilante-dispositivos* y *vigilante-comportamiento* aportaron las señales de un nuevo dispositivo y de dos cambios sensibles en menos de 30 minutos, todas originadas en el evento #1370. Al congelar la cuenta antes de que pudiera realizar un retiro, evitamos que el atacante sacara fondos.
 
 <details><summary>Señales (4 puntos)</summary>
 
@@ -141,7 +141,7 @@ Se bloqueó la cuenta porque se detectó el patrón “Robo de cuenta por phishi
 
 ### #1416 · ALERT · payout de u031 · evento legítimo (alerta falsa)
 
-Se tomó la decisión de ALERT porque se detectó el patrón **Robo de cuenta por phishing (account takeover)**: el agente *vigilante‑comportamiento* reportó que la cuenta u031 cambió su contraseña desde un nuevo dispositivo (evento #1393) y, menos de una hora después, realizó un retiro de $4000 (evento #1416). Al combinar el cambio sensible y el retiro inmediato, se concluyó que el atacante tenía la contraseña correcta y se evitó que la cuenta se congelara antes del pago, manteniendo la alerta para análisis humano.
+Se tomó la decisión de ALERT porque la cuenta u031 mostró el patrón de “Robo de cuenta por phishing (account takeover)”. El agente *vigilante‑comportamiento* detectó, en el evento #1393, un cambio de contraseña desde un nuevo dispositivo (dev‑fa5857) y, en el evento #1416, un retiro de $4000 menos de una hora después. Al combinar el acceso con un nuevo aparato y los cambios sensibles, el sistema identificó una posible toma de control y evitó que el atacante realizara el retiro, avisando a un analista sin bloquear la cuenta de inmediato.
 
 <details><summary>Señales (3 puntos)</summary>
 
@@ -150,21 +150,9 @@ Se tomó la decisión de ALERT porque se detectó el patrón **Robo de cuenta po
 
 </details>
 
-### #1498 · ALERT · password_change de u001 · evento legítimo (alerta falsa)
-
-Se tomó la decisión de ALERT porque el patrón “Robo de cuenta por phishing (account takeover)” se detectó: el usuario u001 cambió su contraseña desde un nuevo dispositivo en Monterrey, y previamente había intentado iniciar sesión fallidamente desde Ámsterdam. Los agentes vigilante‑dispositivos (evento #356) y vigilante‑login (evento #309) aportaron las señales de nuevo dispositivo y de intento fallido, respectivamente, mientras que el evento #1498 confirmó el cambio de contraseña. Al congelar la cuenta antes de un posible retiro, se evitó que el atacante, que ya poseía la contraseña, pudiera acceder y realizar transacciones.
-
-<details><summary>Señales (3 puntos)</summary>
-
-- **new_device** (+1) por *vigilante-dispositivos* en el evento #356: La cuenta u001 entró con un aparato nuevo (dev-73eb43) desde Monterrey, IP 189.236.171.45.
-- **foreign_fail** (+1) por *vigilante-login* en el evento #309: Intento fallido en la cuenta u001 desde Ámsterdam (NL), IP 45.83.244.123, subred 45.83.244.
-- **account_change** (+1) por *vigilante-comportamiento* en el evento #1498: La cuenta u001 hizo password_change desde Monterrey, aparato dev-8a907d.
-
-</details>
-
 ### #1653 · BLOCK · login_ok de u003 · ataque A5-low_and_slow
 
-Se bloqueó la cuenta u003 porque se detectó el patrón “Granja de dispositivos”. El agente *vigilante-dispositivos* reportó el evento #1653 con un nuevo aparato (dev‑07d33f) y el investigador confirmó el evento #659, donde el mismo dispositivo apareció en 9 cuentas distintas, indicando una granja. Al congelar la cuenta antes de que pudiera realizar un retiro, evitamos que el atacante accediera a fondos.
+Se bloqueó la cuenta u003 porque se detectó el patrón **Granja de dispositivos**: el aparato dev‑07d33f apareció como nuevo en 9 cuentas distintas (evento #659, investigador) y también en esta cuenta (evento #1653, vigilante‑dispositivos). Al congelar la cuenta antes de cualquier retiro se evitó que el atacante pudiera mover fondos con credenciales ya robadas.
 
 <details><summary>Señales (4 puntos)</summary>
 

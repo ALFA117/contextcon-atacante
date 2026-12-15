@@ -1,6 +1,9 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
+const ATTEMPTS = 3;
+const TIMEOUT_MS = 30_000;
+
 /** Meko devuelve algunos fallos como respuesta normal ({ error, detail }): sin esto se pierden en silencio. */
 export function assertOk(name: string, out: unknown) {
   const error = (out as { error?: unknown } | null)?.error;
@@ -15,6 +18,7 @@ export function assertOk(name: string, out: unknown) {
 export class Meko {
   private client: Client | null = null;
   readonly datapackId: string;
+  protected retryMs = 1500;
 
   constructor(
     private readonly url = process.env.MEKO_MCP_URL ?? "https://mcp.mekodata.ai/mcp",
@@ -37,13 +41,26 @@ export class Meko {
     return client;
   }
 
+  /**
+   * Un corte de red no debe tirar una corrida de 2,000 eventos: se reconecta y se reintenta con espera.
+   * Si una escritura se repite no pasa nada: las señales llevan id propio y se deduplican al leer.
+   */
+  protected async request(name: string, args: Record<string, unknown>) {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        const client = await this.connect();
+        return await client.callTool({ name, arguments: args }, undefined, { timeout: TIMEOUT_MS });
+      } catch (e) {
+        if (attempt >= ATTEMPTS) throw new Error(`Meko ${name} no respondió tras ${ATTEMPTS} intentos: ${String(e)}`);
+        await this.close().catch(() => {});
+        await new Promise((r) => setTimeout(r, this.retryMs * attempt));
+      }
+    }
+  }
+
   /** Llama una herramienta de Meko y devuelve el JSON (o texto) de la respuesta. */
   async call<T = unknown>(name: string, args: Record<string, unknown>): Promise<T> {
-    const client = await this.connect();
-    const res = await client.callTool({
-      name,
-      arguments: { datapack_id: this.datapackId, ...args },
-    });
+    const res = await this.request(name, { datapack_id: this.datapackId, ...args });
     const content = (res.content ?? []) as Array<{ type: string; text?: string }>;
     const text = content.filter((c) => c.type === "text").map((c) => c.text).join("\n");
     if (res.isError) throw new Error(`Meko ${name}: ${text}`);

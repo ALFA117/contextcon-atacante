@@ -1,11 +1,11 @@
 # Three decisions, step by step
 
-Every alert and block is stored in Meko as a trace (conversation `db6a7994af5043d686f68428f0867377`, datapack `contextcon-atacante`). Each trace has the prompt, the explanation, the reasoning and the plan. The message ids below are in [`results/seed42-traces.json`](../results/seed42-traces.json), and `pnpm run:explain` checks that the text in Meko is identical to the text in the demo.
+Every alert and block is stored in Meko as a trace (conversation `2ca77081be164179875876ac04bda7b1`, datapack `contextcon-atacante`). Each trace has the prompt, the explanation, the reasoning and the plan. The message ids below are in [`results/seed42-traces.json`](../results/seed42-traces.json), and `pnpm run:explain` checks that the text in Meko is identical to the text in the demo.
 
 **How to read a score:** each kind of signal counts once. 3 points raise an alert, 4 points block.
 
 ## 1. The slow campaign · event #456 · BLOCK
-[Open it in the demo](https://mou-memory.vercel.app/en#evento-456) · trace `d97df21b86c54cf1a5e24c665700f387`
+[Open it in the demo](https://mou-memory.vercel.app/en#evento-456) · trace `02bd996fe6fde20f6d05ab6c80c79af5`
 
 | Step | What happened | Where it came from |
 |---|---|---|
@@ -18,7 +18,7 @@ Every alert and block is stored in Meko as a trace (conversation `db6a7994af5043
 **Without shared memory:** 1 point, no alert. This attacker later takes $27,000.
 
 ## 2. The phishing takeover · event #1370 · BLOCK
-[Open it in the demo](https://mou-memory.vercel.app/en#evento-1370) · trace `5d98c2604716d507bf6224448ffe5554`
+[Open it in the demo](https://mou-memory.vercel.app/en#evento-1370) · trace `600574963fdd4060b7e83d87db6bd3b8`
 
 | Step | What happened | Where it came from |
 |---|---|---|
@@ -30,7 +30,7 @@ Every alert and block is stored in Meko as a trace (conversation `db6a7994af5043
 **Without shared memory:** 3 points, only an alert. The $45,000 leaves.
 
 ## 3. The attacker comes back · event #1653 · BLOCK
-[Open it in the demo](https://mou-memory.vercel.app/en#evento-1653) · trace `bae54bb955b727bcfca9de093bf1b11c`
+[Open it in the demo](https://mou-memory.vercel.app/en#evento-1653) · trace `637c4cc3701f646ca6fd81a782afb5a4`
 
 | Step | What happened | Where it came from |
 |---|---|---|
@@ -43,4 +43,4 @@ Every alert and block is stored in Meko as a trace (conversation `db6a7994af5043
 **Without shared memory:** 1 point, nothing happens, and $27,000 leaves.
 
 ## What the explanations get wrong
-The rules make the decision; the language model (gpt-oss-20b) only explains it afterwards. We publish its text unedited, and it makes mistakes: at [#1498](https://mou-memory.vercel.app/en#evento-1498) it says an account was frozen when the decision was only an alert. That is why every card also lists the signals, points and source events behind the decision.
+The rules make the decision; the language model (gpt-oss-20b) only explains it afterwards. We publish its text unedited, and it makes mistakes: at [#1416](https://mou-memory.vercel.app/en#evento-1416) it says a withdrawal was prevented when the decision was only an alert (and a false one: that customer was legitimate). That is why every card also lists the signals, points and source events behind the decision.

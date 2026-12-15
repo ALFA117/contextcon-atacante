@@ -9,7 +9,7 @@ Todo se genera solo desde el sitio en producción. Los archivos quedan en `video
 | `narracion-en.m4a` | Solo la narración, por si quieres usarla en otro editor. |
 | `maqueta-sin-voz-en.mp4` | El mismo corte sin audio, para que grabes tu voz encima leyendo los subtítulos. |
 | `mp4/*.mp4` | Las 7 tomas de pantalla sueltas (1920×1080, 30 fps), para editarlas a tu gusto. |
-| `diapositivas/*.png` | Las 10 diapositivas en 1920×1080. |
+| `diapositivas/*.png` | Las 11 diapositivas en 1920×1080. |
 
 ## Cómo grabar tu voz (la forma más rápida)
 1. Abre `video/maqueta-sin-voz-en.mp4` en QuickTime o en tu editor, en pantalla completa.

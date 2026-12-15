@@ -20,12 +20,13 @@ export interface RunResult {
 export interface RunOptions {
   limit?: number; // procesar solo los primeros N eventos
   onDecision?: (d: Decision) => void;
+  windowMs?: number; // memoria propia de cada vigilante (2 h si no se indica)
   playbook?: Playbook; // patrones confirmados en semanas anteriores
 }
 
 export async function runStream(ds: Dataset, memory: SignalMemory, opts: RunOptions = {}): Promise<RunResult> {
   const started = Date.now();
-  const watchers: Watcher[] = [new LoginWatcher(), new DeviceWatcher(), new BehaviorWatcher()];
+  const watchers: Watcher[] = [new LoginWatcher(opts.windowMs), new DeviceWatcher(opts.windowMs), new BehaviorWatcher(opts.windowMs)];
   const investigator = new Investigator(memory, opts.playbook);
   const decisions: Decision[] = [];
   const signals: Signal[] = [];

@@ -2,7 +2,7 @@
 // con la guía de la base de conocimiento, y comprueba que cada traza quedó guardada.
 // Uso: pnpm run:explain
 import { readFileSync, writeFileSync } from "node:fs";
-import { Explainer } from "../src/lib/agents/explainer";
+import { Explainer, EXPLAIN_MODEL } from "../src/lib/agents/explainer";
 import { MekoMemory } from "../src/lib/agents/memory";
 import type { Decision } from "../src/lib/agents/types";
 import { generateDataset } from "../src/lib/data/generator";
@@ -50,6 +50,7 @@ async function main() {
     d.explanation = texts.get(d.seq) ?? null;
     d.trace = meta.get(d.seq) ?? null;
   }
+  panel.explainModel = EXPLAIN_MODEL;
   panel.explainTotals = ex.totals;
   writeFileSync("public/panel-data.json", JSON.stringify(panel));
   const traces = Object.fromEntries(meta);

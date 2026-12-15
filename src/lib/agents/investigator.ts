@@ -5,6 +5,16 @@ import { entitiesOf, type Action, type Decision, type Reason, type Signal } from
 
 export const BLOCK_AT = 4;
 export const ALERT_AT = 3;
+/** Lo que hizo una cuenta deja de pesar al día siguiente; la infraestructura del atacante (subred, aparato) no caduca. */
+export const ACCOUNT_EVIDENCE_MS = 24 * 3600_000;
+
+/** ¿Esta señal dice algo sobre el evento actual? */
+function applies(s: Signal, e: AuthEvent): boolean {
+  const [, ip, net] = entitiesOf(e);
+  // Que un extraño falle la contraseña de una cuenta no vuelve sospechoso a su dueño: solo cuenta contra ese origen.
+  if (s.kind === "foreign_fail") return s.entities.includes(ip) || s.entities.includes(net);
+  return Date.parse(e.ts) - Date.parse(s.ts) <= ACCOUNT_EVIDENCE_MS;
+}
 
 /**
  * Junta las señales del evento actual con las que recuerda la memoria compartida y decide.
@@ -21,7 +31,7 @@ export function score(current: Signal[], recalled: Signal[], e: AuthEvent, known
 
   const best = new Map<string, Signal>();
   for (const s of sigs) {
-    // Solo cuentan para esta cuenta las señales de su usuario o de la IP/subred/aparato que trae este evento.
+    if (!applies(s, e)) continue;
     const prev = best.get(s.kind);
     if (!prev || s.severity > prev.severity || (s.severity === prev.severity && s.seq > prev.seq)) best.set(s.kind, s);
   }
