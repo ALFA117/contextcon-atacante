@@ -5,6 +5,7 @@ import { useReducedMotion } from "motion/react";
 import { EyeOff, Waypoints } from "lucide-react";
 import { DICT, money, type Lang } from "@/lib/i18n";
 import type { FieldData } from "./field-data";
+import { arrowRadio } from "./ui";
 
 const SWEEP_MS = 7000; // lo que tarda la luz en recorrer las 72 horas
 const THREAD_MS = 1500;
@@ -199,12 +200,13 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
       </div>
 
       <div className="wrap mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <div role="radiogroup" aria-label={t.switch} className="grid w-full grid-cols-2 overflow-hidden rounded-md border-[3px] border-ink bg-paper text-ink sm:w-auto" data-on-dark={!lit}>
+        <div role="radiogroup" onKeyDown={arrowRadio} aria-label={t.switch} className="grid w-full grid-cols-2 overflow-hidden rounded-md border-[3px] border-ink bg-paper text-ink sm:w-auto" data-on-dark={!lit}>
           {[false, true].map((v) => (
             <button
               key={String(v)}
               role="radio"
               aria-checked={lit === v}
+              tabIndex={lit === v ? 0 : -1}
               onClick={() => pick(v)}
               className={`flex min-h-14 cursor-pointer items-center justify-center gap-2 px-3 font-bold leading-tight transition-colors sm:px-6 sm:text-lg ${lit === v ? "bg-action" : "hover:bg-paper-2"} ${v ? "border-l-[3px] border-ink" : ""}`}
             >

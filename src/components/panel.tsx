@@ -12,7 +12,7 @@ import { SignalGraph } from "./signal-graph";
 import { Footer, PanelSkeleton } from "./panel-footer";
 import { money, type PanelData } from "./panel-data";
 import { SW, seqFromHash, stateAt, view } from "./panel-state";
-import { Button, EmptyState, ErrorState, Toast } from "./ui";
+import { arrowRadio, Button, EmptyState, ErrorState, Toast } from "./ui";
 
 const SPEEDS = [
   { label: "1×", perSec: 12 },
@@ -184,12 +184,13 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
               >
                 {t.player.end}
               </Button>
-              <div role="radiogroup" aria-label={t.player.speed} className="brut-sm flex overflow-hidden bg-paper">
+              <div role="radiogroup" onKeyDown={arrowRadio} aria-label={t.player.speed} className="brut-sm flex overflow-hidden bg-paper">
                 {SPEEDS.map((s, i) => (
                   <button
                     key={s.label}
                     role="radio"
                     aria-checked={speed === i}
+                    tabIndex={speed === i ? 0 : -1}
                     onClick={() => setSpeed(i)}
                     className={`t-num min-h-11 min-w-12 cursor-pointer px-2 font-bold transition-colors not-first:border-l-2 not-first:border-ink ${speed === i ? "bg-ink text-paper" : "hover:bg-paper-2"}`}
                   >
