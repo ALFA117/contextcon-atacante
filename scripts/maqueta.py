@@ -20,18 +20,18 @@ FPS = 30
 
 # (sección, tipo, archivo, inicio dentro del clip, duración con los tiempos del guion: 295 s = 4:55).
 LINEA = [
-    (1, "toma", "01-gancho", 0, 20),          # Gancho
+    (1, "toma", "01-gancho", 0.6, 20),          # Gancho
     (2, "diap", "02-silos", 0, 15),           # El problema
     (2, "diap", "03-slow", 0, 9),
     (2, "toma", "02-ataque-lento", 2, 6),
     (3, "diap", "04-how", 0, 35),             # Qué es
     (4, "toma", "04a-faciles", 5, 25),        # 4a ataques fáciles
-    (5, "toma", "04b-granja", 0, 25),         # 4b granja
-    (6, "toma", "04c-phishing", 0, 20),       # 4c phishing
-    (7, "toma", "04d-lento", 0, 45),          # 4d ataque lento
-    (8, "toma", "05-explicacion", 0, 20),     # 5. Explicación
-    (9, "toma", "06-semana2", 1, 20),         # 6. Semana 2
-    (10, "toma", "07-semillas", 1, 20),       # 7. 200 semillas
+    (5, "toma", "04b-granja", 1, 25),         # 4b granja
+    (6, "toma", "04c-phishing", 1, 20),       # 4c phishing
+    (7, "toma", "04d-lento", 1, 45),          # 4d ataque lento
+    (8, "toma", "05-explicacion", 3.8, 20),     # 5. Explicación
+    (9, "toma", "06-semana2", 4, 20),         # 6. Semana 2
+    (10, "toma", "07-semillas", 4, 20),       # 7. 200 semillas
     (11, "diap", "07-meko", 0, 13),           # 8. Meko y números
     (11, "diap", "05-money", 0, 12),
     (12, "diap", "10-close", 0, 10),          # 9. Cierre

@@ -5,7 +5,7 @@ Todo se genera solo desde el sitio en producción. Los archivos quedan en `video
 ## Qué hay en `video/`
 | Archivo | Qué es |
 |---|---|
-| `mou-memory-final-en.mp4` | **Video listo para subir (4:10)**: narración en inglés con voz neuronal (en-US-AndrewNeural), subtítulos sincronizados con la voz y el volumen a −16 LUFS, el estándar de YouTube. Es el respaldo si no alcanzas a grabar tu voz. |
+| `mou-memory-final-en.mp4` | **Video listo para subir (4:11)**: narración en inglés con voz neuronal (en-US-AndrewNeural), subtítulos sincronizados con la voz y el volumen a −16 LUFS, el estándar de YouTube. Es el respaldo si no alcanzas a grabar tu voz. |
 | `narracion-en.m4a` | Solo la narración, por si quieres usarla en otro editor. |
 | `maqueta-sin-voz-en.mp4` | El mismo corte sin audio, para que grabes tu voz encima leyendo los subtítulos. |
 | `mp4/*.mp4` | Las 9 tomas de pantalla sueltas (1920×1080, 30 fps), para editarlas a tu gusto. |
@@ -23,8 +23,8 @@ Todo se genera solo desde el sitio en producción. Los archivos quedan en `video
 ## Qué toma va en cada sección del guion
 | Sección | Tiempo en el guion | Imagen |
 |---|---|---|
-| 1. Gancho | 0:00–0:20 | `01-gancho`: portada con $84,500 contra $0 |
-| 2. El problema | 0:20–0:50 | Diapositivas 2 y 3, luego `02-ataque-lento` (la ilustración) |
+| 1. Gancho | 0:00–0:20 | `01-gancho`: portada a oscuras con $84,500; clic en «Memory in Meko» y se prende con $0 |
+| 2. El problema | 0:20–0:50 | Diapositivas 2 y 3, luego `02-ataque-lento` (la portada a oscuras, con la luz de 2 horas) |
 | 3. Qué es | 0:50–1:25 | Diapositiva 4 (arquitectura) |
 | 4a. Ataques fáciles | 1:25–1:50 | `04a-faciles`: reproduce a 4× hasta el #735; las dos insignias de #313 y #719 en verde |
 | 4b. Granja | 1:50–2:15 | `04b-granja`: destello rosa en los solos, fila de la granja, chip #676 |

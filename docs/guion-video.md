@@ -54,7 +54,7 @@
 > *ES: Primero los fáciles: quince intentos desde una IP en cuatro minutos, un acceso desde Moscú cinco minutos después de uno en México. Los dos sistemas los atrapan, y eso importa: la comparación es justa. La diferencia aparece cuando el ataque se reparte en el tiempo.*
 
 ### 4b. La granja de dispositivos · 1:50 – 2:15
-**En pantalla:** salta al **#676**. En **«Ataque por ataque»**, fila «Granja de dispositivos»: SOLOS en rosa (**robó $12,500**, al terminar) y CON MEKO en verde (**frenado #676**). En el bloque **«Decisiones»** toca el chip **#676**.
+**En pantalla:** salta al **#676**. En **«Ataque por ataque»**, fila «Granja de dispositivos»: SOLOS en rosa (**robó $12,500**, al terminar) y CON MEKO en verde (**frenado #676**). En **«Cada bloqueo se explica»** toca el chip **#676**.
 
 > **EN:** Here, one phone logs into eight different accounts, each from a different home IP, hours apart. Each login looks normal. Without shared memory, nobody notices. With Meko, the Investigator remembers that this same device already appeared as new in two other accounts, and blocks the third.
 >
@@ -69,9 +69,9 @@
 
 ### 4d. El ataque lento: el momento clave · 2:35 – 3:20
 **En pantalla:**
-1. Salta al **#456**: en el bloque **«Memoria en Meko»** aparece el primer evento tachado como **frenado**. En «Decisiones» toca el chip **#456**.
+1. Salta al **#456**: en el bloque **«Memoria en Meko»** la cuenta queda con candado verde. En «Decisiones» toca el chip **#456**.
 2. Pulsa **Ver el final** (o salta al **#1653**): el atacante vuelve por un proxy mexicano con el aparato de la granja. En «Decisiones» toca **#1653** (ya viene seleccionada al final) y lee en voz alta un pedazo de la explicación.
-3. Cierra con el bloque verde **«Lo que Meko conecta»**, junto a la decisión: señala las **líneas punteadas** («conexión que solo existe recordando») justo cuando dices «Look at the dotted lines».
+3. Cierra con **«Lo que Meko conecta»**, junto a la decisión: señala los **hilos verdes** justo cuando dices «Look at the green threads».
 
 > **EN:** And this is the one that matters. A foreign subnet tries one account every two hours, for two days. At event four-fifty-six, Meko has seen it fail on five different accounts over hours, and the Investigator calls it what it is: a slow campaign. Twelve hundred events later, the attacker comes back through a Mexican residential proxy, from the victim's own city. On its own, that login looks perfectly normal. But it uses the same phone as the device farm. Meko remembers. Account frozen. Look at the green threads: those connections only exist because the agents share memory.
 >

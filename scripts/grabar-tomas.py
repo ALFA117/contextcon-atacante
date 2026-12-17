@@ -14,8 +14,8 @@ from playwright.sync_api import sync_playwright
 URL = next((a for a in sys.argv[1:] if a.startswith("http")), "https://mou-memory.vercel.app").rstrip("/")
 ONLY = [a for a in sys.argv[1:] if not a.startswith("http")]
 OUT = os.path.join(os.path.dirname(__file__), "..", "video", "tomas")
-W, H = 1920, 1080          # tamaño del video
-ZOOM = 4 / 3               # zoom CSS: la página se ve como en una ventana de 1440 px, pero nítida en 1080p
+W, H = 1440, 810           # ventana: la página se ve como en una laptop de 1440 px
+ESCALA = 4 / 3             # densidad de pantalla real: 1440x810 × 4/3 = 1920x1080 nítidos, sin deformar la página
 
 # Cursor visible (Playwright no graba el del sistema): aro negro que se hunde al hacer clic.
 CURSOR = """
@@ -24,16 +24,15 @@ addEventListener('DOMContentLoaded', () => {
   c.style.cssText = 'position:fixed;z-index:2147483647;left:0;top:0;width:28px;height:28px;margin:-14px 0 0 -14px;border:4px solid #111;border-radius:50%;background:rgba(255,210,63,.55);pointer-events:none;transition:transform .12s;transform:translate(-100px,-100px)';
   document.body.appendChild(c);
   let x = -100, y = -100, s = 1;
-  // El zoom CSS de la página también agranda el desplazamiento: se divide para que el aro caiga justo en el clic.
-  const draw = () => { const z = parseFloat(getComputedStyle(document.documentElement).zoom) || 1; c.style.transform = `translate(${x / z}px,${y / z}px) scale(${s})`; };
+  const draw = () => { c.style.transform = `translate(${x}px,${y}px) scale(${s})`; };
   addEventListener('mousemove', e => { x = e.clientX; y = e.clientY; draw(); }, true);
   addEventListener('mousedown', () => { s = .7; draw(); }, true);
   addEventListener('mouseup', () => { s = 1; draw(); }, true);
 });
 """
 
-# Oculta el aviso amarillo cuando estorba y el indicador de Next en desarrollo.
-HIDE = "nextjs-portal{display:none!important} html{zoom:%.4f}" % (4 / 3)
+# Oculta el indicador de Next en desarrollo.
+HIDE = "nextjs-portal{display:none!important}"
 
 
 class Toma:
@@ -59,7 +58,7 @@ class Toma:
         self.p.mouse.up()
         self.wait(0.3)
 
-    def scroll_to(self, selector, offset=96, dur=1.1):
+    def scroll_to(self, selector, offset=70, dur=1.1):
         """Desplazamiento suave y con aceleración, como lo haría una persona."""
         self.p.evaluate(
             """([sel, off, dur]) => new Promise(res => {
@@ -123,6 +122,10 @@ def apunta(t, selector, i=0, dx=0.5, steps=35):
 
 def fila(t, i):
     """Señala el resultado «con Meko» del ataque i en la lista de ataques."""
+    y = t.p.locator("#ataques li:has(h3)").nth(i).bounding_box()["y"]
+    if y > H - 220:  # la fila queda abajo del cuadro o tapada por el subtítulo
+        t.p.evaluate("i => document.querySelectorAll('#ataques li h3')[i].setAttribute('data-fila', '')", i)
+        t.scroll_to("#ataques [data-fila]", offset=330, dur=0.9)
     apunta(t, f"#ataques li:has(h3) >> nth={i} >> dd", 1, dx=1.06)
 
 
@@ -193,7 +196,8 @@ def s04d_lento(t):
     t.chip(1653)
     apunta(t, "#decisiones article", dx=0.6)
     t.wait(9)
-    apunta(t, "#grafo svg", dx=0.8, steps=50)  # señala los hilos verdes
+    t.scroll_to("#grafo", offset=100, dur=1.0)
+    apunta(t, "#grafo svg", dx=0.72, steps=50)  # señala los hilos verdes
     t.wait(8)
 
 
@@ -236,12 +240,12 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     tmp = os.path.join(OUT, "_tmp")
     with sync_playwright() as pw:
-        browser = pw.chromium.launch()
+        browser = pw.chromium.launch(args=[f"--force-device-scale-factor={ESCALA:.8f}", f"--window-size={W},{H}"])
         for fn in ESCENAS:
             name = fn.__name__[1:].replace("_", "-")
             if ONLY and not any(o in name for o in ONLY):
                 continue
-            ctx = browser.new_context(viewport={"width": W, "height": H}, record_video_dir=tmp, record_video_size={"width": W, "height": H})
+            ctx = browser.new_context(no_viewport=True, record_video_dir=tmp, record_video_size={"width": 1920, "height": 1080})
             ctx.add_init_script(CURSOR)
             page = ctx.new_page()
             fn(Toma(page))
