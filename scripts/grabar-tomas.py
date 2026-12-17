@@ -217,6 +217,7 @@ def s05_explicacion(t):
     apunta(t, "#decisiones article li", 1, dx=0.8)
     t.wait(3)
     t.click("#decisiones summary")
+    t.scroll_to("#decisiones details", offset=330, dur=0.9)  # la traza abierta queda arriba del subtítulo
     apunta(t, "#decisiones details li", 1, dx=0.8)
     t.wait(8)
 
