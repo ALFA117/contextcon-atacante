@@ -109,4 +109,4 @@ Edgar López (ALFA117) · solo developer
 - [ ] Adjuntaste el PDF `docs/mou-memory-slides.pdf`.
 - [ ] https://mou-memory.vercel.app/en abre en inglés y «Jump to the end» funciona.
 - [ ] El repositorio es **público** en GitHub.
-- [ ] Enviado antes del **16 de enero** (el cierre real es el 17 de enero de 2027 a las 11:59 PM, hora del Pacífico).
+- [ ] Enviado antes del **16 de enero** (hay dos cierres publicados: la página del reto dice 17 de enero a las **11:30 AM, hora de CDMX**, y la página de aterrizaje, 11:59 PM del Pacífico; se toma el primero).
