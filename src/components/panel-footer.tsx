@@ -5,7 +5,8 @@ import { Skeleton } from "./ui";
 export function Footer({ t: tr, data }: { t: Dict; data: PanelData }) {
   const t = data.explainTotals;
   return (
-    <footer className="block flex flex-col gap-2 bg-paper-2 p-5 text-[14px] md:col-span-2 lg:col-span-6">
+    <footer className="border-t-[3px] border-ink bg-paper-2 py-8 text-[14px]">
+      <div className="wrap flex flex-col gap-2">
       <p>
         <b>{tr.footer.synthetic}</b> {tr.footer.syntheticText}
         {data.source.meko ? tr.footer.inMeko : ""}
@@ -27,32 +28,23 @@ export function Footer({ t: tr, data }: { t: Dict; data: PanelData }) {
           github.com/ALFA117/contextcon-atacante
         </a>
       </p>
+      </div>
     </footer>
   );
 }
 
 export function PanelSkeleton({ t }: { t: Dict }) {
   return (
-    <>
-      <div id="repeticion" className="block flex flex-col gap-4 p-6 md:col-span-2 lg:col-span-6" aria-busy="true" aria-label={t.player.loading}>
-        <Skeleton className="h-6 w-28" />
-        <Skeleton className="h-10 w-full max-w-md" />
+    <section id="repeticion" aria-busy="true" aria-label={t.player.loading} className="pt-12 sm:pt-16">
+      <div className="wrap flex flex-col gap-6 pb-7">
+        <Skeleton className="h-16 w-full max-w-xl" />
         <Skeleton className="h-16 w-full" />
         <span className="sr-only">{t.player.loading}…</span>
       </div>
-      {[0, 1].map((k) => (
-        <div key={k} className="block flex flex-col gap-3 p-5 lg:col-span-3">
-          <Skeleton className="h-8 w-48" />
-          <div className="grid grid-cols-3 gap-2">
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-16" />
-            ))}
-          </div>
-          {Array.from({ length: 5 }, (_, i) => (
-            <Skeleton key={i} className="h-7" />
-          ))}
-        </div>
-      ))}
-    </>
+      <div className="grid border-y-[3px] border-ink lg:grid-cols-2">
+        <div className="h-[560px] bg-ink" />
+        <div className="h-[560px] bg-ok-soft" />
+      </div>
+    </section>
   );
 }

@@ -8,7 +8,7 @@ export function DecisionCard({ t, d, e }: { t: Dict; d: PanelDecision; e: Ev }) 
   const text = (t.explanation[d.seq] ?? d.explanation)?.replace(/\*+/g, ""); // el modelo escribe negritas en Markdown
   const block = d.action === "BLOCK";
   return (
-    <article className="brut-sm bg-paper p-4">
+    <article className="rounded-md bg-paper p-5 text-ink sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={block ? "ok" : "warn"} icon={block ? <ShieldBan className="size-3.5" strokeWidth={SW} aria-hidden /> : <TriangleAlert className="size-3.5" strokeWidth={SW} aria-hidden />}>
           {block ? t.side.block : t.side.alert}

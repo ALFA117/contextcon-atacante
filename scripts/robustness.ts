@@ -30,6 +30,7 @@ async function main() {
         detected: mean(ms, (m) => m.caught),
         stoppedInTime: mean(ms, (m) => m.blockedInTime),
         stolenMean: Math.round(mean(ms, (m) => m.stolen)),
+        stolenBySeed: ms.map((m) => m.stolen),
         stolenMax: Math.max(...ms.map((m) => m.stolen)),
         runsWithZeroStolen: ms.filter((m) => m.stolen === 0).length,
         falseAlerts: mean(ms, (m) => m.falseAlerts),
@@ -39,7 +40,7 @@ async function main() {
       }];
     }),
   );
-  writeFileSync(`results/robustness-${from}-${to}.json`, JSON.stringify({ from, to, runs: n, meko: false, summary }, null, 2) + "\n");
+  writeFileSync(`results/robustness-${from}-${to}.json`, JSON.stringify({ from, to, runs: n, meko: false, summary }, null, 2).replace(/\[[^[\]]*\]/g, (a) => a.replace(/\s+/g, "")) + "\n");
   console.log(JSON.stringify(summary, null, 1));
 }
 

@@ -10,11 +10,11 @@
 
 ## 1. Gancho · 0:00 – 0:20
 
-**En pantalla:** la página recién abierta. Zoom lento al bloque negro **«Resultado · dinero robado»**: **$84,500** en rosa contra **$0** en verde. No hace falta ningún clic: el resultado ya está arriba.
+**En pantalla:** la portada a oscuras: la franja de 2 horas recorre los eventos y la cifra dice **$84,500** en rosa. Al decir «sharing one memory», clic en **«Memory in Meko»**: se prende la luz, aparecen los hilos y la cifra cambia a **$0**.
 
-> **EN:** Same four AI agents. Same two thousand login events. Five hidden attacks. On the left, the attackers walk away with eighty-four thousand pesos. On the right, they get nothing. The only difference is memory.
+> **EN:** Same four AI agents. Same two thousand login events. Five hidden attacks. Working alone, they let the attackers walk away with eighty-four thousand pesos. Sharing one memory, they lose nothing. The only difference is memory.
 >
-> *ES: Los mismos cuatro agentes. Los mismos dos mil eventos. Cinco ataques escondidos. A la izquierda los atacantes se llevan 84 mil pesos. A la derecha, nada. La única diferencia es la memoria.*
+> *ES: Los mismos cuatro agentes de IA. Los mismos dos mil eventos. Cinco ataques escondidos. Trabajando solos, dejan que los atacantes se lleven 84 mil pesos. Compartiendo una memoria, no pierden nada. La única diferencia es la memoria.*
 
 **Texto en pantalla:** `$84,500 → $0`
 
@@ -22,7 +22,7 @@
 
 ## 2. El problema · 0:20 – 0:50
 
-**En pantalla:** la diapositiva 2 de la presentación («Every detection agent lives in its own silo»), luego la 3 («They go slow on purpose») y, al final, el bloque **«El ataque lento»** de la página (rombos rosas y ventanas punteadas).
+**En pantalla:** la diapositiva 2 de la presentación («Every detection agent lives in its own silo»), luego la 3 («They go slow on purpose») y, al final, la portada a oscuras con la luz de 2 horas pasando sobre los ataques.
 
 > **EN:** Fraud teams already use several detection agents: one watches logins, one watches devices, one watches account behavior. But each agent lives in its own silo, with a short context window. A smart attacker knows this. They go slow. One failed attempt every two hours, from rotating IPs, across twenty accounts. No single agent ever sees enough to raise an alarm.
 >
@@ -73,9 +73,9 @@
 2. Pulsa **Ver el final** (o salta al **#1653**): el atacante vuelve por un proxy mexicano con el aparato de la granja. En «Decisiones» toca **#1653** (ya viene seleccionada al final) y lee en voz alta un pedazo de la explicación.
 3. Cierra con el bloque verde **«Lo que Meko conecta»**, junto a la decisión: señala las **líneas punteadas** («conexión que solo existe recordando») justo cuando dices «Look at the dotted lines».
 
-> **EN:** And this is the one that matters. A foreign subnet tries one account every two hours, for two days. At event four-fifty-six, Meko has seen it fail on five different accounts over hours, and the Investigator calls it what it is: a slow campaign. Twelve hundred events later, the attacker comes back through a Mexican residential proxy, from the victim's own city. On its own, that login looks perfectly normal. But it uses the same phone as the device farm. Meko remembers. Account frozen. Look at the dotted lines: those connections only exist because the agents share memory.
+> **EN:** And this is the one that matters. A foreign subnet tries one account every two hours, for two days. At event four-fifty-six, Meko has seen it fail on five different accounts over hours, and the Investigator calls it what it is: a slow campaign. Twelve hundred events later, the attacker comes back through a Mexican residential proxy, from the victim's own city. On its own, that login looks perfectly normal. But it uses the same phone as the device farm. Meko remembers. Account frozen. Look at the green threads: those connections only exist because the agents share memory.
 >
-> *ES: Y este es el que importa. Una subred extranjera prueba una cuenta cada dos horas durante dos días. En el evento 456, Meko ya la vio fallar en cinco cuentas a lo largo de horas, y el Investigador la nombra: campaña lenta. Mil doscientos eventos después, el atacante vuelve por un proxy residencial mexicano, desde la ciudad de la víctima. Por sí solo, ese acceso se ve normal, pero usa el mismo celular de la granja. Meko lo recuerda. Cuenta congelada. Miren las líneas punteadas: esas conexiones solo existen porque los agentes comparten memoria.*
+> *ES: Y este es el que importa. Una subred extranjera prueba una cuenta cada dos horas durante dos días. En el evento 456, Meko ya la vio fallar en cinco cuentas a lo largo de horas, y el Investigador la nombra: campaña lenta. Mil doscientos eventos después, el atacante vuelve por un proxy residencial mexicano, desde la ciudad de la víctima. Por sí solo, ese acceso se ve normal, pero usa el mismo celular de la granja. Meko lo recuerda. Cuenta congelada. Miren los hilos verdes: esas conexiones solo existen porque los agentes comparten memoria.*
 
 ---
 
@@ -91,7 +91,7 @@
 
 ## 6. Semana 2: la banda vuelve · 3:40 – 4:00
 
-**En pantalla:** el bloque **«Week 2»** de https://mou-memory.vercel.app/en: primero la columna rosa (sin recordar) y luego la verde (recordando).
+**En pantalla:** la franja rosa **«The gang returns. Meko knows it.»**: primero el número de la izquierda (sin recordar) y luego el verde (recordando).
 
 > **EN:** A week later, the same gang comes back for different customers. But confirmed patterns now live in their own Meko datapack, as collective memory. Without them, the farm gets into two accounts. With them, zero. And a memory alone never blocks anyone: it always takes a signal from today.
 >
@@ -101,7 +101,7 @@
 
 ## 7. No es suerte: 200 semillas · 4:00 – 4:20
 
-**En pantalla:** el bloque **«200 more seeds»** de https://mou-memory.vercel.app/en: primero la columna de los agentes solos con 3 días de memoria y luego la verde.
+**En pantalla:** la sección **«Not one lucky run.»**: primero los puntos verdes de la memoria compartida y luego los de los agentes solos con 3 días de memoria.
 
 > **EN:** And it is not one lucky run. On two hundred new seeds, in a local simulation, shared memory stops almost five of five attacks on average. Give the agents all three days of memory but keep them apart, and they still never stop the phishing attack. Remembering longer is not enough. They have to share.
 >

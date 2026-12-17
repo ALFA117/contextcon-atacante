@@ -23,7 +23,7 @@ LINEA = [
     (1, "toma", "01-gancho", 0, 20),          # Gancho
     (2, "diap", "02-silos", 0, 15),           # El problema
     (2, "diap", "03-slow", 0, 9),
-    (2, "toma", "02-ataque-lento", 4, 6),
+    (2, "toma", "02-ataque-lento", 2, 6),
     (3, "diap", "04-how", 0, 35),             # Qué es
     (4, "toma", "04a-faciles", 5, 25),        # 4a ataques fáciles
     (5, "toma", "04b-granja", 0, 25),         # 4b granja

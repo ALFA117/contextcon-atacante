@@ -62,7 +62,7 @@ export function EmptyState({ icon, title, hint }: { icon: ReactNode; title: stri
     <div className="m-auto flex max-w-xs flex-col items-center gap-2 py-8 text-center">
       <span className="brut-sm grid size-12 place-items-center bg-paper-2">{icon}</span>
       <p className="font-bold">{title}</p>
-      <p className="text-ink-2">{hint}</p>
+      <p>{hint}</p>
     </div>
   );
 }
@@ -72,7 +72,7 @@ const ERROR_ES: ErrorLabels = { title: "No se pudo cargar la corrida", causeLabe
 
 export function ErrorState({ cause, fix, onRetry, labels = ERROR_ES }: { cause: string; fix: string; onRetry: () => void; labels?: ErrorLabels }) {
   return (
-    <div role="alert" className="block col-span-full flex flex-col items-start gap-3 bg-bad-soft p-6">
+    <div role="alert" className="wrap my-12 flex flex-col items-start gap-3 border-y-[3px] border-ink bg-bad-soft py-8">
       <span className="t-title flex items-center gap-2 text-2xl">
         <TriangleAlert aria-hidden className="size-6" strokeWidth={2.5} /> {labels.title}
       </span>

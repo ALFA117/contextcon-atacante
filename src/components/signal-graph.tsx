@@ -6,13 +6,13 @@ import { DICT, type Dict } from "@/lib/i18n";
 
 type Col = "subnet" | "ip" | "device" | "user";
 const COLS: { key: Col; x: number }[] = [
-  { key: "subnet", x: 105 },
-  { key: "ip", x: 265 },
-  { key: "device", x: 425 },
-  { key: "user", x: 570 },
+  { key: "subnet", x: 150 },
+  { key: "ip", x: 365 },
+  { key: "device", x: 560 },
+  { key: "user", x: 735 },
 ];
-const W = 640;
-const H = 400;
+const W = 800;
+const H = 560;
 const TOP = 46;
 const MAX_PER_COL = 18;
 
@@ -110,7 +110,7 @@ export function SignalGraph({
     for (const c of COLS) {
       const inCol = [...nodes.values()].filter((n) => n.col === c.key).sort((a, b) => a.order - b.order);
       const shown = inCol.slice(-MAX_PER_COL);
-      const gap = Math.min(30, (H - TOP - 16) / Math.max(shown.length, 1));
+      const gap = Math.min(34, (H - TOP - 50) / Math.max(shown.length, 1));
       inCol.forEach((n) => pos.set(n.id, { x: c.x, y: 0, hidden: true }));
       shown.forEach((n, i) => pos.set(n.id, { x: c.x, y: TOP + 12 + i * gap, hidden: false }));
     }
@@ -124,13 +124,13 @@ export function SignalGraph({
   }, [data, focus]);
 
   if (graph.nodes.length === 0) {
-    return <div className="flex h-[300px] items-center justify-center text-sm text-ink-2">{t.empty}</div>;
+    return <div className="flex h-[300px] items-center justify-center">{t.empty}</div>;
   }
 
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-label={t.aria}>
       {COLS.map((c) => (
-        <text key={c.key} x={c.x} y={22} textAnchor="middle" className="fill-ink-2 font-mono text-[12px] uppercase tracking-widest">
+        <text key={c.key} x={c.x} y={22} textAnchor="middle" className="fill-paper text-[15px] font-bold">
           {t.cols[c.key]}
         </text>
       ))}
@@ -145,9 +145,8 @@ export function SignalGraph({
             key={`${ed.a}|${ed.b}`}
             d={`M${a.x},${a.y} C${mx},${a.y} ${mx},${b.y} ${b.x},${b.y}`}
             fill="none"
-            strokeWidth={hot ? 3 : 1.2}
-            strokeDasharray={ed.memory ? "4 3" : undefined}
-            className={hot ? "stroke-ink" : ed.memory ? "stroke-ink/60" : "stroke-ink/25"}
+            strokeWidth={hot ? 5 : ed.memory ? 2 : 1.3}
+            className={hot ? "stroke-action" : ed.memory ? "stroke-ok" : "stroke-paper/30"}
           />
         );
       })}
@@ -158,23 +157,28 @@ export function SignalGraph({
         const right = n.col === "user";
         return (
           <g key={n.id} transform={`translate(${p.x},${p.y})`}>
-            <circle r={hot ? 6.5 : 5} stroke="var(--ink)" strokeWidth={1.5} className={hot ? "fill-ok" : n.flagged ? "fill-bad" : "fill-ink-2"} />
+            <circle r={hot ? 8.5 : 6} stroke="var(--ink)" strokeWidth={2} className={hot ? "fill-action" : n.flagged ? "fill-bad" : "fill-paper"} />
             <text
-              x={right ? 9 : -9}
-              y={3.5}
+              x={right ? 13 : -13}
+              y={4.5}
+              stroke="var(--ink)"
+              strokeWidth={5}
+              paintOrder="stroke"
               textAnchor={right ? "start" : "end"}
-              className={`font-mono text-[12px] ${hot ? "fill-ink" : "fill-ink-2"}`}
+              className={`font-mono text-[13px] ${hot ? "fill-action font-bold" : "fill-paper"}`}
             >
               {n.label}
             </text>
           </g>
         );
       })}
-      <g transform={`translate(12,${H - 8})`} className="font-mono text-[12px]">
-        <circle r={4} cy={-3} className="fill-bad" />
-        <text x={8} className="fill-ink-2">{t.inBlock}</text>
-        <line x1={118} x2={142} y1={-3} y2={-3} strokeDasharray="4 3" className="stroke-ink" />
-        <text x={148} className="fill-ink-2">{t.remembered}</text>
+      <g transform={`translate(20,${H - 8})`} className="text-[14px]">
+        <line x1={0} x2={26} y1={-5} y2={-5} strokeWidth={5} className="stroke-action" />
+        <text x={34} className="fill-paper">{t.selected}</text>
+        <line x1={200} x2={226} y1={-5} y2={-5} strokeWidth={2.5} className="stroke-ok" />
+        <text x={234} className="fill-paper">{t.remembered}</text>
+        <circle cx={590} r={6} cy={-5} className="fill-bad" />
+        <text x={602} className="fill-paper">{t.inBlock}</text>
       </g>
     </svg>
   );

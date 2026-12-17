@@ -105,18 +105,37 @@ def open_at(t, path="/en"):
 
 # ---- Escenas (los nombres siguen las secciones de docs/guion-video.md) ----
 
+def barrer(t, x0, x1, seg):
+    """Mueve la luz de la portada a oscuras de un lado a otro."""
+    b = t.p.locator("#inicio canvas").bounding_box()
+    y = b["y"] + b["height"] * 0.55
+    n = int(seg * 30)
+    for k in range(n + 1):
+        t.p.mouse.move(b["x"] + b["width"] * (x0 + (x1 - x0) * k / n), y)
+        t.wait(1 / 30)
+
+
+def apunta(t, selector, i=0, dx=0.5, steps=35):
+    """Lleva el cursor a un elemento que ya se ve en pantalla."""
+    b = t.p.locator(selector).nth(i).bounding_box()
+    t.move(b["x"] + b["width"] * dx, b["y"] + b["height"] * 0.5, steps=steps)
+
+
+def fila(t, i):
+    """Señala el resultado «con Meko» del ataque i en la lista de ataques."""
+    apunta(t, f"#ataques li:has(h3) >> nth={i} >> dd", 1, dx=1.06)
+
+
 def s01_gancho(t):
     open_at(t)
-    t.move(1507, 347, steps=40)
-    t.wait(9)
+    barrer(t, 0.07, 0.62, 8)
+    t.click("#inicio [role=radio] >> nth=1")
+    t.wait(7)
 
 
 def s02_ataque_lento(t):
     open_at(t)
-    t.wait(0.8)
-    t.scroll_to("figure", dur=1.6)
-    t.move(1600, 480, steps=40)
-    t.wait(8)
+    barrer(t, 0.07, 0.5, 11)
 
 
 def s04a_faciles(t):
@@ -125,23 +144,22 @@ def s04a_faciles(t):
     t.play_until(735)
     t.wait(2)
     t.scroll_to("#ataques", dur=1.3)
-    t.move(1013, 400, steps=30)
+    fila(t, 0)
     t.wait(3)
-    t.move(1013, 533, steps=30)
+    fila(t, 1)
     t.wait(3)
 
 
 def s04b_granja(t):
     open_at(t, "/en#evento-630")
     t.play_until(700)
-    t.wait(1)
-    t.scroll_to("#repeticion", offset=-200, dur=1.0)  # deja ver los dos lados
     t.wait(3.5)
     t.scroll_to("#ataques", dur=1.2)
-    t.move(1013, 533, steps=30)
+    fila(t, 2)
     t.wait(3)
     t.scroll_to("#decisiones", dur=1.2)
     t.chip(676)
+    apunta(t, "#decisiones article", dx=0.6)
     t.wait(6)
 
 
@@ -152,21 +170,20 @@ def s04c_phishing(t):
     while t.cursor() < 1380:
         t.wait(0.05)
     t.click("#repeticion button:has-text('Pause')", pause=0.1)
-    t.scroll_to("#repeticion", offset=-200, dur=1.0)  # baja a los dos lados: «Robado» de los solos en rosa
     t.wait(3)
     t.scroll_to("#ataques", dur=1.2)
-    t.move(1013, 667, steps=30)
+    fila(t, 3)
     t.wait(4)
 
 
 def s04d_lento(t):
-    # Orden de la narración: campaña lenta (#456) → regreso por el proxy (#1653) → líneas punteadas del grafo.
+    # Orden de la narración: campaña lenta (#456) → regreso por el proxy (#1653) → hilos verdes del grafo.
     open_at(t, "/en#evento-440")
     t.play_until(470)
     t.wait(1.5)
     t.scroll_to("#decisiones", dur=1.3)
     t.chip(456)
-    t.move(600, 613, steps=40)
+    apunta(t, "#decisiones article", dx=0.6)
     t.wait(6)
     t.scroll_to("#repeticion", dur=1.3)
     t.click("#repeticion button:has-text('Jump to the end')")
@@ -174,40 +191,42 @@ def s04d_lento(t):
     t.close_toast()
     t.scroll_to("#decisiones", dur=1.3)
     t.chip(1653)
-    t.move(600, 613, steps=40)
+    apunta(t, "#decisiones article", dx=0.6)
     t.wait(9)
-    t.move(1467, 560, steps=50)  # señala las líneas punteadas del grafo
+    apunta(t, "#grafo svg", dx=0.8, steps=50)  # señala los hilos verdes
     t.wait(8)
 
 
 def s05_explicacion(t):
     open_at(t, "/en#evento-1653")
     t.scroll_to("#decisiones", dur=1.4)
-    t.move(507, 480, steps=40)
-    t.wait(4)
-    t.move(507, 800, steps=60)
-    t.wait(9)
+    apunta(t, "#decisiones article > p", dx=0.7)
+    t.wait(3)
+    apunta(t, "#decisiones article li", 1, dx=0.8)
+    t.wait(3)
+    t.click("#decisiones summary")
+    apunta(t, "#decisiones details li", 1, dx=0.8)
+    t.wait(8)
 
 
 def s06_semana2(t):
     open_at(t)
-    t.scroll_to("#semana-2", offset=250, dur=1.6)
-    t.move(1440, 473, steps=40)
-    t.wait(5)
-    t.move(1655, 473, steps=40)
+    t.scroll_to("#semana-2", dur=1.6)
+    apunta(t, "#semana-2 dd", 0, dx=0.12)
+    t.wait(6)
+    apunta(t, "#semana-2 dd", 0, dx=0.5)
     t.wait(3)
-    t.move(1655, 578, steps=30)
+    apunta(t, "#semana-2 dd", 1, dx=0.5)
     t.wait(8)
-
 
 
 def s07_semillas(t):
     open_at(t)
-    t.scroll_to("#semillas", offset=250, dur=1.6)
-    for col, wait in ((2, 6), (3, 10)):
-        b = t.p.locator("#semillas tbody").first.locator("tr").last.locator("td").nth(col - 1).bounding_box()
-        t.move(b["x"] + 60, b["y"] + 45, steps=40)
-        t.wait(wait)
+    t.scroll_to("#semillas", dur=1.6)
+    apunta(t, "#semillas svg", 2, dx=0.1)
+    t.wait(7)
+    apunta(t, "#semillas svg", 1, dx=0.5)
+    t.wait(10)
 
 
 ESCENAS = [s01_gancho, s02_ataque_lento, s04a_faciles, s04b_granja, s04c_phishing, s04d_lento, s05_explicacion, s06_semana2, s07_semillas]

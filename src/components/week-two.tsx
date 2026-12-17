@@ -1,3 +1,4 @@
+import { ArrowRight } from "lucide-react";
 import { DICT, type Lang } from "@/lib/i18n";
 import run from "../../results/week2-seed7-meko.json";
 
@@ -10,39 +11,34 @@ export function WeekTwoBlock({ lang = "es" }: { lang?: Lang }) {
     { label: t.firstBlock, a: run.forget.farmFirstBlock, b: run.remember.farmFirstBlock },
   ];
   return (
-    <section id="semana-2" aria-labelledby="semana-2-titulo" className="block grid gap-6 p-5 sm:p-6 md:col-span-2 lg:col-span-6 lg:grid-cols-2">
-      <div className="flex flex-col items-start gap-3">
-        <span className="t-tag rounded-[4px] border-2 border-ink bg-info px-2 py-0.5">{t.tag}</span>
-        <h2 id="semana-2-titulo" className="t-title text-3xl sm:text-4xl">
+    <section id="semana-2" aria-labelledby="semana-2-titulo" className="bg-bad py-14 sm:py-20">
+      <div className="wrap">
+        <h2 id="semana-2-titulo" className="t-display max-w-[14ch] text-[clamp(2.2rem,6vw,5.2rem)]">
           {t.title}
         </h2>
-        <p className="text-ink-2">{t.sub}</p>
-        <p className="font-bold">{t.rule}</p>
-      </div>
-      <div className="flex flex-col gap-3">
-        <table className="w-full border-collapse text-left">
-          <thead>
-            <tr className="align-bottom text-[14px]">
-              <th scope="col" className="pb-2 pr-3 font-bold">{t.metric}</th>
-              <th scope="col" className="w-[27%] pb-2 pr-2 font-bold">{t.forget}</th>
-              <th scope="col" className="w-[27%] pb-2 font-bold">{t.remember}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.label} className="border-t-[3px] border-ink">
-                <th scope="row" className="py-3 pr-3 font-normal leading-snug">{r.label}</th>
-                <td className="py-3 pr-2">
-                  <span className="t-num inline-block min-w-12 rounded-[4px] border-2 border-ink bg-bad px-2 text-center text-2xl font-bold">{r.a}</span>
-                </td>
-                <td className="py-3">
-                  <span className="t-num inline-block min-w-12 rounded-[4px] border-2 border-ink bg-ok px-2 text-center text-2xl font-bold">{r.b}</span>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="text-[13px] text-ink-2">{t.source(run.seed, run.playbook.patterns, run.playbook.searches)}</p>
+        <p className="mt-5 max-w-[62ch] text-lg">{t.sub}</p>
+        <div className="mt-10 grid gap-y-8 sm:grid-cols-3">
+          {rows.map((r) => (
+            <dl key={r.label} className="flex flex-col-reverse justify-end gap-2 border-ink sm:border-l-[3px] sm:px-6 sm:first:border-l-0 sm:first:pl-0">
+              <dt className="max-w-[22ch] text-lg font-bold leading-snug">{r.label}</dt>
+              <dd className="t-display flex items-center gap-3 text-[clamp(4.5rem,11vw,9rem)]">
+                <span className="opacity-60">
+                  <span className="sr-only">{t.forget}: </span>
+                  {r.a}
+                </span>
+                <ArrowRight className="size-[0.36em] shrink-0" strokeWidth={3} aria-hidden />
+                <span className="rounded-md border-[4px] border-ink bg-ok px-[0.14em] pb-[0.03em] pt-[0.06em]">
+                  <span className="sr-only">{t.remember}: </span>
+                  {r.b}
+                </span>
+              </dd>
+            </dl>
+          ))}
+        </div>
+        <p className="mt-10 max-w-[62ch] text-lg font-bold">{t.rule}</p>
+        <p className="mt-2 text-[14px]">
+          {t.key} {t.source(run.seed, run.playbook.patterns, run.playbook.searches)}
+        </p>
       </div>
     </section>
   );
