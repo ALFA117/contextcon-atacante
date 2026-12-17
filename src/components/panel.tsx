@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import { FastForward, Pause, Play, RotateCcw, ShieldBan, ShieldCheck, TriangleAlert } from "lucide-react";
+import { motion } from "motion/react";
+import { Lock, Pause, Play, ShieldCheck, TriangleAlert } from "lucide-react";
 import { DICT, type Lang } from "@/lib/i18n";
+import { Swatch } from "./accounts-board";
 import { Attacks } from "./panel-attacks";
 import { DecisionCard } from "./panel-decision";
 import { Side } from "./panel-side";
@@ -12,14 +13,15 @@ import { SignalGraph } from "./signal-graph";
 import { Footer, PanelSkeleton } from "./panel-footer";
 import { money, type PanelData } from "./panel-data";
 import { SW, seqFromHash, stateAt, view } from "./panel-state";
-import { arrowRadio, Button, EmptyState, ErrorState, Toast } from "./ui";
+import { Button, EmptyState, ErrorState, Segmented, Toast } from "./ui";
 
 const SPEEDS = [
   { label: "1×", perSec: 12 },
   { label: "4×", perSec: 48 },
   { label: "15×", perSec: 180 },
 ];
-/* La repetición y todo lo que depende de ella: franjas de ancho completo, una idea por franja. */
+
+/* La repetición y todo lo que depende de ella: una idea por sección. */
 export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }) {
   const t = DICT[lang];
   const [data, setData] = useState<PanelData | null>(null);
@@ -149,142 +151,143 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
 
   return (
     <>
-      {/* 1 · Repetición: controles y las 50 cuentas de cada lado */}
-      <section id="repeticion" aria-labelledby="rep-title" className="pt-10">
-        <div className="wrap flex flex-col gap-5 pb-6">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <h2 id="rep-title" className="t-display text-[clamp(2.2rem,5vw,4rem)] sm:whitespace-nowrap">
-                {t.player.title}
-              </h2>
-              <p className="mt-2 max-w-[60ch] text-lg">{t.player.sub}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 lg:shrink-0 lg:flex-nowrap">
-              <Button
-                variant="action"
-                onClick={toggle}
-                className="min-w-[150px] flex-1 text-lg sm:flex-none"
-                icon={playing ? <Pause className="size-5" strokeWidth={SW} aria-hidden /> : <Play className="size-5" strokeWidth={SW} aria-hidden />}
-              >
-                <AnimatePresence mode="wait" initial={false}>
-                  <motion.span key={playing ? "p" : done ? "r" : "s"} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.12 }}>
-                    {playing ? t.player.pause : done ? t.player.again : t.player.play}
-                  </motion.span>
-                </AnimatePresence>
+      {/* 1. Repetición: la acción principal y los dos sistemas lado a lado */}
+      <section id="repeticion" aria-labelledby="rep-title" className="section border-t border-line bg-surface">
+        <div className="wrap">
+          <h2 id="rep-title" className="h2">
+            {t.player.title}
+          </h2>
+          <p className="lead mt-4">{t.player.sub}</p>
+          <div className="panel mt-10 p-5 sm:px-7 sm:pb-6 sm:pt-5">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
+              <Button variant="primary" onClick={toggle} className="min-w-[150px] max-sm:w-full" icon={playing ? <Pause className="size-5" fill="currentColor" strokeWidth={0} aria-hidden /> : <Play className="size-5" fill="currentColor" strokeWidth={0} aria-hidden />}>
+                {playing ? t.player.pause : done ? t.player.again : t.player.play}
               </Button>
               <Button
+                variant="ghost"
                 onClick={() => {
                   setPlaying(false);
                   setCursor(total - 1);
                   setToast(true);
                 }}
                 disabled={done}
-              className="flex-1 sm:flex-none"
-                icon={<FastForward className="size-5" strokeWidth={SW} aria-hidden />}
               >
                 {t.player.end}
               </Button>
-              <div role="radiogroup" onKeyDown={arrowRadio} aria-label={t.player.speed} className="brut-sm flex overflow-hidden bg-paper">
-                {SPEEDS.map((s, i) => (
-                  <button
-                    key={s.label}
-                    role="radio"
-                    aria-checked={speed === i}
-                    tabIndex={speed === i ? 0 : -1}
-                    onClick={() => setSpeed(i)}
-                    className={`t-num min-h-11 min-w-12 cursor-pointer px-2 font-bold transition-colors not-first:border-l-2 not-first:border-ink ${speed === i ? "bg-ink text-paper" : "hover:bg-paper-2"}`}
-                  >
-                    {s.label}
-                  </button>
-                ))}
-              </div>
-              <button
+              <Button
+                variant="ghost"
                 onClick={() => {
                   setPlaying(false);
                   setCursor(-1);
                   setSelected(null);
                 }}
-                aria-label={t.player.reset}
-                className="brut-sm press grid size-12 place-items-center bg-paper"
+                disabled={cursor < 0}
               >
-                <RotateCcw className="size-5" strokeWidth={SW} aria-hidden />
-              </button>
+                {t.player.reset}
+              </Button>
+              <div className="flex items-center gap-3 sm:ml-auto">
+                <span className="small" aria-hidden>
+                  {t.player.speed}
+                </span>
+                <Segmented label={t.player.speed} value={speed} onChange={setSpeed} options={SPEEDS.map((s, i) => ({ value: i, label: s.label }))} />
+              </div>
+            </div>
+            <div className="mt-3">
+              <Timeline data={data} cursor={cursor} onSeek={(c) => setCursor(c)} t={t} />
+            </div>
+            <div className="small flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
+              <span className="font-medium text-ink">
+                {now ? `${t.player.eventOf(cursor, total - 1)}, ${new Date(now[1]).toLocaleString(t.locale, { weekday: "long", hour: "2-digit", minute: "2-digit", timeZone: "America/Mexico_City" })}` : t.player.notStarted}
+              </span>
+              <span className="flex flex-wrap gap-x-6 gap-y-1">
+                <span className="flex items-center gap-2">
+                  <span className="h-3.5 w-[3px] rounded-full bg-brand" aria-hidden /> {t.player.legendBlock}
+                </span>
+                <span className="flex items-center gap-2">
+                  <span className="size-2.5 rounded-full bg-bad" aria-hidden /> {t.player.legendPayout}
+                </span>
+              </span>
             </div>
           </div>
-          <Timeline data={data} cursor={cursor} onSeek={(c) => setCursor(c)} t={t} />
-          <div className="t-num -mt-2 flex items-center justify-between text-[15px] font-bold">
-            <span>
-              {t.player.event} #{Math.max(cursor, 0)} / {total - 1}
-            </span>
-            <span>{now ? new Date(now[1]).toLocaleString(t.locale, { weekday: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Mexico_City" }) : t.player.notStarted}</span>
+          <div className="mt-5 grid gap-5 lg:grid-cols-2">
+            <Side t={t} title={t.side.alone} sub={t.side.aloneSub} tone="silo" state={isoState} events={data.events} users={users} v={iso} cursor={cursor} />
+            <Side t={t} title={t.side.meko} sub={t.side.mekoSub} tone="meko" state={shaState} events={data.events} users={users} v={sha} cursor={cursor} />
           </div>
+          <ul className="small mt-5 flex flex-wrap gap-x-7 gap-y-2" aria-label={t.board.legend}>
+            {(["probed", "blocked", "drained", "alert"] as const).map((k) => (
+              <li key={k} className="flex items-center gap-2">
+                <Swatch s={k} /> {t.board[k]}
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className="grid border-y-[3px] border-ink lg:grid-cols-2">
-          <Side t={t} title={t.side.alone} sub={t.side.aloneSub} tone="silo" state={isoState} events={data.events} users={users} v={iso} cursor={cursor} />
-          <Side t={t} title={t.side.meko} sub={t.side.mekoSub} tone="meko" state={shaState} events={data.events} users={users} v={sha} cursor={cursor} />
-        </div>
-        <ul className="wrap flex flex-wrap gap-x-6 gap-y-2 py-4 text-[14px]" aria-label={t.board.legend}>
-          {(["probed", "alert", "blocked", "drained"] as const).map((k) => (
-            <li key={k} className="flex items-center gap-2">
-              <span aria-hidden className={`size-4 rounded-[3px] border-2 ${{ probed: "border-bad", alert: "border-ink bg-warn", blocked: "border-ink bg-ok", drained: "border-ink bg-bad" }[k]}`} /> {t.board[k]}
-            </li>
-          ))}
-        </ul>
       </section>
 
-      {/* 2 · Ataque por ataque, sobre las 72 horas */}
-      <section id="ataques" className="wrap py-14 sm:py-20">
-        <h2 className="t-display mb-8 max-w-[16ch] text-[clamp(2.2rem,5.4vw,4.6rem)]">{t.attacks.title}</h2>
+      {/* 2. Ataque por ataque, sobre las 72 horas */}
+      <section id="ataques" className="section wrap">
+        <h2 className="h2 mb-12 max-w-[30ch]">{t.attacks.title}</h2>
         <Attacks t={t} data={data} iso={iso} sha={sha} cursor={shown} />
       </section>
 
-      {/* 3 · Decisiones y lo que Meko conecta */}
-      <section id="decisiones" aria-labelledby="dec-title" className="bg-ink py-14 text-paper sm:py-20">
+      {/* 3. Decisiones: lista, explicación y lo que recordó la memoria */}
+      <section id="decisiones" aria-labelledby="dec-title" className="section border-t border-line bg-surface">
         <div className="wrap">
-          <h2 id="dec-title" className="t-display text-[clamp(2.2rem,5.4vw,4.6rem)]">
+          <h2 id="dec-title" className="h2">
             {t.decisions.title}
           </h2>
-          <p className="mt-3 max-w-[60ch] text-lg">{t.decisions.sub}</p>
+          <p className="lead mt-4 max-w-[56ch]">{t.decisions.sub}</p>
           {flagged.length === 0 ? (
-            <EmptyState icon={<ShieldCheck className="size-6 text-ink" strokeWidth={SW} aria-hidden />} title={t.decisions.emptyTitle} hint={t.decisions.emptyHint} />
+            <EmptyState icon={<ShieldCheck className="size-6 text-brand" strokeWidth={SW} aria-hidden />} title={t.decisions.emptyTitle} hint={t.decisions.emptyHint} />
           ) : (
-            <>
-              <div className="-mx-1 mt-7 flex gap-2 overflow-x-auto px-1 pb-3 pt-1 sm:flex-wrap sm:overflow-visible">
+            <div className="mt-10 grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8">
+              <ul aria-label={t.decisions.list} className="-mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-2 sm:-mx-8 sm:px-8 lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:p-0">
                 {flagged.map((d) => {
                   const on = selectedDecision?.seq === d.seq;
+                  const e = data.events[d.seq];
+                  const block = d.action === "BLOCK";
                   return (
-                    <button
-                      key={d.seq}
-                      onClick={() => {
-                        setSelected(d.seq);
-                        history.replaceState(null, "", `#evento-${d.seq}`);
-                      }}
-                      aria-pressed={on}
-                      className={`brut-sm press t-num flex min-h-11 shrink-0 items-center gap-1.5 px-3 font-bold text-ink ${on ? (d.action === "BLOCK" ? "bg-ok" : "bg-warn") : "bg-paper"}`}
-                    >
-                      {d.action === "BLOCK" ? <ShieldBan className="size-4" strokeWidth={SW} aria-label={t.decisions.block} /> : <TriangleAlert className="size-4" strokeWidth={SW} aria-label={t.decisions.alert} />}#{d.seq}
-                    </button>
+                    <li key={d.seq} className="shrink-0 snap-start">
+                      <button
+                        data-seq={d.seq}
+                        onClick={() => {
+                          setSelected(d.seq);
+                          history.replaceState(null, "", `#evento-${d.seq}`);
+                        }}
+                        aria-pressed={on}
+                        className={`flex min-h-[60px] w-full cursor-pointer items-center gap-3 rounded-control px-3 text-left leading-tight transition-colors max-lg:pr-5 ${on ? "bg-paper shadow-[inset_0_0_0_2px_var(--brand)]" : "max-lg:bg-paper hover:bg-ink/6"}`}
+                      >
+                        {block ? <Lock className="size-5 shrink-0 text-brand" strokeWidth={SW} aria-label={t.decisions.block} /> : <TriangleAlert className="size-5 shrink-0 text-warn" strokeWidth={SW} aria-label={t.decisions.alert} />}
+                        <span>
+                          <span className="block text-[16px] font-semibold">
+                            {t.names.event[e[3]]}, {e[2]}
+                          </span>
+                          <span className="small mt-0.5 block">{t.decisions.event(d.seq)}</span>
+                        </span>
+                      </button>
+                    </li>
                   );
                 })}
-              </div>
-              <div className="mt-5 grid items-start gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12">
-                <AnimatePresence mode="wait" initial={false}>
-                  {selectedDecision && (
-                    <motion.div key={selectedDecision.seq} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.15, ease: "easeOut" }}>
-                      <DecisionCard t={t} d={selectedDecision} e={data.events[selectedDecision.seq]} />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-                <div id="grafo" className="min-w-0">
-                  <h3 className="t-title text-2xl">{t.graph.title}</h3>
-                  <div className="mt-3 overflow-x-auto" tabIndex={0} role="group" aria-label={t.graph.aria}>
-                    <div className="min-w-[600px]">
-                      <SignalGraph t={t.graph} data={data} decisions={sha.run.decisions} cursor={shown} focus={selectedDecision?.seq ?? null} />
+              </ul>
+              {selectedDecision && (
+                <motion.div key={selectedDecision.seq} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, ease: "easeOut" }} className="panel min-w-0 p-5 sm:p-9">
+                  <DecisionCard t={t} d={selectedDecision} e={data.events[selectedDecision.seq]} />
+                  <div id="grafo" className="mt-8 border-t border-line pt-8">
+                    <h3 className="h3">{t.graph.title}</h3>
+                    <div className="mt-5">
+                      <SignalGraph t={t.graph} data={data} d={selectedDecision} />
                     </div>
+                    <ul className="small mt-5 hidden flex-wrap gap-x-8 gap-y-2 sm:flex">
+                      <li className="flex items-center gap-2.5">
+                        <span className="h-[3px] w-5 rounded-full bg-ink" aria-hidden /> {t.graph.plain}
+                      </li>
+                      <li className="flex items-center gap-2.5">
+                        <span className="h-[3px] w-5 rounded-full bg-brand" aria-hidden /> {t.graph.remembered}
+                      </li>
+                    </ul>
                   </div>
-                </div>
-              </div>
-            </>
+                </motion.div>
+              )}
+            </div>
           )}
         </div>
       </section>
@@ -293,12 +296,12 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
       <Footer t={t} data={data} />
 
       <Toast show={toast} onClose={() => setToast(false)} closeLabel={t.toast.close}>
-        <p className="font-extrabold">{t.toast.title}</p>
+        <p className="font-semibold">{t.toast.title}</p>
         <p>
           {t.toast.alone}
-          <b className="t-num">{money(endIso)}</b>
+          <b className="font-semibold">{money(endIso)}</b>
           {t.toast.meko}
-          <b className="t-num">{money(endSha)}</b>.
+          <b className="font-semibold">{money(endSha)}</b>.
         </p>
       </Toast>
     </>

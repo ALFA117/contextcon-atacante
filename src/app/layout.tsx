@@ -1,20 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Inter, JetBrains_Mono } from "next/font/google";
+import { Schibsted_Grotesk } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"] });
-const mono = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
+const sans = Schibsted_Grotesk({ variable: "--font-schibsted", subsets: ["latin"] });
 
 const SITE = "https://mou-memory.vercel.app";
-const TITLE = "Mou Memory · agentes que recuerdan al atacante";
+const TITLE = "Mou Memory: agentes que recuerdan al atacante";
 const DESC =
   "4 agentes antifraude comparten memoria en Meko y atrapan los robos de cuenta que se reparten en el tiempo. Corrida real con 1,998 eventos sintéticos: $84,500 robados en silos contra $0 con memoria compartida.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),
-  title: { default: TITLE, template: "%s · Mou Memory" },
+  title: { default: TITLE, template: "%s | Mou Memory" },
   description: DESC,
   applicationName: "Mou Memory",
   alternates: { canonical: "/", languages: { es: "/", en: "/en" } },
@@ -24,7 +22,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fffdf5",
+  themeColor: "#ffffff",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -32,7 +30,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" className={`${inter.variable} ${archivo.variable} ${mono.variable} antialiased`}>
+    <html lang="es" className={`${sans.variable} antialiased`}>
       <body>
         <Providers>
           {children}

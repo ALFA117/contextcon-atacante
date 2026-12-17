@@ -1,6 +1,6 @@
 import type { Ev, PanelData, PanelDecision, PanelRun } from "./panel-data";
 
-export const SW = 2.5; // grosor de trazo de los íconos, a juego con los bordes
+export const SW = 2; // grosor de trazo de los íconos
 
 export function seqFromHash(d: PanelData): number | null {
   const m = /^#evento-(\d+)$/.exec(typeof location === "undefined" ? "" : location.hash);

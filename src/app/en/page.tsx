@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { HomePage } from "@/components/home-page";
 
-const TITLE = "Mou Memory · agents that remember the attacker";
+const TITLE = "Mou Memory: agents that remember the attacker";
 const DESC =
   "4 fraud-detection agents share one memory in Meko and catch account takeovers that are spread across time. Real run on 1,998 synthetic events: $84,500 stolen in silos vs. $0 with shared memory.";
 

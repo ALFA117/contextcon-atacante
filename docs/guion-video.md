@@ -1,6 +1,6 @@
 # Guion del video · Mou Memory (ContextCon)
 
-> Actualizado al diseño bento (14-dic-2026): los nombres de botones y bloques coinciden con https://mou-memory.vercel.app y con la presentación nueva.
+> Actualizado al diseño nuevo (16-dic-2026): los nombres de botones y bloques coinciden con https://mou-memory.vercel.app y con la presentación nueva.
 
 - **Duración meta:** 4:55 (con la voz neuronal queda en 4:10). El máximo es 5:00.
 - **Idioma:** la narración va en **inglés** porque los jueces son internacionales, con **subtítulos en español**. Debajo de cada línea en inglés va la traducción para que sepas qué estás diciendo.
@@ -10,7 +10,7 @@
 
 ## 1. Gancho · 0:00 – 0:20
 
-**En pantalla:** la portada a oscuras: la franja de 2 horas recorre los eventos y la cifra dice **$84,500** en rosa. Al decir «sharing one memory», clic en **«Memory in Meko»**: se prende la luz, aparecen los hilos y la cifra cambia a **$0**.
+**En pantalla:** la portada con «Agents alone»: la franja de 2 horas recorre los eventos y la cifra dice **$84,500** en rojo. Al decir «sharing one memory», clic en **«With Meko»**: aparecen los hilos verdes y la cifra cambia a **$0**.
 
 > **EN:** Same four AI agents. Same two thousand login events. Five hidden attacks. Working alone, they let the attackers walk away with eighty-four thousand pesos. Sharing one memory, they lose nothing. The only difference is memory.
 >
@@ -22,7 +22,7 @@
 
 ## 2. El problema · 0:20 – 0:50
 
-**En pantalla:** la diapositiva 2 de la presentación («Every detection agent lives in its own silo»), luego la 3 («They go slow on purpose») y, al final, la portada a oscuras con la luz de 2 horas pasando sobre los ataques.
+**En pantalla:** la diapositiva 2 de la presentación («Every detection agent lives in its own silo»), luego la 3 («They go slow on purpose») y, al final, la portada con la franja de 2 horas pasando sobre los ataques.
 
 > **EN:** Fraud teams already use several detection agents: one watches logins, one watches devices, one watches account behavior. But each agent lives in its own silo, with a short context window. A smart attacker knows this. They go slow. One failed attempt every two hours, from rotating IPs, across twenty accounts. No single agent ever sees enough to raise an alarm.
 >
@@ -44,7 +44,7 @@
 
 ## 4. Demo · 1:25 – 3:20 (lo más importante)
 
-**Preparación:** recarga la página, baja al bloque **«Paso único · Reproduce los 3 días»**, deja la velocidad en **4×** y pulsa el botón amarillo **Reproducir**. Para saltar a un momento, haz clic o arrastra sobre la línea de tiempo (con el teclado: flechas); el número de evento sale abajo a la izquierda («Evento #… / 1997»). Los dos bloques de abajo son **«Agentes solos»** (crema) y **«Memoria en Meko»** (verde), cada uno con su contador **Robado**.
+**Preparación:** recarga la página, baja a **«Los mismos tres días, con y sin memoria»**, deja la velocidad en **4×** y pulsa el botón verde **Reproducir**. Para saltar a un momento, haz clic o arrastra sobre la línea de tiempo (con el teclado: flechas); el número de evento sale abajo a la izquierda («Evento … de 1997»). Los dos bloques de abajo son **«Agentes solos»** y **«Con memoria en Meko»**, cada uno con su dinero robado.
 
 ### 4a. Los ataques fáciles los atrapan los dos · 1:25 – 1:50
 **En pantalla:** deja correr hasta el evento **#313** (relleno de credenciales) y luego hasta el **#719** (viaje imposible). En **«Ataque por ataque»** señala que las dos insignias de esas filas son verdes: **«frenado #313»** y **«frenado #719»** tanto en SOLOS como en CON MEKO.
@@ -54,14 +54,14 @@
 > *ES: Primero los fáciles: quince intentos desde una IP en cuatro minutos, un acceso desde Moscú cinco minutos después de uno en México. Los dos sistemas los atrapan, y eso importa: la comparación es justa. La diferencia aparece cuando el ataque se reparte en el tiempo.*
 
 ### 4b. La granja de dispositivos · 1:50 – 2:15
-**En pantalla:** salta al **#676**. En **«Ataque por ataque»**, fila «Granja de dispositivos»: SOLOS en rosa (**robó $12,500**, al terminar) y CON MEKO en verde (**frenado #676**). En **«Cada bloqueo se explica»** toca el chip **#676**.
+**En pantalla:** salta al **#676**. En la lista de ataques, fila «Granja de dispositivos»: solos en rojo (**robó $12,500**, al terminar) y con Meko en verde (**detenido en #676**). En **«Cada bloqueo trae su explicación»** toca el evento **676**.
 
 > **EN:** Here, one phone logs into eight different accounts, each from a different home IP, hours apart. Each login looks normal. Without shared memory, nobody notices. With Meko, the Investigator remembers that this same device already appeared as new in two other accounts, and blocks the third.
 >
 > *ES: Aquí un solo celular entra a ocho cuentas distintas, cada una desde una IP residencial diferente y con horas de diferencia. Cada acceso se ve normal. Sin memoria compartida nadie lo nota. Con Meko, el Investigador recuerda que ese aparato ya apareció como nuevo en otras dos cuentas y bloquea la tercera.*
 
 ### 4c. El robo de cuenta por phishing · 2:15 – 2:35
-**En pantalla:** salta al **#1370** y deja correr unos segundos: cuando pasa el retiro, el bloque **«Agentes solos»** destella en rosa y su **Robado** sube. En «Ataque por ataque», fila «Robo de cuenta (phishing)»: SOLOS **robó $45,000**, CON MEKO **frenado #1370**.
+**En pantalla:** salta al **#1370** y deja correr unos segundos: cuando pasa el retiro, en **«Agentes solos»** sube el dinero robado. En la lista de ataques, fila «Robo de cuenta (phishing)»: solos **robó $45,000**, con Meko **detenido en #1370**.
 
 > **EN:** Phishing. The attacker has the right password, so there are no failed attempts. New device, then MFA change, email change, and a forty-five-thousand-peso withdrawal. The isolated system only raises an alert and the money is gone. With Meko, the new device and the account changes connect, and the account is frozen before the withdrawal.
 >
@@ -91,7 +91,7 @@
 
 ## 6. Semana 2: la banda vuelve · 3:40 – 4:00
 
-**En pantalla:** la franja rosa **«The gang returns. Meko knows it.»**: primero el número de la izquierda (sin recordar) y luego el verde (recordando).
+**En pantalla:** la sección de la semana 2: primero el número de la izquierda (sin recordar) y luego el verde (recordando).
 
 > **EN:** A week later, the same gang comes back for different customers. But confirmed patterns now live in their own Meko datapack, as collective memory. Without them, the farm gets into two accounts. With them, zero. And a memory alone never blocks anyone: it always takes a signal from today.
 >
@@ -111,7 +111,7 @@
 
 ## 8. Cómo usamos Meko y los números · 4:20 – 4:45
 
-**En pantalla:** la diapositiva 7 («Every part of Meko has a job») y luego la 6 (la tabla de ataques en rosa y verde) o la 5 ($84,500 contra $0 sobre fondo verde).
+**En pantalla:** la diapositiva 7 («Every part of Meko has a job») y luego la 6 (la tabla de ataques) o la 5 ($84,500 contra $0 en rojo y verde).
 
 > **EN:** We use all of Meko: shared memory for the signals, the knowledge base for the fraud guide, conversations for decision traces, artifacts for incident reports, and token tracking for every explanation. The result on a real Meko run: five out of five attacks stopped before any money left, versus two without shared memory. Nothing stolen, instead of eighty-four thousand. Zero legitimate users frozen, and only one false alert.
 >
@@ -134,11 +134,11 @@
 ## Consejos para grabar
 
 - **Graba en 1080p.** En macOS, `Cmd + Shift + 5` graba la pantalla; QuickTime sirve para el audio.
-- **Navegador en pantalla completa,** sin pestañas ni barra de favoritos, con zoom al 110 % para que se lean los números. A 1920×1080 la retícula bento muestra el reproductor completo y, debajo, los dos lados uno junto al otro.
+- **Navegador en pantalla completa,** sin pestañas ni barra de favoritos, con zoom al 110 % para que se lean los números. A 1920×1080 la página muestra el reproductor completo y, debajo, los dos lados uno junto al otro.
 - **Graba por partes:** la narración por un lado y la pantalla por otro. Luego se juntan. Así puedes repetir solo lo que salga mal.
 - **Antes de cada toma, pulsa el botón de reinicio** (la flecha circular junto a 1× / 4× / 15×) para empezar limpio.
-- **Si se te acaba el tiempo** en la demo, pulsa **Ver el final**: llena todo de una vez y muestra el aviso amarillo «Repetición terminada».
-- **Cierra el aviso amarillo** con la ✕ antes de hacer zoom a los bloques de abajo, para que no tape nada.
+- **Si se te acaba el tiempo** en la demo, pulsa **Ver el final**: llena todo de una vez y muestra el aviso «Repetición terminada».
+- **Cierra el aviso** con la ✕ antes de bajar, para que no tape nada.
 - **Ensaya la sección 4d** hasta que salga fluida: es la que gana el video.
 - **No leas demasiado rápido.** El guion completo, leído con calma, dura unos 4 minutos.
 - **Para la edición** (cortes, zoom, subtítulos y música) puedo ayudarte con la skill `/videoV2`.

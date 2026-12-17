@@ -23,14 +23,14 @@ Todo se genera solo desde el sitio en producción. Los archivos quedan en `video
 ## Qué toma va en cada sección del guion
 | Sección | Tiempo en el guion | Imagen |
 |---|---|---|
-| 1. Gancho | 0:00–0:20 | `01-gancho`: portada a oscuras con $84,500; clic en «Memory in Meko» y se prende con $0 |
-| 2. El problema | 0:20–0:50 | Diapositivas 2 y 3, luego `02-ataque-lento` (la portada a oscuras, con la luz de 2 horas) |
+| 1. Gancho | 0:00–0:20 | `01-gancho`: portada con $84,500; clic en «With Meko» y cambia a $0 con los hilos |
+| 2. El problema | 0:20–0:50 | Diapositivas 2 y 3, luego `02-ataque-lento` (la portada con la franja de 2 horas) |
 | 3. Qué es | 0:50–1:25 | Diapositiva 4 (arquitectura) |
-| 4a. Ataques fáciles | 1:25–1:50 | `04a-faciles`: reproduce a 4× hasta el #735; las dos insignias de #313 y #719 en verde |
-| 4b. Granja | 1:50–2:15 | `04b-granja`: destello rosa en los solos, fila de la granja, chip #676 |
+| 4a. Ataques fáciles | 1:25–1:50 | `04a-faciles`: reproduce a 4× hasta el #735; las filas de #313 y #719 detenidas en los dos lados |
+| 4b. Granja | 1:50–2:15 | `04b-granja`: fila de la granja y decisión #676 |
 | 4c. Phishing | 2:15–2:35 | `04c-phishing`: a 1× por el retiro de $45,000; fila «Robo de cuenta» |
-| 4d. Ataque lento | 2:35–3:20 | `04d-lento`: chip #456, grafo, «Ver el final», chip #1653, fila «Ataque lento» |
-| 5. Explicación | 3:20–3:40 | `05-explicacion`: tarjeta de #1653 con «recordado de Meko» |
+| 4d. Ataque lento | 2:35–3:20 | `04d-lento`: decisión #456, «Ver el final», decisión #1653 y su grafo |
+| 5. Explicación | 3:20–3:40 | `05-explicacion`: decisión #1653 con «Recordado de Meko» y su traza |
 | 6. Semana 2 | 3:40–4:00 | `06-semana2` |
 | 7. 200 semillas | 4:00–4:20 | `07-semillas` |
 | 8. Meko y números | 4:20–4:45 | Diapositivas de Meko y de $84,500 contra $0 |

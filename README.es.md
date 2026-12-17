@@ -136,11 +136,9 @@ En la corrida oficial: 12 decisiones explicadas con 10,930 tokens, 7 búsquedas 
 - **Sin pruebas de la parte de Meko:** hay un Meko simulado con las mismas formas de respuesta que el real, y pruebas de memoria, datapack de patrones y errores.
 - **Las trazas no se guardaban:** `conversation_add_message` iba sin `agent_id` y Meko la rechazaba dentro de una respuesta normal (`{ error }`), así que el contador decía 13 y había 0. Ahora el cliente lanza ante cualquier `{ error }`, y `pnpm run:explain` lee las trazas de vuelta y exige que coincidan con el panel.
 - **La guía no llegaba al modelo:** la búsqueda devolvía el texto en `chunk_text` y se leía otro campo. Se corrigió y se volvieron a generar las 13 explicaciones; las decisiones y las cifras de dinero no cambian.
-- **Se veía genérico:** se quitaron el fondo 3D, los gradientes y las sombras difusas; ahora la jerarquía la da el tamaño de cada bloque.
+- **Costaba leerlo:** se quitaron bordes gruesos, colores de fondo y negritas en todo; ahora hay un logo, una sola familia de letra con tamaños claros y tres niveles de botón.
 - **Flujo largo:** el botón «Ver el final» y la decisión seleccionada por defecto dejan ver todo en un clic.
-- **Clases que pisaban colores:** los estilos propios (`.block`, `.brut`, `.press`) viven en `@layer components`, así que los fondos de Tailwind (`bg-ink`, `bg-ok-soft`) sí se aplican.
-- **320 px:** el título bajó a 40 px en pantallas angostas, porque «ATACANTE.» se salía 2 px.
-- **Celular:** los ataques son tarjetas con insignias de ícono y texto; el grafo se desliza dentro de su bloque; todo lo táctil mide 44 px o más y nada mide menos de 12 px.
+- **Celular:** el grafo se muestra como lista porque el dibujo no cabía legible; todo lo táctil mide 44 px o más y nada mide menos de 12 px.
 - **Modo oscuro:** se quitó junto con el selector de tema; el estilo es claro por diseño.
 
 Diseño, paleta y prueba en el celular: [docs/notas-de-diseno.md](docs/notas-de-diseno.md).

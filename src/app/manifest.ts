@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Agentes antifraude que comparten memoria en Meko para atrapar robos de cuenta.",
     start_url: "/",
     display: "standalone",
-    background_color: "#FFFDF5",
-    theme_color: "#FFFDF5",
+    background_color: "#FFFFFF",
+    theme_color: "#FFFFFF",
     lang: "es",
     icons: [
       { src: "/icon.svg", sizes: "any", type: "image/svg+xml" },

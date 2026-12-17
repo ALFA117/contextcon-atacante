@@ -4,17 +4,19 @@ import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { LoaderCircle, RefreshCw, TriangleAlert, X } from "lucide-react";
 
-/* Componentes base del sistema bento + brutalista (tokens en globals.css). */
-
-type Variant = "action" | "outline" | "danger";
+/* Tres niveles de botón. Primario: la única acción que importa en esa pantalla. Secundario: la alternativa.
+   Fantasma: herramientas y ajustes. */
+type Variant = "primary" | "secondary" | "ghost";
 const VARIANT: Record<Variant, string> = {
-  action: "bg-action",
-  outline: "bg-paper",
-  danger: "bg-bad",
+  primary: "min-h-12 bg-brand px-6 text-paper hover:bg-brand-strong",
+  secondary: "min-h-12 border border-line-strong bg-paper px-5 text-ink hover:border-ink hover:bg-surface",
+  ghost: "min-h-11 px-3 text-ink-2 hover:bg-surface hover:text-ink",
 };
+export const buttonClass = (v: Variant) =>
+  `inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-control font-semibold transition-[background-color,border-color,color,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-45 ${VARIANT[v]}`;
 
 export function Button({
-  variant = "outline",
+  variant = "secondary",
   loading,
   icon,
   children,
@@ -23,30 +25,40 @@ export function Button({
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean; icon?: ReactNode }) {
   return (
-    <button
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
-      className={`brut-sm press inline-flex min-h-12 items-center justify-center gap-2 whitespace-nowrap px-5 font-bold text-ink ${VARIANT[variant]} ${className}`}
-      {...rest}
-    >
-      {loading ? <LoaderCircle aria-hidden className="size-5 animate-spin" strokeWidth={2.5} /> : icon}
+    <button disabled={disabled || loading} aria-busy={loading || undefined} className={`${buttonClass(variant)} ${className}`} {...rest}>
+      {loading ? <LoaderCircle aria-hidden className="size-5 animate-spin" strokeWidth={2} /> : icon}
       {children}
     </button>
   );
 }
 
-type Tone = "ok" | "bad" | "warn" | "info" | "plain";
-const TONE: Record<Tone, string> = {
-  ok: "bg-ok",
-  bad: "bg-bad",
-  warn: "bg-warn",
-  info: "bg-info",
-  plain: "bg-paper",
-};
-
-export function Badge({ tone, icon, children }: { tone: Tone; icon?: ReactNode; children: ReactNode }) {
+/** Interruptor de opciones: neutro a propósito, para no competir con el botón primario. */
+export function Segmented<T extends string | number | boolean>({ label, value, options, onChange, className = "" }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; className?: string }) {
   return (
-    <span className={`t-num inline-flex items-center gap-1.5 rounded-[4px] border-2 border-ink px-2 py-0.5 text-[13px] font-bold text-ink ${TONE[tone]}`}>
+    <div role="radiogroup" aria-label={label} onKeyDown={arrowRadio} className={`inline-flex rounded-control bg-surface p-1 ${className}`}>
+      {options.map((o) => (
+        <button
+          key={String(o.value)}
+          role="radio"
+          aria-checked={value === o.value}
+          tabIndex={value === o.value ? 0 : -1}
+          onClick={() => onChange(o.value)}
+          className={`min-h-11 min-w-11 grow cursor-pointer whitespace-nowrap rounded-[6px] px-3 text-[16px] transition-colors sm:px-4 ${value === o.value ? "bg-paper font-semibold text-ink shadow-[0_1px_2px_rgb(20_32_27/.16)]" : "font-medium text-ink-2 hover:text-ink"}`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+type Tone = "ok" | "bad" | "warn" | "plain";
+const TONE: Record<Tone, string> = { ok: "text-brand", bad: "text-bad", warn: "text-warn", plain: "text-ink-2" };
+
+/** Estado: ícono y texto del mismo color, sin caja. */
+export function Status({ tone, icon, children }: { tone: Tone; icon?: ReactNode; children: ReactNode }) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap font-semibold max-sm:text-[15px] ${TONE[tone]}`}>
       {icon}
       {children}
     </span>
@@ -60,8 +72,8 @@ export function Skeleton({ className = "" }: { className?: string }) {
 export function EmptyState({ icon, title, hint }: { icon: ReactNode; title: string; hint: string }) {
   return (
     <div className="m-auto flex max-w-xs flex-col items-center gap-2 py-8 text-center">
-      <span className="brut-sm grid size-12 place-items-center bg-paper-2">{icon}</span>
-      <p className="font-bold">{title}</p>
+      <span className="grid size-12 place-items-center rounded-full bg-surface">{icon}</span>
+      <p className="h3">{title}</p>
       <p>{hint}</p>
     </div>
   );
@@ -72,9 +84,9 @@ const ERROR_ES: ErrorLabels = { title: "No se pudo cargar la corrida", causeLabe
 
 export function ErrorState({ cause, fix, onRetry, labels = ERROR_ES }: { cause: string; fix: string; onRetry: () => void; labels?: ErrorLabels }) {
   return (
-    <div role="alert" className="wrap my-12 flex flex-col items-start gap-3 border-y-[3px] border-ink bg-bad-soft py-8">
-      <span className="t-title flex items-center gap-2 text-2xl">
-        <TriangleAlert aria-hidden className="size-6" strokeWidth={2.5} /> {labels.title}
+    <div role="alert" className="wrap my-16 flex flex-col items-start gap-3">
+      <span className="h3 flex items-center gap-2 text-bad">
+        <TriangleAlert aria-hidden className="size-6" strokeWidth={2} /> {labels.title}
       </span>
       <p>
         <b>{labels.causeLabel}</b> {cause}
@@ -82,7 +94,7 @@ export function ErrorState({ cause, fix, onRetry, labels = ERROR_ES }: { cause: 
       <p>
         <b>{labels.fixLabel}</b> {fix}
       </p>
-      <Button variant="action" icon={<RefreshCw aria-hidden className="size-5" strokeWidth={2.5} />} onClick={onRetry}>
+      <Button variant="primary" icon={<RefreshCw aria-hidden className="size-5" strokeWidth={2} />} onClick={onRetry}>
         {labels.retry}
       </Button>
     </div>
@@ -99,12 +111,12 @@ export function Toast({ show, children, onClose, closeLabel = "Cerrar aviso" }: 
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 12 }}
           transition={{ duration: 0.18, ease: "easeOut" }}
-          className="brut fixed inset-x-4 z-50 mx-auto flex max-w-md items-center gap-3 bg-action p-4 sm:inset-x-auto sm:right-6"
+          className="fixed inset-x-4 z-50 mx-auto flex max-w-md items-center gap-3 rounded-panel bg-ink p-4 pl-5 text-paper shadow-[0_12px_32px_rgb(20_32_27/.24)] sm:inset-x-auto sm:right-6"
           style={{ bottom: "calc(16px + env(safe-area-inset-bottom))" }}
         >
           <div className="flex-1">{children}</div>
-          <button onClick={onClose} aria-label={closeLabel} className="brut-sm press grid size-11 shrink-0 place-items-center bg-paper">
-            <X aria-hidden className="size-5" strokeWidth={2.5} />
+          <button onClick={onClose} aria-label={closeLabel} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-control hover:bg-paper/15">
+            <X aria-hidden className="size-5" strokeWidth={2} />
           </button>
         </motion.div>
       )}

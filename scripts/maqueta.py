@@ -91,11 +91,11 @@ def leer_srt(path):
 
 
 CSS = """
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500&display=swap');
 html,body{margin:0;background:transparent;width:1920px;height:1080px}
 .c{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);max-width:1560px;width:max-content;text-align:center;
-   font:600 38px/1.25 Inter,Arial,sans-serif;color:#111;background:#FFFDF5;border:4px solid #111;border-radius:6px;
-   box-shadow:8px 8px 0 0 #111;padding:10px 26px;text-wrap:balance}
+   font:500 38px/1.28 'Schibsted Grotesk',Arial,sans-serif;color:#fff;background:rgba(20,32,27,.94);border-radius:14px;
+   padding:12px 30px 14px;text-wrap:balance}
 """
 
 

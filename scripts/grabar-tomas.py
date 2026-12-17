@@ -17,11 +17,11 @@ OUT = os.path.join(os.path.dirname(__file__), "..", "video", "tomas")
 W, H = 1440, 810           # ventana: la página se ve como en una laptop de 1440 px
 ESCALA = 4 / 3             # densidad de pantalla real: 1440x810 × 4/3 = 1920x1080 nítidos, sin deformar la página
 
-# Cursor visible (Playwright no graba el del sistema): aro negro que se hunde al hacer clic.
+# Cursor visible (Playwright no graba el del sistema): aro oscuro que se hunde al hacer clic.
 CURSOR = """
 addEventListener('DOMContentLoaded', () => {
   const c = document.createElement('div');
-  c.style.cssText = 'position:fixed;z-index:2147483647;left:0;top:0;width:28px;height:28px;margin:-14px 0 0 -14px;border:4px solid #111;border-radius:50%;background:rgba(255,210,63,.55);pointer-events:none;transition:transform .12s;transform:translate(-100px,-100px)';
+  c.style.cssText = 'position:fixed;z-index:2147483647;left:0;top:0;width:28px;height:28px;margin:-14px 0 0 -14px;border:3px solid #14201b;border-radius:50%;background:rgba(20,32,27,.14);pointer-events:none;transition:transform .12s;transform:translate(-100px,-100px)';
   document.body.appendChild(c);
   let x = -100, y = -100, s = 1;
   const draw = () => { c.style.transform = `translate(${x}px,${y}px) scale(${s})`; };
@@ -58,7 +58,7 @@ class Toma:
         self.p.mouse.up()
         self.wait(0.3)
 
-    def scroll_to(self, selector, offset=70, dur=1.1):
+    def scroll_to(self, selector, offset=6, dur=1.1):
         """Desplazamiento suave y con aceleración, como lo haría una persona."""
         self.p.evaluate(
             """([sel, off, dur]) => new Promise(res => {
@@ -84,7 +84,15 @@ class Toma:
         self.click("#repeticion button:has-text('Pause')", pause=0.1)
 
     def chip(self, seq):
-        self.click(f"#decisiones button[aria-pressed]:text-is('#{seq}')")
+        """Elige una decisión de la lista; si queda abajo del cuadro, baja por ella y regresa a la explicación."""
+        sel = f"#decisiones button[data-seq='{seq}']"
+        lejos = self.p.locator(sel).bounding_box()["y"] > H - 240
+        if lejos:
+            self.scroll_to(sel, offset=470, dur=0.8)
+        self.click(sel)
+        if lejos:
+            self.wait(0.4)
+            self.scroll_to("#decisiones article", offset=125, dur=0.9)
 
     def close_toast(self):
         btn = self.p.locator("button[aria-label*='lose']").first
@@ -98,14 +106,14 @@ def open_at(t, path="/en"):
     t.p.wait_for_selector("[role=slider]")
     t.wait(0.6)
     # Punto de partida fijo: arriba en la portada, o en el reproductor si es un link directo.
-    t.p.evaluate("p => !p.includes('#') ? scrollTo({top: 0, behavior: 'instant'}) : document.getElementById('repeticion').scrollIntoView({block: 'start', behavior: 'instant'})", path)
+    t.p.evaluate("p => !p.includes('#') ? scrollTo({top: 0, behavior: 'instant'}) : scrollTo({top: document.querySelector('#repeticion .panel').getBoundingClientRect().top + scrollY - 84, behavior: 'instant'})", path)
     t.wait(0.6)
 
 
 # ---- Escenas (los nombres siguen las secciones de docs/guion-video.md) ----
 
 def barrer(t, x0, x1, seg):
-    """Mueve la luz de la portada a oscuras de un lado a otro."""
+    """Mueve la franja de 2 horas de la portada de un lado a otro."""
     b = t.p.locator("#inicio canvas").bounding_box()
     y = b["y"] + b["height"] * 0.55
     n = int(seg * 30)
@@ -126,7 +134,7 @@ def fila(t, i):
     if y > H - 220:  # la fila queda abajo del cuadro o tapada por el subtítulo
         t.p.evaluate("i => document.querySelectorAll('#ataques li h3')[i].setAttribute('data-fila', '')", i)
         t.scroll_to("#ataques [data-fila]", offset=330, dur=0.9)
-    apunta(t, f"#ataques li:has(h3) >> nth={i} >> dd", 1, dx=1.06)
+    apunta(t, f"#ataques li:has(h3) >> nth={i} >> xpath=./div[last()]", dx=0.97)
 
 
 def s01_gancho(t):
@@ -143,7 +151,7 @@ def s02_ataque_lento(t):
 
 def s04a_faciles(t):
     open_at(t)
-    t.scroll_to("#repeticion", dur=1.2)
+    t.scroll_to("#repeticion .panel", offset=84, dur=1.2)
     t.play_until(735)
     t.wait(2)
     t.scroll_to("#ataques", dur=1.3)
@@ -188,7 +196,7 @@ def s04d_lento(t):
     t.chip(456)
     apunta(t, "#decisiones article", dx=0.6)
     t.wait(6)
-    t.scroll_to("#repeticion", dur=1.3)
+    t.scroll_to("#repeticion .panel", offset=84, dur=1.3)
     t.click("#repeticion button:has-text('Jump to the end')")
     t.wait(2)
     t.close_toast()
@@ -204,7 +212,7 @@ def s04d_lento(t):
 def s05_explicacion(t):
     open_at(t, "/en#evento-1653")
     t.scroll_to("#decisiones", dur=1.4)
-    apunta(t, "#decisiones article > p", dx=0.7)
+    apunta(t, "#decisiones article > p", 1, dx=0.7)
     t.wait(3)
     apunta(t, "#decisiones article li", 1, dx=0.8)
     t.wait(3)
@@ -218,9 +226,9 @@ def s06_semana2(t):
     t.scroll_to("#semana-2", dur=1.6)
     apunta(t, "#semana-2 dd", 0, dx=0.12)
     t.wait(6)
-    apunta(t, "#semana-2 dd", 0, dx=0.5)
+    apunta(t, "#semana-2 dd", 0, dx=0.42)
     t.wait(3)
-    apunta(t, "#semana-2 dd", 1, dx=0.5)
+    apunta(t, "#semana-2 dd", 1, dx=0.42)
     t.wait(8)
 
 

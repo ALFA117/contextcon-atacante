@@ -1,47 +1,39 @@
-import { ChevronRight, ShieldBan, TriangleAlert } from "lucide-react";
+import { ChevronRight, TriangleAlert } from "lucide-react";
 import { type Dict } from "@/lib/i18n";
 import { type Ev, type PanelDecision } from "./panel-data";
 import { SW } from "./panel-state";
-import { Badge } from "./ui";
+import { Status } from "./ui";
 
 export function DecisionCard({ t, d, e }: { t: Dict; d: PanelDecision; e: Ev }) {
   const text = (t.explanation[d.seq] ?? d.explanation)?.replace(/\*+/g, ""); // el modelo escribe negritas en Markdown
   const block = d.action === "BLOCK";
   return (
-    <article className="rounded-md bg-paper p-5 text-ink sm:p-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge tone={block ? "ok" : "warn"} icon={block ? <ShieldBan className="size-3.5" strokeWidth={SW} aria-hidden /> : <TriangleAlert className="size-3.5" strokeWidth={SW} aria-hidden />}>
-          {block ? t.side.block : t.side.alert}
-        </Badge>
-        <span className="t-num text-[14px] font-bold">
-          #{d.seq} · {t.names.event[e[3]]} · {e[2]} · {e[4]}
-        </span>
-        <span className="t-num ml-auto text-[14px]">{d.score} pts</span>
-      </div>
-      {text && <p className="mt-3 leading-relaxed">{text}</p>}
-      {text && t.explanation[d.seq] && t.decisions.translated && <p className="mt-1 text-[13px] text-ink-2">{t.decisions.translated}</p>}
-      <ul className="mt-3 flex flex-col gap-1.5 border-t-2 border-dashed border-ink pt-3">
-        {d.reasons.map((r, i) => {
-          const remembered = r.fromSeq < d.seq;
-          return (
-            <li key={i} className="flex gap-2 text-[14px] leading-snug">
-              <span className="t-num w-7 shrink-0 font-bold">+{r.points}</span>
-              <span>
-                <b>{t.names.signal[r.kind] ?? r.kind}</b> · {t.names.agent[r.agent] ?? r.agent} · #{r.fromSeq}
-                {remembered && (
-                  <span className="ml-1.5 inline-block rounded-[4px] border-[1.5px] border-ink bg-ok px-1.5 text-[12px] font-bold">{t.decisions.remembered}</span>
-                )}
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      {d.trace && <TraceDetails t={t} d={d} trace={d.trace} />}
+    <article>
+      <h3 className="text-[1.5rem] font-bold leading-tight tracking-[-0.02em]">{t.decisions.head(block, d.seq)}</h3>
+      <p className="mt-1 text-ink-2">{t.decisions.meta(t.names.event[e[3]], e[2], e[4])}</p>
       {!e[9] && (
-        <p className="mt-3 flex items-center gap-1.5 text-[14px] font-bold">
-          <TriangleAlert className="size-4" strokeWidth={SW} aria-hidden /> {t.decisions.falseAlert}
+        <p className="mt-3">
+          <Status tone="warn" icon={<TriangleAlert className="size-[18px] shrink-0" strokeWidth={SW} aria-hidden />}>
+            {t.decisions.falseAlert}
+          </Status>
         </p>
       )}
+      {text && <p className="mt-5 max-w-[68ch] leading-[1.65]">{text}</p>}
+      {text && t.explanation[d.seq] && t.decisions.translated && <p className="small mt-2">{t.decisions.translated}</p>}
+      <h4 className="mt-7 font-semibold">{t.decisions.evidence(d.score)}</h4>
+      <ul className="mt-3 flex flex-col gap-3">
+        {d.reasons.map((r, i) => (
+          <li key={i} className="flex flex-wrap gap-x-3 gap-y-1.5">
+            <span className="w-7 shrink-0 font-semibold">+{r.points}</span>
+            <span className="flex-1">
+              <span className="font-medium">{t.names.signal[r.kind] ?? r.kind}</span>
+              <span className="small block">{t.decisions.from(t.names.agent[r.agent] ?? r.agent, r.fromSeq)}</span>
+            </span>
+            {r.fromSeq < d.seq && <span className="h-fit max-sm:ml-10 shrink-0 rounded-[6px] bg-brand-soft px-2 py-1 text-[14px] font-semibold leading-tight text-brand">{t.decisions.remembered}</span>}
+          </li>
+        ))}
+      </ul>
+      {d.trace && <TraceDetails t={t} d={d} trace={d.trace} />}
     </article>
   );
 }
@@ -52,26 +44,26 @@ function TraceDetails({ t, d, trace }: { t: Dict; d: PanelDecision; trace: NonNu
   const [es, en] = trace.guide.split(/ \(|\)$/); // la guía titula cada patrón «español (english)»
   const guide = t.locale.startsWith("en") ? (en ?? es) : es;
   return (
-    <details className="group mt-3 border-t-2 border-dashed border-ink pt-1 text-[14px]">
-      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 font-bold [&::-webkit-details-marker]:hidden">
+    <details className="group mt-5">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-semibold text-brand [&::-webkit-details-marker]:hidden">
         <ChevronRight className="size-5 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none" strokeWidth={SW} aria-hidden />
         {t.trace.open}
       </summary>
-      <ol className="flex list-decimal flex-col gap-1 pl-6 marker:font-bold">
+      <ol className="mt-1 flex list-decimal flex-col gap-1.5 pl-7 text-[16px] marker:text-ink-2">
         <li>{t.trace.recalled(d.memoryHits)}</li>
         <li>{t.trace.scored(d.score, d.action === "BLOCK" ? t.side.block : t.side.alert)}</li>
         <li>
-          {t.trace.guide} <b>{guide}</b>
+          {t.trace.guide} <span className="font-semibold">{guide}</span>
         </li>
         <li>{t.trace.wrote(n(trace.inputTokens), n(trace.outputTokens))}</li>
       </ol>
-      <dl className="t-num mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12px]">
-        <dt className="font-bold">{t.trace.id}</dt>
-        <dd className="break-all">{trace.messageId}</dd>
+      <dl className="small mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
+        <dt>{t.trace.id}</dt>
+        <dd className="break-all font-mono text-[14px] text-ink">{trace.messageId}</dd>
         {trace.reportHash && (
           <>
-            <dt className="font-bold">{t.trace.report}</dt>
-            <dd className="break-all">{trace.reportHash}</dd>
+            <dt>{t.trace.report}</dt>
+            <dd className="break-all font-mono text-[14px] text-ink">{trace.reportHash}</dd>
           </>
         )}
       </dl>

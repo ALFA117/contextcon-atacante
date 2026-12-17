@@ -11,34 +11,32 @@ export function WeekTwoBlock({ lang = "es" }: { lang?: Lang }) {
     { label: t.firstBlock, a: run.forget.farmFirstBlock, b: run.remember.farmFirstBlock },
   ];
   return (
-    <section id="semana-2" aria-labelledby="semana-2-titulo" className="bg-bad py-14 sm:py-20">
+    <section id="semana-2" aria-labelledby="semana-2-titulo" className="section bg-brand-soft">
       <div className="wrap">
-        <h2 id="semana-2-titulo" className="t-display max-w-[14ch] text-[clamp(2.2rem,6vw,5.2rem)]">
+        <h2 id="semana-2-titulo" className="h2 max-w-[30ch]">
           {t.title}
         </h2>
-        <p className="mt-5 max-w-[62ch] text-lg">{t.sub}</p>
-        <div className="mt-10 grid gap-y-8 sm:grid-cols-3">
+        <p className="lead mt-4 max-w-[60ch]">{t.sub}</p>
+        <div className="mt-12 grid gap-10 md:grid-cols-3">
           {rows.map((r) => (
-            <dl key={r.label} className="flex flex-col-reverse justify-end gap-2 border-ink sm:border-l-[3px] sm:px-6 sm:first:border-l-0 sm:first:pl-0">
-              <dt className="max-w-[22ch] text-lg font-bold leading-snug">{r.label}</dt>
-              <dd className="t-display flex items-center gap-3 text-[clamp(4.5rem,11vw,9rem)]">
-                <span className="opacity-60">
-                  <span className="sr-only">{t.forget}: </span>
-                  {r.a}
+            <dl key={r.label}>
+              <dt className="max-w-[24ch] font-semibold">{r.label}</dt>
+              <dd className="mt-4 flex items-end gap-5">
+                <span className="flex flex-col gap-1">
+                  <span className="fig-1 text-ink-2">{r.a}</span>
+                  <span className="small">{t.forget}</span>
                 </span>
-                <ArrowRight className="size-[0.36em] shrink-0" strokeWidth={3} aria-hidden />
-                <span className="rounded-md border-[4px] border-ink bg-ok px-[0.14em] pb-[0.03em] pt-[0.06em]">
-                  <span className="sr-only">{t.remember}: </span>
-                  {r.b}
+                <ArrowRight className="mb-9 size-6 shrink-0 text-ink-2" strokeWidth={2} aria-hidden />
+                <span className="flex flex-col gap-1">
+                  <span className="fig-1 text-brand">{r.b}</span>
+                  <span className="small">{t.remember}</span>
                 </span>
               </dd>
             </dl>
           ))}
         </div>
-        <p className="mt-10 max-w-[62ch] text-lg font-bold">{t.rule}</p>
-        <p className="mt-2 text-[14px]">
-          {t.key} {t.source(run.seed, run.playbook.patterns, run.playbook.searches)}
-        </p>
+        <p className="mt-12 max-w-[64ch]">{t.rule}</p>
+        <p className="small mt-3">{t.source(run.seed, run.playbook.patterns, run.playbook.searches)}</p>
       </div>
     </section>
   );
