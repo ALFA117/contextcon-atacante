@@ -191,125 +191,125 @@ On its own, that login looks perfectly normal.
 But it uses the same phone as the device farm. Meko remembers. Account frozen.
 
 49
-00:02:33,396 --> 00:02:34,846
-Look at the green threads:
+00:02:33,396 --> 00:02:34,658
+Look at these threads:
 
 50
-00:02:34,921 --> 00:02:38,346
+00:02:34,708 --> 00:02:38,096
 those connections only exist because the agents share memory.
 
 51
-00:02:40,168 --> 00:02:44,780
+00:02:39,928 --> 00:02:44,540
 Every alert and block comes with an explanation a judge can read in twenty seconds:
 
 52
-00:02:44,843 --> 00:02:48,328
+00:02:44,603 --> 00:02:48,088
 which agents saw what, in which event, and which pattern from our
 
 53
-00:02:48,368 --> 00:02:51,018
+00:02:48,128 --> 00:02:50,778
 fraud guide in Meko's knowledge base applies.
 
 54
-00:02:51,130 --> 00:02:55,980
+00:02:50,890 --> 00:02:55,740
 Every decision is also stored in Meko as a trace, with a full incident report.
 
 55
-00:02:57,800 --> 00:03:01,350
+00:02:57,560 --> 00:03:01,110
 A week later, the same gang comes back for different customers.
 
 56
-00:03:01,462 --> 00:03:06,237
+00:03:01,222 --> 00:03:05,998
 But confirmed patterns now live in their own Meko datapack, as collective memory.
 
 57
-00:03:06,350 --> 00:03:09,100
+00:03:06,110 --> 00:03:08,860
 Without them, the farm gets into two accounts.
 
 58
-00:03:09,212 --> 00:03:10,675
+00:03:08,972 --> 00:03:10,435
 With them, zero.
 
 59
-00:03:10,788 --> 00:03:13,112
+00:03:10,548 --> 00:03:12,872
 And a memory alone never blocks anyone:
 
 60
-00:03:13,225 --> 00:03:15,125
+00:03:12,985 --> 00:03:14,885
 it always takes a signal from today.
 
 61
-00:03:16,944 --> 00:03:18,594
+00:03:16,704 --> 00:03:18,354
 And it is not one lucky run.
 
 62
-00:03:18,706 --> 00:03:22,742
+00:03:18,467 --> 00:03:22,502
 On two hundred new seeds, in a local simulation, shared memory stops
 
 63
-00:03:22,782 --> 00:03:25,332
+00:03:22,542 --> 00:03:25,092
 almost five of five attacks on average.
 
 64
-00:03:25,444 --> 00:03:29,066
+00:03:25,204 --> 00:03:28,826
 Give the agents all three days of memory but keep them apart, and they
 
 65
-00:03:29,106 --> 00:03:31,069
+00:03:28,866 --> 00:03:30,829
 still never stop the phishing attack.
 
 66
-00:03:31,182 --> 00:03:33,219
+00:03:30,942 --> 00:03:32,979
 Remembering longer is not enough.
 
 67
-00:03:33,332 --> 00:03:34,469
+00:03:33,092 --> 00:03:34,229
 They have to share.
 
 68
-00:03:36,280 --> 00:03:37,580
+00:03:36,040 --> 00:03:37,340
 We use all of Meko:
 
 69
-00:03:37,793 --> 00:03:41,293
+00:03:37,553 --> 00:03:41,053
 shared memory for the signals, the knowledge base for the fraud guide,
 
 70
-00:03:41,355 --> 00:03:45,552
+00:03:41,115 --> 00:03:45,313
 conversations for decision traces, artifacts for incident reports, and
 
 71
-00:03:45,592 --> 00:03:47,705
+00:03:45,353 --> 00:03:47,465
 token tracking for every explanation.
 
 72
-00:03:47,818 --> 00:03:49,680
+00:03:47,578 --> 00:03:49,440
 The result on a real Meko run:
 
 73
-00:03:49,868 --> 00:03:53,390
+00:03:49,628 --> 00:03:53,150
 five out of five attacks stopped before any money left, versus two
 
 74
-00:03:53,430 --> 00:03:54,755
+00:03:53,190 --> 00:03:54,515
 without shared memory.
 
 75
-00:03:54,868 --> 00:03:57,655
+00:03:54,628 --> 00:03:57,415
 Nothing stolen, instead of eighty-four thousand.
 
 76
-00:03:57,768 --> 00:04:01,405
+00:03:57,528 --> 00:04:01,165
 Zero legitimate users frozen, and only one false alert.
 
 77
-00:04:03,224 --> 00:04:04,636
+00:04:02,984 --> 00:04:04,396
 Attackers are patient.
 
 78
-00:04:04,749 --> 00:04:06,312
+00:04:04,509 --> 00:04:06,072
 Now our agents remember.
 
 79
-00:04:06,424 --> 00:04:07,712
+00:04:06,184 --> 00:04:07,472
 This is Mou Memory.

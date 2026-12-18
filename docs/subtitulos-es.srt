@@ -151,161 +151,161 @@ Con Meko, el aparato nuevo y los cambios se conectan y la cuenta se
 congela antes del retiro.
 
 39
-00:02:04,296 --> 00:02:05,843
+00:02:04,296 --> 00:02:05,846
 Y este es el que importa.
 
 40
-00:02:05,893 --> 00:02:10,443
+00:02:05,896 --> 00:02:10,455
 Una subred extranjera prueba una cuenta cada dos horas durante dos días.
 
 41
-00:02:10,493 --> 00:02:14,915
+00:02:10,505 --> 00:02:14,937
 En el evento 456, Meko ya la vio fallar en cinco cuentas a lo largo de
 
 42
-00:02:14,965 --> 00:02:18,109
+00:02:14,987 --> 00:02:18,137
 horas, y el Investigador la nombra: campaña lenta.
 
 43
-00:02:18,159 --> 00:02:22,133
+00:02:18,187 --> 00:02:22,170
 Mil doscientos eventos después, el atacante vuelve por un proxy
 
 44
-00:02:22,183 --> 00:02:25,455
+00:02:22,220 --> 00:02:25,499
 residencial mexicano, desde la ciudad de la víctima.
 
 45
-00:02:25,505 --> 00:02:30,374
+00:02:25,549 --> 00:02:30,428
 Por sí solo, ese acceso se ve normal, pero usa el mismo celular de la granja.
 
 46
-00:02:30,424 --> 00:02:32,610
+00:02:30,478 --> 00:02:32,669
 Meko lo recuerda. Cuenta congelada.
 
 47
-00:02:32,660 --> 00:02:34,080
-Miren los hilos verdes:
+00:02:32,719 --> 00:02:33,821
+Miren estos hilos:
 
 48
-00:02:34,130 --> 00:02:38,296
+00:02:33,871 --> 00:02:38,046
 esas conexiones solo existen porque los agentes comparten memoria.
 
 49
-00:02:40,168 --> 00:02:44,603
+00:02:39,928 --> 00:02:44,363
 Cada alerta y bloqueo trae una explicación que un juez lee en veinte segundos:
 
 50
-00:02:44,653 --> 00:02:48,570
+00:02:44,413 --> 00:02:48,330
 qué agentes vieron qué, en qué evento y qué patrón de nuestra guía de
 
 51
-00:02:48,620 --> 00:02:51,503
+00:02:48,380 --> 00:02:51,263
 fraude, en la base de conocimiento de Meko, aplica.
 
 52
-00:02:51,553 --> 00:02:55,930
+00:02:51,313 --> 00:02:55,690
 Cada decisión también queda en Meko como traza, con un reporte del incidente.
 
 53
-00:02:57,800 --> 00:03:01,509
+00:02:57,560 --> 00:03:01,269
 Una semana después, la misma banda vuelve contra otros clientes.
 
 54
-00:03:01,559 --> 00:03:05,561
+00:03:01,319 --> 00:03:05,321
 Pero los patrones confirmados ya viven en su propio datapack de Meko,
 
 55
-00:03:05,611 --> 00:03:06,912
+00:03:05,371 --> 00:03:06,672
 como memoria colectiva.
 
 56
-00:03:06,962 --> 00:03:09,320
+00:03:06,722 --> 00:03:09,080
 Sin ellos, la granja entra a dos cuentas.
 
 57
-00:03:09,370 --> 00:03:10,553
+00:03:09,130 --> 00:03:10,313
 Con ellos, a ninguna.
 
 58
-00:03:10,603 --> 00:03:12,961
+00:03:10,363 --> 00:03:12,721
 Y un recuerdo solo nunca bloquea a nadie:
 
 59
-00:03:13,011 --> 00:03:15,075
+00:03:12,771 --> 00:03:14,835
 siempre hace falta una señal de hoy.
 
 60
-00:03:16,944 --> 00:03:18,607
+00:03:16,704 --> 00:03:18,367
 Y no es suerte de una corrida.
 
 61
-00:03:18,657 --> 00:03:22,374
+00:03:18,417 --> 00:03:22,134
 En doscientas semillas nuevas, en una simulación local, la memoria
 
 62
-00:03:22,424 --> 00:03:25,628
+00:03:22,184 --> 00:03:25,388
 compartida frena en promedio casi cinco de cinco ataques.
 
 63
-00:03:25,678 --> 00:03:29,281
+00:03:25,438 --> 00:03:29,041
 Si a los agentes les das los tres días de memoria pero los dejas
 
 64
-00:03:29,331 --> 00:03:31,964
+00:03:29,091 --> 00:03:31,724
 separados, siguen sin frenar nunca el phishing.
 
 65
-00:03:32,014 --> 00:03:33,220
+00:03:31,774 --> 00:03:32,980
 Recordar más no basta.
 
 66
-00:03:33,270 --> 00:03:34,419
+00:03:33,030 --> 00:03:34,179
 Tienen que compartir.
 
 67
-00:03:36,280 --> 00:03:37,235
+00:03:36,040 --> 00:03:36,995
 Usamos todo Meko:
 
 68
-00:03:37,285 --> 00:03:41,373
+00:03:37,045 --> 00:03:41,133
 memoria compartida para las señales, base de conocimiento para la guía
 
 69
-00:03:41,423 --> 00:03:45,039
+00:03:41,183 --> 00:03:44,799
 de fraude, conversaciones para las trazas, artefactos para los
 
 70
-00:03:45,089 --> 00:03:47,994
+00:03:44,849 --> 00:03:47,754
 reportes y conteo de tokens para cada explicación.
 
 71
-00:03:48,044 --> 00:03:50,477
+00:03:47,804 --> 00:03:50,237
 El resultado en una corrida real con Meko:
 
 72
-00:03:50,527 --> 00:03:54,438
+00:03:50,287 --> 00:03:54,198
 cinco de cinco ataques frenados antes de que saliera dinero, contra
 
 73
-00:03:54,488 --> 00:03:56,034
+00:03:54,248 --> 00:03:55,794
 dos sin memoria compartida.
 
 74
-00:03:56,084 --> 00:03:57,926
+00:03:55,844 --> 00:03:57,686
 Nada robado, en lugar de 84 mil.
 
 75
-00:03:57,976 --> 00:04:01,355
+00:03:57,736 --> 00:04:01,115
 Ningún usuario legítimo bloqueado y solo una alerta falsa.
 
 76
-00:04:03,224 --> 00:04:04,745
+00:04:02,984 --> 00:04:04,505
 Los atacantes son pacientes.
 
 77
-00:04:04,795 --> 00:04:06,596
+00:04:04,555 --> 00:04:06,356
 Ahora nuestros agentes recuerdan.
 
 78
-00:04:06,646 --> 00:04:07,662
+00:04:06,406 --> 00:04:07,422
 Esto es Mou Memory.
