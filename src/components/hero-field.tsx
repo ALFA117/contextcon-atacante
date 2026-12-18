@@ -167,9 +167,9 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
   };
 
   return (
-    <section id="inicio" className="wrap grid items-center gap-x-14 gap-y-10 py-10 lg:min-h-[calc(100svh-65px)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-12">
+    <section id="inicio" aria-labelledby="inicio-title" className="wrap grid items-center gap-x-14 gap-y-10 py-10 lg:min-h-[calc(100svh-65px)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-12">
       <div>
-        <h1 className="h1">{t.h1}</h1>
+        <h1 id="inicio-title" className="h1">{t.h1}</h1>
         <p className="lead mt-6 max-w-[42ch]">{t.lead}</p>
         <div className="mt-8 flex flex-wrap gap-3">
           <a href="#repeticion" className={`${buttonClass("primary")} max-sm:flex-1 max-sm:px-3`}>

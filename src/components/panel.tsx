@@ -251,8 +251,8 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
       </section>
 
       {/* 2. Ataque por ataque, sobre las 72 horas */}
-      <section id="ataques" className="section wrap">
-        <h2 className="h2 mb-12 max-w-[30ch]">{t.attacks.title}</h2>
+      <section id="ataques" aria-labelledby="ataques-title" className="section wrap">
+        <h2 id="ataques-title" className="h2 mb-12 max-w-[30ch]">{t.attacks.title}</h2>
         <Attacks t={t} data={data} iso={iso} sha={sha} cursor={shown} />
       </section>
 
