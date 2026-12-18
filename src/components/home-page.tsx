@@ -22,6 +22,7 @@ async function hero() {
       shaStolen: d.shared.metrics.stolen,
       isoInTime: d.isolated.metrics.blockedInTime,
       shaInTime: d.shared.metrics.blockedInTime,
+      shaFalseAlerts: d.shared.metrics.falseAlerts,
     },
   };
 }

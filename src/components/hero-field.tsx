@@ -19,7 +19,7 @@ const BAD = "#c42a1a";
 
 /* Portada: los eventos reales de la corrida. A oscuras, un agente solo ilumina sus últimas 2 horas;
    con la memoria compartida se prende la luz y aparecen los hilos que unen eventos lejanos. */
-export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData; stats: { events: number; attacks: number; isoStolen: number; shaStolen: number; isoInTime: number; shaInTime: number } }) {
+export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData; stats: { events: number; attacks: number; isoStolen: number; shaStolen: number; isoInTime: number; shaInTime: number; shaFalseAlerts: number } }) {
   const t = DICT[lang].hero;
   const reduced = useReducedMotion();
   const [lit, setLit] = useState(false);
@@ -185,7 +185,7 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-5">
           <div aria-live="polite">
             <p className={`fig-1 ${lit ? "memo w-fit" : "text-bad"}`}>{money(lit ? stats.shaStolen : stats.isoStolen)}</p>
-            <p className="mt-1.5 font-medium">{t.result(lit ? stats.shaInTime : stats.isoInTime, stats.attacks)}</p>
+            <p className="mt-1.5 font-medium">{t.result(lit ? stats.shaInTime : stats.isoInTime, stats.attacks, lit ? stats.shaFalseAlerts : 0)}</p>
           </div>
           <Segmented label={t.switch} value={lit} onChange={pick} className="w-full sm:w-auto sm:shrink-0" options={[{ value: false, label: t.off }, { value: true, label: t.on }]} />
         </div>
