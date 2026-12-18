@@ -189,7 +189,7 @@ const es = {
   },
   robust: {
     title: "Probado en 200 corridas, no en una",
-    sub: "Cada punto es una corrida completa con otros clientes y otras horas. Las reglas no se ajustaron con ellas.",
+    sub: "Cada punto es una corrida completa con otros clientes y otras horas; las que terminan con el mismo monto se apilan en una raya. Las reglas no se ajustaron con ellas.",
     silos: "Solos, 2 horas",
     silosLong: "Solos, 3 días",
     shared: "Memoria compartida",
@@ -400,7 +400,7 @@ const en: Dict = {
   },
   robust: {
     title: "Tested on 200 runs, not one",
-    sub: "Each dot is one full run with different customers and timings. The rules were not tuned on them.",
+    sub: "Each dot is one full run with different customers and timings; runs that end with the same amount stack into a bar. The rules were not tuned on them.",
     silos: "Alone, 2 hours",
     silosLong: "Alone, 3 days",
     shared: "Shared memory",

@@ -30,6 +30,11 @@ export function RobustnessBlock({ lang = "es" }: { lang?: Lang }) {
               <line x1="0" x2={W} y1={H} y2={H} stroke="var(--line-strong)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
               <path d={dots(r.d.stolenBySeed)} stroke={r.color} strokeOpacity="0.55" strokeWidth="6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
             </svg>
+            {/* En celular el eje común de abajo no se ve: cada gráfica lleva sus extremos. */}
+            <div className="small -mt-3 flex justify-between lg:hidden" aria-hidden>
+              <span>$0</span>
+              <span>$90,000</span>
+            </div>
             <dl className="grid grid-cols-[1.35fr_1fr_1fr] gap-4">
               {[
                 [t.stolen, money(r.d.stolenMean), r.text],
