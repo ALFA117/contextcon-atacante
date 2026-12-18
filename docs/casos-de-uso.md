@@ -25,7 +25,7 @@ El ciclo de mejoras toma el primer caso que no esté en OK, lo prueba, lo arregl
 | 17 | Jurado escéptico | Busca trampas en las cifras | Datos sintéticos etiquetados, alertas falsas visibles, control con 3 días de memoria | OK | 17-dic: la portada con Meko ahora dice «con 1 alerta falsa» junto al $0 |
 | 18 | Jurado | Llega a «Una semana después» | Entiende la memoria colectiva y de dónde salen los números | OK | 17-dic: dice el datapack, la semilla 7 y las 2 búsquedas; regla del recuerdo explicada |
 | 19 | Jurado | Llega a «Probado en 200 corridas» | Entiende la gráfica sin leer el README y sabe que es local | OK | 17-dic: eje $0–$90,000 también en celular y se explica que las rayas son corridas apiladas |
-| 20 | Jurado | Ve el video y la presentación | Mismo logo, colores, cifras y textos que el sitio | Por revisar | 17-dic: video y presentación rehechos con el elefante; falta revisión cuadro por cuadro |
+| 20 | Jurado | Ve el video y la presentación | Mismo logo, colores, cifras y textos que el sitio | OK | 17-dic: 25 cuadros del video y 11 diapositivas revisados; la diapositiva 10 ahora da el comando que corre sin llaves |
 
 ## Bitácora del ciclo
 - 17-dic: auditoría creada. Probados 1 a 9, 12, 13, 14 y 16. Arreglado el enlace directo en las corridas locales (caso 8).
@@ -35,3 +35,5 @@ El ciclo de mejoras toma el primer caso que no esté en OK, lo prueba, lo arregl
 - 17-dic, vuelta 3: la CI marcó lint en la 404 global (`<a>` en vez de `Link`); corregido. Desde ahora el lint se lee completo, sin recortar la salida.
 - 17-dic, vuelta 4: caso 17. Lo sintético, el control de 3 días y las 200 corridas locales ya estaban dichos. Faltaba el costo en la cifra principal: la portada mostraba $0 sin la alerta falsa; ahora sale en la misma frase, leída de los datos.
 - 17-dic, vuelta 5: casos 18 y 19. «Una semana después» sin cambios. En «200 corridas» el celular no mostraba la escala y las rayas no se explicaban; agregado el eje en cada gráfica y una frase en el subtítulo.
+- 17-dic, vuelta 6: caso 20. Video (250.6 s, −16.2 LUFS, pico −1.5 dBFS) y presentación con el mismo logo, colores y cifras. La diapositiva 10 pedía `--meko --explain`, que necesita llaves; ahora dice `pnpm run:compare 42`. El video no muestra el selector ni la frase de la alerta falsa porque se grabó antes, pero sus cifras coinciden.
+- 17-dic: los 20 casos en OK. Ciclo terminado.
