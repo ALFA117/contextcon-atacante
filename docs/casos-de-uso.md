@@ -1,0 +1,31 @@
+# Auditoría por casos de uso
+
+Cada caso se prueba de verdad (navegador, terminal o lectura del repositorio) antes de marcarlo.
+Estados: **OK** (probado y sin fallas), **Mejorar** (funciona, pero hay algo que arreglar), **Por revisar** (aún no se prueba en esta auditoría).
+El ciclo de mejoras toma el primer caso que no esté en OK, lo prueba, lo arregla, lo verifica, lo sube y anota aquí el resultado.
+
+| # | Quién | Caso de uso | Qué debe pasar | Estado | Nota |
+|---|---|---|---|---|---|
+| 1 | Jurado | Abre el enlace en computadora | En 10 segundos entiende el problema, ve $84,500 contra $0 y sabe qué botón pulsar | OK | 17-dic: portada revisada a 1440 px |
+| 2 | Jurado | Abre el enlace en el celular | Todo se lee sin hacer zoom, nada se sale de la pantalla a 380 y 320 px | OK | 17-dic: sin desbordes con las tres corridas |
+| 3 | Jurado | Pulsa «Reproducir» | Los dos tableros avanzan, se ven bloqueos y robos, la velocidad cambia | OK | 17-dic: a 15× avanzó a 537 eventos en 3 s y pausa bien |
+| 4 | Jurado | Pulsa «Ver el final» | Ve el total de cada sistema y un aviso que se cierra solo | OK | 17-dic |
+| 5 | Jurado | Cambia de corrida (42, 7, 1337) | Cambian los datos, el texto dice si es Meko o local, nada se mezcla | OK | 17-dic: selector nuevo, con pruebas |
+| 6 | Jurado | Abre una decisión | Entiende por qué se bloqueó: explicación, pistas con puntos y qué vino de la memoria | OK | 17-dic: en las corridas locales dice que no hay texto del Investigador |
+| 7 | Jurado técnico | Abre «Ver la traza guardada en Meko» | Ve id de traza y hash del reporte, y puede comprobarlos | OK | 17-dic: id de traza y hash visibles |
+| 8 | Cualquiera | Abre un enlace directo como `/#evento-1653` | Llega a la repetición en ese evento con su decisión abierta | OK | 17-dic: arreglado; en las semillas 7 y 1337 ya no se escribe un enlace que abría otro evento de la 42 |
+| 9 | Cualquiera | Comparte el enlace en WhatsApp o X | Sale la imagen con el elefante, el título y las cifras | OK | 17-dic: etiquetas og completas en / y /en; falta probar el envío real en WhatsApp (Edgar) |
+| 10 | Usuario de teclado | Recorre la página solo con teclado | Foco visible, orden lógico, todo se activa con Enter, espacio o flechas | Por revisar | |
+| 11 | Usuario de lector de pantalla | Escucha la página | Encabezados en orden, botones con nombre, cambios anunciados | Por revisar | |
+| 12 | Persona sensible al movimiento | Tiene activado «reducir movimiento» | Nada se anima de más y se entiende igual | OK | 17-dic: 0 animaciones activas con reducir movimiento |
+| 13 | Jurado con mala conexión | Los datos tardan o fallan | Ve un esqueleto con la forma real y, si falla, un error con botón de reintentar | OK | 17-dic: con la red cortada sale el error con reintentar |
+| 14 | Jurado que lee inglés | Abre `/en` | Ningún texto queda en español; fechas y cifras en formato inglés | OK | 17-dic: sin palabras en español en /en |
+| 15 | Jurado técnico | Lee el README en GitHub | Entiende qué es, cómo funciona y cómo correrlo en 2 minutos | Por revisar | Falta subir la vista previa de GitHub (lo hace Edgar) |
+| 16 | Jurado técnico | Corre el proyecto sin llaves | `pnpm install`, `pnpm test` y `pnpm run:compare 42` funcionan sin `.env.local` | OK | 17-dic: clon limpio sin llaves, 35 pruebas y $84,500 contra $0 |
+| 17 | Jurado escéptico | Busca trampas en las cifras | Datos sintéticos etiquetados, alertas falsas visibles, control con 3 días de memoria | Por revisar | |
+| 18 | Jurado | Llega a «Una semana después» | Entiende la memoria colectiva y de dónde salen los números | Por revisar | |
+| 19 | Jurado | Llega a «Probado en 200 corridas» | Entiende la gráfica sin leer el README y sabe que es local | Por revisar | |
+| 20 | Jurado | Ve el video y la presentación | Mismo logo, colores, cifras y textos que el sitio | Por revisar | 17-dic: video y presentación rehechos con el elefante; falta revisión cuadro por cuadro |
+
+## Bitácora del ciclo
+- 17-dic: auditoría creada. Probados 1 a 9, 12, 13, 14 y 16. Arreglado el enlace directo en las corridas locales (caso 8).

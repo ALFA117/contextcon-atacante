@@ -278,7 +278,8 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
                         data-seq={d.seq}
                         onClick={() => {
                           setSelected(d.seq);
-                          history.replaceState(null, "", `#evento-${d.seq}`);
+                          // Los enlaces directos apuntan a la corrida 42; en las otras no se escribe para no abrir otro evento.
+                          if (data.seed === 42) history.replaceState(null, "", `#evento-${d.seq}`);
                         }}
                         aria-pressed={on}
                         className={`flex min-h-[60px] w-full cursor-pointer items-center gap-3 rounded-control px-3 text-left leading-tight transition-colors max-lg:pr-5 ${on ? "bg-paper shadow-[inset_0_0_0_2px_var(--brand)]" : "max-lg:bg-paper hover:bg-ink/6"}`}
