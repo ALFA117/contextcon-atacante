@@ -20,7 +20,7 @@ El ciclo de mejoras toma el primer caso que no esté en OK, lo prueba, lo arregl
 | 12 | Persona sensible al movimiento | Tiene activado «reducir movimiento» | Nada se anima de más y se entiende igual | OK | 17-dic: 0 animaciones activas con reducir movimiento |
 | 13 | Jurado con mala conexión | Los datos tardan o fallan | Ve un esqueleto con la forma real y, si falla, un error con botón de reintentar | OK | 17-dic: con la red cortada sale el error con reintentar |
 | 14 | Jurado que lee inglés | Abre `/en` | Ningún texto queda en español; fechas y cifras en formato inglés | OK | 17-dic: sin palabras en español en /en |
-| 15 | Jurado técnico | Lee el README en GitHub | Entiende qué es, cómo funciona y cómo correrlo en 2 minutos | Por revisar | Falta subir la vista previa de GitHub (lo hace Edgar) |
+| 15 | Jurado técnico | Lee el README en GitHub | Entiende qué es, cómo funciona y cómo correrlo en 2 minutos | OK | 17-dic: todos los enlaces y comandos existen; ordenado el párrafo del selector. Falta que Edgar suba la vista previa de GitHub |
 | 16 | Jurado técnico | Corre el proyecto sin llaves | `pnpm install`, `pnpm test` y `pnpm run:compare 42` funcionan sin `.env.local` | OK | 17-dic: clon limpio sin llaves, 35 pruebas y $84,500 contra $0 |
 | 17 | Jurado escéptico | Busca trampas en las cifras | Datos sintéticos etiquetados, alertas falsas visibles, control con 3 días de memoria | Por revisar | |
 | 18 | Jurado | Llega a «Una semana después» | Entiende la memoria colectiva y de dónde salen los números | Por revisar | |
@@ -31,3 +31,4 @@ El ciclo de mejoras toma el primer caso que no esté en OK, lo prueba, lo arregl
 - 17-dic: auditoría creada. Probados 1 a 9, 12, 13, 14 y 16. Arreglado el enlace directo en las corridas locales (caso 8).
 - 17-dic, vuelta 1: caso 10. La línea de tiempo solo respondía a las flechas; se agregaron las demás teclas estándar de un control deslizante.
 - 17-dic, vuelta 2: caso 11. `/en` salía con `<html lang="es">`; ahora cada idioma tiene su layout raíz y hay una 404 global. Las secciones sin nombre ya se anuncian.
+- 17-dic, vuelta 3: caso 15. README revisado: enlaces y comandos existen y corren sin llaves (ver caso 16). Movido el párrafo del selector después de la nota sobre las reglas.

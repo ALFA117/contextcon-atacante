@@ -48,9 +48,9 @@ Three decisions step by step, with their Meko trace ids: [docs/decision-walkthro
 
 In seed 1337 the farm takes $4,500 before its third login, which is the first moment memory can recognize it.
 
-The live demo lets you switch between seeds 42, 7 and 1337. Seed 42 is the real Meko run, with explanations and traces; 7 and 1337 are local replays with the current rules, labeled as such on the page.
-
 Seed 42 uses the current rules. Seeds 7 and 1337 were recorded on Meko with the earlier rules; replayed locally with the current ones they stop the same attacks and lose the same money, with 1 and 8 false alerts and no false blocks. We did not repeat them on Meko because of the free plan's search limit.
+
+The live demo lets you switch between seeds 42, 7 and 1337. Seed 42 is the real Meko run, with explanations and traces; 7 and 1337 are local replays with the current rules, labeled as such on the page.
 
 ### 200 more seeds, with a control
 `pnpm run:robustness` repeats the experiment on seeds 301 to 500, which were never used to tune the rules. It uses **local** shared memory with the same rules, not Meko.
