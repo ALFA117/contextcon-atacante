@@ -37,3 +37,4 @@ El ciclo de mejoras toma el primer caso que no esté en OK, lo prueba, lo arregl
 - 17-dic, vuelta 5: casos 18 y 19. «Una semana después» sin cambios. En «200 corridas» el celular no mostraba la escala y las rayas no se explicaban; agregado el eje en cada gráfica y una frase en el subtítulo.
 - 17-dic, vuelta 6: caso 20. Video (250.6 s, −16.2 LUFS, pico −1.5 dBFS) y presentación con el mismo logo, colores y cifras. La diapositiva 10 pedía `--meko --explain`, que necesita llaves; ahora dice `pnpm run:compare 42`. El video no muestra el selector ni la frase de la alerta falsa porque se grabó antes, pero sus cifras coinciden.
 - 17-dic: los 20 casos en OK. Ciclo terminado.
+- 17-dic: el aviso vacío de decisiones pedía pulsar «Reproducir» aunque ya se reproducía; ahora dice en qué evento llega la primera y cambia según esté en pausa o reproduciendo. Las zonas en blanco reportadas solo pasaban en el servidor de desarrollo, no en producción.

@@ -264,7 +264,7 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
           </h2>
           <p className="lead mt-4 max-w-[56ch]">{t.decisions.sub}</p>
           {flagged.length === 0 ? (
-            <EmptyState icon={<ShieldCheck className="size-6 text-brand" strokeWidth={SW} aria-hidden />} title={t.decisions.emptyTitle} hint={t.decisions.emptyHint} />
+            <EmptyState icon={<ShieldCheck className="size-6 text-brand" strokeWidth={SW} aria-hidden />} title={t.decisions.emptyTitle} hint={t.decisions.emptyHint(sha.run.decisions[0]?.seq ?? 0, playing)} />
           ) : (
             <div className="mt-10 grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8">
               <ul aria-label={t.decisions.list} className="-mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-2 sm:-mx-8 sm:px-8 lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:p-0">
