@@ -30,9 +30,10 @@ export function Timeline({ data, cursor, onSeek, t }: { data: PanelData; cursor:
       }}
       onKeyDown={(ev) => {
         const step = ev.shiftKey ? 100 : 10;
-        if (ev.key === "ArrowRight") onSeek(Math.min(n - 1, at + step));
-        else if (ev.key === "ArrowLeft") onSeek(Math.max(0, cursor - step));
-        else return;
+        // Teclas estándar de un control deslizante: flechas, Re Pág / Av Pág (saltos grandes), Inicio y Fin.
+        const to: Record<string, number> = { ArrowRight: at + step, ArrowUp: at + step, ArrowLeft: cursor - step, ArrowDown: cursor - step, PageUp: at + 100, PageDown: cursor - 100, Home: 0, End: n - 1 };
+        if (!(ev.key in to)) return;
+        onSeek(Math.max(0, Math.min(n - 1, to[ev.key])));
         ev.preventDefault();
       }}
     >

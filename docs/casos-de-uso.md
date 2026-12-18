@@ -15,7 +15,7 @@ El ciclo de mejoras toma el primer caso que no esté en OK, lo prueba, lo arregl
 | 7 | Jurado técnico | Abre «Ver la traza guardada en Meko» | Ve id de traza y hash del reporte, y puede comprobarlos | OK | 17-dic: id de traza y hash visibles |
 | 8 | Cualquiera | Abre un enlace directo como `/#evento-1653` | Llega a la repetición en ese evento con su decisión abierta | OK | 17-dic: arreglado; en las semillas 7 y 1337 ya no se escribe un enlace que abría otro evento de la 42 |
 | 9 | Cualquiera | Comparte el enlace en WhatsApp o X | Sale la imagen con el elefante, el título y las cifras | OK | 17-dic: etiquetas og completas en / y /en; falta probar el envío real en WhatsApp (Edgar) |
-| 10 | Usuario de teclado | Recorre la página solo con teclado | Foco visible, orden lógico, todo se activa con Enter, espacio o flechas | Por revisar | |
+| 10 | Usuario de teclado | Recorre la página solo con teclado | Foco visible, orden lógico, todo se activa con Enter, espacio o flechas | OK | 17-dic: 29 paradas en orden y con foco visible; la línea de tiempo ahora acepta Inicio, Fin y Re Pág / Av Pág |
 | 11 | Usuario de lector de pantalla | Escucha la página | Encabezados en orden, botones con nombre, cambios anunciados | Por revisar | |
 | 12 | Persona sensible al movimiento | Tiene activado «reducir movimiento» | Nada se anima de más y se entiende igual | OK | 17-dic: 0 animaciones activas con reducir movimiento |
 | 13 | Jurado con mala conexión | Los datos tardan o fallan | Ve un esqueleto con la forma real y, si falla, un error con botón de reintentar | OK | 17-dic: con la red cortada sale el error con reintentar |
@@ -29,3 +29,4 @@ El ciclo de mejoras toma el primer caso que no esté en OK, lo prueba, lo arregl
 
 ## Bitácora del ciclo
 - 17-dic: auditoría creada. Probados 1 a 9, 12, 13, 14 y 16. Arreglado el enlace directo en las corridas locales (caso 8).
+- 17-dic, vuelta 1: caso 10. La línea de tiempo solo respondía a las flechas; se agregaron las demás teclas estándar de un control deslizante.
