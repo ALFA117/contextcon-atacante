@@ -1,10 +1,12 @@
-# Mou Memory · ContextCon
+<p align="center"><img src="docs/marca/elefante.svg" width="88" alt="Logo de Mou Memory: un elefante, porque nunca olvida"></p>
+<h1 align="center">Mou Memory</h1>
 
-[Read this in English](README.md)
+**Agentes antifraude que comparten una memoria en Meko, para que un atacante paciente no se esconda entre sus ventanas de contexto.**
+ContextCon · Reto 3, *Remember the Attacker* · [Read this in English](README.md)
 
-**🔴 Demo en vivo: https://mou-memory.vercel.app**
+### ▶ [Demo en vivo](https://mou-memory.vercel.app): pulsa «Ver el final» y abre cualquier decisión
 
-**Mou Memory** es un sistema multiagente que detecta robos de cuenta compartiendo señales en **Meko** (reto *Remember the Attacker* de ContextCon).
+[![Portada de Mou Memory: $84,500 robados con agentes solos contra $0 con memoria compartida en Meko](docs/capturas/portada-es.png)](https://mou-memory.vercel.app)
 
 ## Estado
 - [x] Cliente de Meko por MCP (`src/lib/meko.ts`)

@@ -36,7 +36,7 @@ export async function ogImage(lang: Lang) {
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", padding: "52px 64px", background: "#fff", color: "#15170f", fontFamily: "Schibsted", fontWeight: 500 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 34, letterSpacing: -1 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img alt="" width={52} height={52} src={`data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${markSvg("#15170f", "#fff", "#c42a1a")}</svg>`).toString("base64")}`} />
+          <img alt="" width={52} height={52} src={`data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${markSvg("#15170f", "#c42a1a")}</svg>`).toString("base64")}`} />
           <div style={{ display: "flex", gap: 9 }}>
             <span style={{ fontWeight: 700 }}>Mou</span>
             <span>Memory</span>

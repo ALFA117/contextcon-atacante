@@ -1,9 +1,12 @@
-# Mou Memory
+<p align="center"><img src="docs/marca/elefante.svg" width="88" alt="Mou Memory logo: an elephant, because it never forgets"></p>
+<h1 align="center">Mou Memory</h1>
 
 **Fraud-detection agents that share one memory in Meko, so a patient attacker can't hide between their context windows.**
 ContextCon · Challenge 3, *Remember the Attacker* · [Leer en español](README.es.md)
 
 ### ▶ [Live demo](https://mou-memory.vercel.app/en): press "Jump to the end", then open any decision
+
+[![Mou Memory home page: $84,500 stolen with agents alone versus $0 with shared memory in Meko](docs/capturas/portada-en.png)](https://mou-memory.vercel.app/en)
 
 | Real Meko run, seed 42 (1,998 events, 5 hidden attacks) | Agents alone | Sharing memory in Meko |
 |---|---|---|
