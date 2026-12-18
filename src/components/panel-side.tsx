@@ -39,7 +39,7 @@ export function Side({ t, title, sub, tone, state, events, users, v, cursor }: {
       </div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
         <p className="flex items-baseline gap-2.5">
-          <span className={`fig-1 ${meko ? "text-brand" : state.stolen ? "text-bad" : ""}`}>{money(state.stolen)}</span>
+          <span className={`fig-1 ${meko ? "memo" : state.stolen ? "text-bad" : ""}`}>{money(state.stolen)}</span>
           <span className="font-medium">{t.side.stolen}</span>
         </p>
         <p className="small">

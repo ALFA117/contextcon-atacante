@@ -11,7 +11,7 @@ export function WeekTwoBlock({ lang = "es" }: { lang?: Lang }) {
     { label: t.firstBlock, a: run.forget.farmFirstBlock, b: run.remember.farmFirstBlock },
   ];
   return (
-    <section id="semana-2" aria-labelledby="semana-2-titulo" className="section bg-brand-soft">
+    <section id="semana-2" aria-labelledby="semana-2-titulo" className="section bg-brand-wash">
       <div className="wrap">
         <h2 id="semana-2-titulo" className="h2 max-w-[30ch]">
           {t.title}
@@ -28,7 +28,7 @@ export function WeekTwoBlock({ lang = "es" }: { lang?: Lang }) {
                 </span>
                 <ArrowRight className="mb-9 size-6 shrink-0 text-ink-2" strokeWidth={2} aria-hidden />
                 <span className="flex flex-col gap-1">
-                  <span className="fig-1 text-brand">{r.b}</span>
+                  <span className="fig-1 memo">{r.b}</span>
                   <span className="small">{t.remember}</span>
                 </span>
               </dd>

@@ -10,7 +10,7 @@
 
 ## 1. Gancho · 0:00 – 0:20
 
-**En pantalla:** la portada con «Agents alone»: la franja de 2 horas recorre los eventos y la cifra dice **$84,500** en rojo. Al decir «sharing one memory», clic en **«With Meko»**: aparecen los hilos verdes y la cifra cambia a **$0**.
+**En pantalla:** la portada con «Agents alone»: la franja de 2 horas recorre los eventos y la cifra dice **$84,500** en rojo. Al decir «sharing one memory», clic en **«With Meko»**: aparecen los hilos negros y la cifra cambia a **$0**.
 
 > **EN:** Same four AI agents. Same two thousand login events. Five hidden attacks. Working alone, they let the attackers walk away with eighty-four thousand pesos. Sharing one memory, they lose nothing. The only difference is memory.
 >
@@ -44,17 +44,17 @@
 
 ## 4. Demo · 1:25 – 3:20 (lo más importante)
 
-**Preparación:** recarga la página, baja a **«Los mismos tres días, con y sin memoria»**, deja la velocidad en **4×** y pulsa el botón verde **Reproducir**. Para saltar a un momento, haz clic o arrastra sobre la línea de tiempo (con el teclado: flechas); el número de evento sale abajo a la izquierda («Evento … de 1997»). Los dos bloques de abajo son **«Agentes solos»** y **«Con memoria en Meko»**, cada uno con su dinero robado.
+**Preparación:** recarga la página, baja a **«Los mismos tres días, con y sin memoria»**, deja la velocidad en **4×** y pulsa el botón negro **Reproducir**. Para saltar a un momento, haz clic o arrastra sobre la línea de tiempo (con el teclado: flechas); el número de evento sale abajo a la izquierda («Evento … de 1997»). Los dos bloques de abajo son **«Agentes solos»** y **«Con memoria en Meko»**, cada uno con su dinero robado.
 
 ### 4a. Los ataques fáciles los atrapan los dos · 1:25 – 1:50
-**En pantalla:** deja correr hasta el evento **#313** (relleno de credenciales) y luego hasta el **#719** (viaje imposible). En **«Ataque por ataque»** señala que las dos insignias de esas filas son verdes: **«frenado #313»** y **«frenado #719»** tanto en SOLOS como en CON MEKO.
+**En pantalla:** deja correr hasta el evento **#313** (relleno de credenciales) y luego hasta el **#719** (viaje imposible). En **«Ataque por ataque»** señala que las dos insignias de esas filas están en negro: **«frenado #313»** y **«frenado #719»** tanto en SOLOS como en CON MEKO.
 
 > **EN:** First, the easy ones. Fifteen failed logins from one IP in four minutes. A login from Moscow five minutes after one from Mexico. Both systems catch these. That's important: the comparison is fair. The difference shows up when the attack is spread across time.
 >
 > *ES: Primero los fáciles: quince intentos desde una IP en cuatro minutos, un acceso desde Moscú cinco minutos después de uno en México. Los dos sistemas los atrapan, y eso importa: la comparación es justa. La diferencia aparece cuando el ataque se reparte en el tiempo.*
 
 ### 4b. La granja de dispositivos · 1:50 – 2:15
-**En pantalla:** salta al **#676**. En la lista de ataques, fila «Granja de dispositivos»: solos en rojo (**robó $12,500**, al terminar) y con Meko en verde (**detenido en #676**). En **«Cada bloqueo trae su explicación»** toca el evento **676**.
+**En pantalla:** salta al **#676**. En la lista de ataques, fila «Granja de dispositivos»: solos en rojo (**robó $12,500**, al terminar) y con Meko en negro (**detenido en #676**). En **«Cada bloqueo trae su explicación»** toca el evento **676**.
 
 > **EN:** Here, one phone logs into eight different accounts, each from a different home IP, hours apart. Each login looks normal. Without shared memory, nobody notices. With Meko, the Investigator remembers that this same device already appeared as new in two other accounts, and blocks the third.
 >
@@ -69,13 +69,13 @@
 
 ### 4d. El ataque lento: el momento clave · 2:35 – 3:20
 **En pantalla:**
-1. Salta al **#456**: en el bloque **«Memoria en Meko»** la cuenta queda con candado verde. En «Decisiones» toca el chip **#456**.
+1. Salta al **#456**: en el bloque **«Memoria en Meko»** la cuenta queda con candado negro. En «Decisiones» toca el chip **#456**.
 2. Pulsa **Ver el final** (o salta al **#1653**): el atacante vuelve por un proxy mexicano con el aparato de la granja. En «Decisiones» toca **#1653** (ya viene seleccionada al final) y lee en voz alta un pedazo de la explicación.
-3. Cierra con **«Lo que Meko conecta»**, junto a la decisión: señala los **hilos verdes** justo cuando dices «Look at the green threads».
+3. Cierra con **«Lo que Meko conecta»**, junto a la decisión: señala los **hilos negros** justo cuando dices «Look at these threads».
 
-> **EN:** And this is the one that matters. A foreign subnet tries one account every two hours, for two days. At event four-fifty-six, Meko has seen it fail on five different accounts over hours, and the Investigator calls it what it is: a slow campaign. Twelve hundred events later, the attacker comes back through a Mexican residential proxy, from the victim's own city. On its own, that login looks perfectly normal. But it uses the same phone as the device farm. Meko remembers. Account frozen. Look at the green threads: those connections only exist because the agents share memory.
+> **EN:** And this is the one that matters. A foreign subnet tries one account every two hours, for two days. At event four-fifty-six, Meko has seen it fail on five different accounts over hours, and the Investigator calls it what it is: a slow campaign. Twelve hundred events later, the attacker comes back through a Mexican residential proxy, from the victim's own city. On its own, that login looks perfectly normal. But it uses the same phone as the device farm. Meko remembers. Account frozen. Look at these threads: those connections only exist because the agents share memory.
 >
-> *ES: Y este es el que importa. Una subred extranjera prueba una cuenta cada dos horas durante dos días. En el evento 456, Meko ya la vio fallar en cinco cuentas a lo largo de horas, y el Investigador la nombra: campaña lenta. Mil doscientos eventos después, el atacante vuelve por un proxy residencial mexicano, desde la ciudad de la víctima. Por sí solo, ese acceso se ve normal, pero usa el mismo celular de la granja. Meko lo recuerda. Cuenta congelada. Miren los hilos verdes: esas conexiones solo existen porque los agentes comparten memoria.*
+> *ES: Y este es el que importa. Una subred extranjera prueba una cuenta cada dos horas durante dos días. En el evento 456, Meko ya la vio fallar en cinco cuentas a lo largo de horas, y el Investigador la nombra: campaña lenta. Mil doscientos eventos después, el atacante vuelve por un proxy residencial mexicano, desde la ciudad de la víctima. Por sí solo, ese acceso se ve normal, pero usa el mismo celular de la granja. Meko lo recuerda. Cuenta congelada. Miren estos hilos: esas conexiones solo existen porque los agentes comparten memoria.*
 
 ---
 
@@ -91,7 +91,7 @@
 
 ## 6. Semana 2: la banda vuelve · 3:40 – 4:00
 
-**En pantalla:** la sección de la semana 2: primero el número de la izquierda (sin recordar) y luego el verde (recordando).
+**En pantalla:** la sección de la semana 2: primero el número de la izquierda (sin recordar) y luego el resaltado en lima (recordando).
 
 > **EN:** A week later, the same gang comes back for different customers. But confirmed patterns now live in their own Meko datapack, as collective memory. Without them, the farm gets into two accounts. With them, zero. And a memory alone never blocks anyone: it always takes a signal from today.
 >
@@ -101,7 +101,7 @@
 
 ## 7. No es suerte: 200 semillas · 4:00 – 4:20
 
-**En pantalla:** la sección **«Not one lucky run.»**: primero los puntos verdes de la memoria compartida y luego los de los agentes solos con 3 días de memoria.
+**En pantalla:** la sección **«Not one lucky run.»**: primero los puntos negros de la memoria compartida y luego los de los agentes solos con 3 días de memoria.
 
 > **EN:** And it is not one lucky run. On two hundred new seeds, in a local simulation, shared memory stops almost five of five attacks on average. Give the agents all three days of memory but keep them apart, and they still never stop the phishing attack. Remembering longer is not enough. They have to share.
 >
@@ -111,7 +111,7 @@
 
 ## 8. Cómo usamos Meko y los números · 4:20 – 4:45
 
-**En pantalla:** la diapositiva 7 («Every part of Meko has a job») y luego la 6 (la tabla de ataques) o la 5 ($84,500 contra $0 en rojo y verde).
+**En pantalla:** la diapositiva 7 («Every part of Meko has a job») y luego la 6 (la tabla de ataques) o la 5 ($84,500 contra $0 en rojo y en lima).
 
 > **EN:** We use all of Meko: shared memory for the signals, the knowledge base for the fraud guide, conversations for decision traces, artifacts for incident reports, and token tracking for every explanation. The result on a real Meko run: five out of five attacks stopped before any money left, versus two without shared memory. Nothing stolen, instead of eighty-four thousand. Zero legitimate users frozen, and only one false alert.
 >

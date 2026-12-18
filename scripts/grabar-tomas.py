@@ -188,7 +188,7 @@ def s04c_phishing(t):
 
 
 def s04d_lento(t):
-    # Orden de la narración: campaña lenta (#456) → regreso por el proxy (#1653) → hilos verdes del grafo.
+    # Orden de la narración: campaña lenta (#456) → regreso por el proxy (#1653) → hilos de la memoria del grafo.
     open_at(t, "/en#evento-440")
     t.play_until(470)
     t.wait(1.5)
@@ -205,7 +205,7 @@ def s04d_lento(t):
     apunta(t, "#decisiones article", dx=0.6)
     t.wait(9)
     t.scroll_to("#grafo", offset=100, dur=1.0)
-    apunta(t, "#grafo svg", dx=0.72, steps=50)  # señala los hilos verdes
+    apunta(t, "#grafo svg", dx=0.72, steps=50)  # señala los hilos de la memoria
     t.wait(8)
 
 

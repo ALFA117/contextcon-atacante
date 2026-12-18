@@ -16,18 +16,20 @@ Las versiones anteriores (bento y brutalista) gritaban: bordes gruesos, colores 
 | Texto | 17 px | Explicaciones |
 | Detalle | 15 px | Notas y leyendas, en gris |
 
-**Jerarquía de botones.** Tres niveles: verde sólido (la acción principal, uno por zona), contorno (la alternativa) y solo texto (lo secundario). Los interruptores son grises para no competir con los botones.
+**Jerarquía de botones.** Tres niveles: negro sólido (la acción principal, uno por zona), contorno (la alternativa) y solo texto (lo secundario). Los interruptores son grises para no competir con los botones.
 
-**Colores con un solo significado.** Verde `#0A6B4F` = memoria compartida y ataque detenido; rojo `#B92B27` = atacante y dinero robado; ámbar `#875000` = alerta. Lo demás es neutro: tinta `#14201B`, gris `#4B5A53`, superficie `#F3F6F4`, línea `#D9E0DC`. Todo el texto pasa 4.5:1 y cada estado lleva ícono y palabra, no solo color.
+**Logo.** Un elefante de frente, porque nunca olvida: es la memoria compartida. El punto rojo junto a la trompa es el atacante atrapado. Funciona a 16 px y en el ícono va negro sobre lima.
+
+**Colores con un solo significado.** Negro `#15170F` = marca, botones y lo que la memoria detuvo; lima `#D6F25C` = resaltado de lo que logró la memoria ($0, «Recordado de Meko»); rojo `#C42A1A` = atacante y dinero robado; ámbar `#875000` = alerta. Lo demás es neutro: gris `#51554A`, superficie `#F4F5F1`, línea `#DCDFD5`. Todo el texto pasa 4.5:1 y cada estado lleva ícono y palabra, no solo color.
 
 **Los hilos de la portada no hacen trampa:** salen de las señales guardadas en memoria y de los bloqueos de los agentes, no de la respuesta correcta. Solo el rojo usa la respuesta correcta.
 
 **Movimiento:** solo la portada se mueve sola, y se detiene. Con «reducir movimiento» aparece el resultado de inmediato.
 
 ## Prueba de 2 minutos en el celular
-1. Abre https://mou-memory.vercel.app: la portada empieza con $84,500 en rojo y a los 7 segundos cambia a $0 en verde.
+1. Abre https://mou-memory.vercel.app: la portada empieza con $84,500 en rojo y a los 7 segundos cambia a $0 resaltado en lima.
 2. Toca **Agentes solos** y arrastra el dedo sobre los puntos: la franja de 2 horas te sigue.
-3. Toca **Ver el final**: los dos tableros muestran las cuentas robadas (rojo) y bloqueadas a tiempo (verde).
+3. Toca **Ver el final**: los dos tableros muestran las cuentas robadas (rojo) y bloqueadas a tiempo (negro).
 4. Toca **Repetir** y arrastra la línea de tiempo: las cuentas cambian.
 5. En «Cada bloqueo trae su explicación» elige otra decisión y abre «Ver la traza guardada en Meko».
 6. Nada debe obligarte a deslizar la página a los lados (solo la fila de decisiones, dentro de su lugar).

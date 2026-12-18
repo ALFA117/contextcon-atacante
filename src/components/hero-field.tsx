@@ -9,13 +9,13 @@ import { buttonClass, Segmented } from "./ui";
 const SWEEP_MS = 7000; // lo que tarda la luz en recorrer las 72 horas
 const THREAD_MS = 1500;
 // Mismos valores que los tokens de globals.css (el lienzo no lee variables CSS).
-const INK = "#14201b";
+const INK = "#15170f";
 const PAPER = "#ffffff";
-const MUTED = "#4b5a53";
-const DOT = "#b3bfb9";
-const FAINT = "#d9e0dc";
-const BRAND = "#0a6b4f";
-const BAD = "#b92b27";
+const MUTED = "#51554a";
+const DOT = "#bcc0b2";
+const FAINT = "#dcdfd5";
+const BRAND = "#15170f";
+const BAD = "#c42a1a";
 
 /* Portada: los eventos reales de la corrida. A oscuras, un agente solo ilumina sus últimas 2 horas;
    con la memoria compartida se prende la luz y aparecen los hilos que unen eventos lejanos. */
@@ -184,7 +184,7 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
       <div className="panel p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-5">
           <div aria-live="polite">
-            <p className={`fig-1 ${lit ? "text-brand" : "text-bad"}`}>{money(lit ? stats.shaStolen : stats.isoStolen)}</p>
+            <p className={`fig-1 ${lit ? "memo w-fit" : "text-bad"}`}>{money(lit ? stats.shaStolen : stats.isoStolen)}</p>
             <p className="mt-1.5 font-medium">{t.result(lit ? stats.shaInTime : stats.isoInTime, stats.attacks)}</p>
           </div>
           <Segmented label={t.switch} value={lit} onChange={pick} className="w-full sm:w-auto sm:shrink-0" options={[{ value: false, label: t.off }, { value: true, label: t.on }]} />
