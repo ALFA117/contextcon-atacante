@@ -32,3 +32,4 @@ El ciclo de mejoras toma el primer caso que no esté en OK, lo prueba, lo arregl
 - 17-dic, vuelta 1: caso 10. La línea de tiempo solo respondía a las flechas; se agregaron las demás teclas estándar de un control deslizante.
 - 17-dic, vuelta 2: caso 11. `/en` salía con `<html lang="es">`; ahora cada idioma tiene su layout raíz y hay una 404 global. Las secciones sin nombre ya se anuncian.
 - 17-dic, vuelta 3: caso 15. README revisado: enlaces y comandos existen y corren sin llaves (ver caso 16). Movido el párrafo del selector después de la nota sobre las reglas.
+- 17-dic, vuelta 3: la CI marcó lint en la 404 global (`<a>` en vez de `Link`); corregido. Desde ahora el lint se lee completo, sin recortar la salida.
