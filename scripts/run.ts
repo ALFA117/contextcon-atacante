@@ -1,6 +1,7 @@
 // Corre el flujo sin memoria compartida y con ella, y compara.
-// Uso: pnpm run:compare [semilla] [--meko] [--limit N]
+// Uso: pnpm run:compare [semilla] [--meko] [--explain] [--panel] [--out archivo.json] [--limit N]
 import { writeFileSync, mkdirSync } from "node:fs";
+import { dirname } from "node:path";
 import { generateDataset } from "../src/lib/data/generator";
 import { IsolatedMemory, LocalSharedMemory, MekoMemory, type SignalMemory } from "../src/lib/agents/memory";
 import { runStream } from "../src/lib/agents/pipeline";
@@ -16,6 +17,8 @@ async function main() {
   const panel = args.includes("--panel");
   const li = args.indexOf("--limit");
   const limit = li >= 0 ? Number(args[li + 1]) : undefined;
+  const oi = args.indexOf("--out");
+  const out = oi >= 0 ? args[oi + 1] : "public/panel-data.json";
   const ds = generateDataset({ seed });
 
   const isolated = await runStream(ds, new IsolatedMemory(), { limit });
@@ -79,9 +82,9 @@ async function main() {
       isolated: compactRun(isolated, a),
       shared: compactRun(withMemory, b),
     };
-    mkdirSync("public", { recursive: true });
-    writeFileSync("public/panel-data.json", JSON.stringify(data));
-    console.log("Datos del panel → public/panel-data.json");
+    mkdirSync(dirname(out), { recursive: true });
+    writeFileSync(out, JSON.stringify(data));
+    console.log(`Datos del panel → ${out}`);
   }
   writeFileSync(
     `results/${tag}.json`,

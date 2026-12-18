@@ -51,6 +51,10 @@ const es = {
         legendPayout: "El atacante intenta retirar",
     legendBlock: "Bloqueo con Meko",
     loading: "Cargando la corrida",
+    run: "Semilla",
+    runLabel: (seed: number) => `${seed}`,
+    runMeko: "Corrida real en Meko, con la explicación y la traza de cada decisión.",
+    runLocal: "Repetición local con las mismas reglas: la memoria compartida corre en local, no en Meko, y no hay explicaciones ni trazas.",
   },
   side: {
     alone: "Agentes solos",
@@ -96,6 +100,7 @@ const es = {
     remembered: "Recordado de Meko",
     falseAlert: "Evento legítimo: es una alerta falsa (no se bloqueó a nadie).",
     translated: "",
+    noExplanation: "Esta corrida es local: la decisión sale de las reglas y las pistas de abajo, sin texto del Investigador.",
   },
   graph: {
     title: "Qué conectó la memoria",
@@ -251,6 +256,10 @@ const en: Dict = {
         legendPayout: "Attacker tries to withdraw",
     legendBlock: "Block with Meko",
     loading: "Loading the run",
+    run: "Seed",
+    runLabel: (seed) => `${seed}`,
+    runMeko: "Real run on Meko, with the explanation and trace of every decision.",
+    runLocal: "Local replay with the same rules: shared memory runs locally, not on Meko, and there are no explanations or traces.",
   },
   side: {
     alone: "Agents alone",
@@ -296,6 +305,7 @@ const en: Dict = {
     remembered: "Remembered from Meko",
     falseAlert: "Legitimate event: this is a false alert (nobody was blocked).",
     translated: "Translated from the Investigator's original Spanish output.",
+    noExplanation: "This run is local: the decision comes from the rules and the evidence below, with no text from the Investigator.",
   },
   graph: {
     title: "What memory connected",
@@ -422,3 +432,18 @@ const en: Dict = {
 
 export const DICT: Record<Lang, Dict> = { es, en };
 export const money = (n: number) => `$${n.toLocaleString("en-US")}`;
+
+/** En una corrida local (sin Meko) los textos dicen «memoria compartida» en lugar de «Meko», para no prometer lo que no pasó. */
+export function forRun(t: Dict, meko: boolean): Dict {
+  if (meko) return t;
+  const es = t === DICT.es;
+  return {
+    ...t,
+    player: { ...t.player, legendBlock: es ? "Bloqueo con memoria compartida" : "Block with shared memory" },
+    side: { ...t.side, meko: es ? "Con memoria compartida" : "With shared memory" },
+    attacks: { ...t.attacks, meko: es ? "Compartida" : "Shared", legendBlock: es ? "La memoria lo detiene" : "Shared memory stops it" },
+    decisions: { ...t.decisions, remembered: es ? "Recordado" : "Remembered" },
+    graph: { ...t.graph, remembered: es ? "Otras cuentas que la memoria recordó" : "Other accounts shared memory remembered" },
+    toast: { ...t.toast, meko: es ? "; con memoria compartida, " : "; with shared memory, " },
+  };
+}

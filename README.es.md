@@ -52,6 +52,8 @@ En la semilla 1337 la granja alcanza a sacar $4,500 antes de su tercer acceso, q
 
 La corrida 42 usa las reglas actuales. Las corridas 7 y 1337 en Meko se grabaron con las reglas anteriores (ver FIX_NOTES); repetidas en local con las actuales dan los mismos ataques frenados y el mismo dinero, con 1 y 8 alertas falsas y 0 bloqueos falsos. No se repitieron en Meko por el límite de búsquedas del plan gratis.
 
+En la demo en vivo puedes cambiar entre las semillas 42, 7 y 1337. La 42 es la corrida real en Meko, con explicaciones y trazas; la 7 y la 1337 son repeticiones locales con las reglas actuales, y la página lo dice.
+
 ### 200 semillas más
 `pnpm run:robustness` repite el experimento en las semillas 301 a 500, que no se usaron para ajustar las reglas. Usa memoria compartida **local**, no Meko.
 

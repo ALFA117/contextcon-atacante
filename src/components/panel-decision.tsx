@@ -4,8 +4,10 @@ import { type Ev, type PanelDecision } from "./panel-data";
 import { SW } from "./panel-state";
 import { Status } from "./ui";
 
-export function DecisionCard({ t, d, e }: { t: Dict; d: PanelDecision; e: Ev }) {
-  const text = (t.explanation[d.seq] ?? d.explanation)?.replace(/\*+/g, ""); // el modelo escribe negritas en Markdown
+/** `translatable`: solo la corrida 42 tiene traducciones de las explicaciones (están en i18n por número de evento). */
+export function DecisionCard({ t, d, e, translatable = true }: { t: Dict; d: PanelDecision; e: Ev; translatable?: boolean }) {
+  const tr = translatable ? t.explanation[d.seq] : undefined;
+  const text = (tr ?? d.explanation)?.replace(/\*+/g, ""); // el modelo escribe negritas en Markdown
   const block = d.action === "BLOCK";
   return (
     <article>
@@ -19,7 +21,8 @@ export function DecisionCard({ t, d, e }: { t: Dict; d: PanelDecision; e: Ev }) 
         </p>
       )}
       {text && <p className="mt-5 max-w-[68ch] leading-[1.65]">{text}</p>}
-      {text && t.explanation[d.seq] && t.decisions.translated && <p className="small mt-2">{t.decisions.translated}</p>}
+      {!text && <p className="small mt-5 max-w-[68ch]">{t.decisions.noExplanation}</p>}
+      {text && tr && t.decisions.translated && <p className="small mt-2">{t.decisions.translated}</p>}
       <h4 className="mt-7 font-semibold">{t.decisions.evidence(d.score)}</h4>
       <ul className="mt-3 flex flex-col gap-3">
         {d.reasons.map((r, i) => (

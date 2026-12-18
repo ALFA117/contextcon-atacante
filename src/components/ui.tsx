@@ -58,7 +58,7 @@ const TONE: Record<Tone, string> = { ok: "text-brand", bad: "text-bad", warn: "t
 /** Estado: ícono y texto del mismo color, sin caja. */
 export function Status({ tone, icon, children }: { tone: Tone; icon?: ReactNode; children: ReactNode }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap font-semibold max-sm:text-[15px] ${TONE[tone]}`}>
+    <span className={`inline-flex items-center gap-1.5 font-semibold max-sm:text-[15px] sm:whitespace-nowrap ${TONE[tone]}`}>
       {icon}
       {children}
     </span>

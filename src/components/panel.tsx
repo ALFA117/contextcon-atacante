@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { Lock, Pause, Play, ShieldCheck, TriangleAlert } from "lucide-react";
-import { DICT, type Lang } from "@/lib/i18n";
+import { DICT, forRun, type Lang } from "@/lib/i18n";
 import { Swatch } from "./accounts-board";
 import { Attacks } from "./panel-attacks";
 import { DecisionCard } from "./panel-decision";
@@ -15,6 +15,13 @@ import { money, type PanelData } from "./panel-data";
 import { SW, seqFromHash, stateAt, view } from "./panel-state";
 import { Button, EmptyState, ErrorState, Segmented, Toast } from "./ui";
 
+/* Corridas que se pueden repetir: la 42 es la corrida real en Meko; la 7 y la 1337, repeticiones locales con las mismas reglas. */
+const RUNS = [
+  { seed: 42, url: "/panel-data.json" },
+  { seed: 7, url: "/runs/seed-7.json" },
+  { seed: 1337, url: "/runs/seed-1337.json" },
+];
+
 const SPEEDS = [
   { label: "1×", perSec: 12 },
   { label: "4×", perSec: 48 },
@@ -23,8 +30,9 @@ const SPEEDS = [
 
 /* La repetición y todo lo que depende de ella: una idea por sección. */
 export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }) {
-  const t = DICT[lang];
+  const base = DICT[lang];
   const [data, setData] = useState<PanelData | null>(null);
+  const t = useMemo(() => forRun(base, data?.source.meko ?? true), [base, data]);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [cursor, setCursor] = useState(-1);
@@ -32,25 +40,35 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
   const [speed, setSpeed] = useState(1);
   const [selected, setSelected] = useState<number | null>(null);
   const [toast, setToast] = useState(false);
+  const [run, setRun] = useState(0);
 
   useEffect(() => {
     let alive = true;
-    fetch("/panel-data.json")
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(t.error.status(r.status)))))
+    fetch(RUNS[run].url)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(base.error.status(r.status)))))
       .then((d: PanelData) => {
         if (!alive) return;
         setData(d);
-        const s = seqFromHash(d);
+        const s = run === 0 ? seqFromHash(d) : null;
         if (s !== null) {
           setCursor(s);
           if (d.shared.decisions.some((x) => x.seq === s)) setSelected(s);
         }
       })
-      .catch((e: Error) => alive && setError(e.message === "Failed to fetch" ? t.error.offline : e.message));
+      .catch((e: Error) => alive && setError(e.message === "Failed to fetch" ? base.error.offline : e.message));
     return () => {
       alive = false;
     };
-  }, [attempt, t]);
+  }, [attempt, base, run]);
+
+  const pickRun = (i: number) => {
+    if (i === run) return;
+    setPlaying(false);
+    setCursor(-1);
+    setSelected(null);
+    if (location.hash.startsWith("#evento-")) history.replaceState(null, "", location.pathname);
+    setRun(i);
+  };
 
   const iso = useMemo(() => (data ? view(data.isolated) : null), [data]);
   const sha = useMemo(() => (data ? view(data.shared) : null), [data]);
@@ -60,7 +78,7 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
 
   // Link directo a un momento: /#evento-1653 abre la repetición en ese evento con su decisión.
   useEffect(() => {
-    if (!data) return;
+    if (!data || data.seed !== 42) return;
     if (seqFromHash(data) !== null) {
       history.scrollRestoration = "manual";
       setTimeout(() => document.getElementById("repeticion")?.scrollIntoView({ block: "start", behavior: "instant" }), 150);
@@ -159,6 +177,15 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
           </h2>
           <p className="lead mt-4">{t.player.sub}</p>
           <div className="panel mt-10 p-5 sm:px-7 sm:pb-6 sm:pt-5">
+            <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line pb-5">
+              <span className="font-semibold" aria-hidden>
+                {t.player.run}
+              </span>
+              <Segmented label={t.player.run} value={run} onChange={pickRun} options={RUNS.map((r, i) => ({ value: i, label: t.player.runLabel(r.seed) }))} />
+              <p className="small min-w-[16rem] flex-1" aria-live="polite">
+                {data.source.meko ? t.player.runMeko : t.player.runLocal}
+              </p>
+            </div>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
               <Button variant="primary" onClick={toggle} className="min-w-[150px] max-sm:w-full" icon={playing ? <Pause className="size-5" fill="currentColor" strokeWidth={0} aria-hidden /> : <Play className="size-5" fill="currentColor" strokeWidth={0} aria-hidden />}>
                 {playing ? t.player.pause : done ? t.player.again : t.player.play}
@@ -270,7 +297,7 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
               </ul>
               {selectedDecision && (
                 <motion.div key={selectedDecision.seq} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, ease: "easeOut" }} className="panel min-w-0 p-5 sm:p-9">
-                  <DecisionCard t={t} d={selectedDecision} e={data.events[selectedDecision.seq]} />
+                  <DecisionCard t={t} d={selectedDecision} e={data.events[selectedDecision.seq]} translatable={data.seed === 42} />
                   <div id="grafo" className="mt-8 border-t border-line pt-8">
                     <h3 className="h3">{t.graph.title}</h3>
                     <div className="mt-5">
