@@ -1,31 +1,39 @@
+import Link from "next/link";
+import { HOW } from "@/lib/how-i18n";
 import { DICT, type Lang } from "@/lib/i18n";
 import { Logo } from "./logo";
 
-export function SiteNav({ lang = "es" }: { lang?: Lang }) {
+export function SiteNav({ lang = "es", page = "home", otherHref }: { lang?: Lang; page?: "home" | "how"; otherHref?: string }) {
   const d = DICT[lang];
   const t = d.nav;
+  const how = HOW[lang];
+  // En la portada los enlaces son anclas; desde otra página llevan de vuelta a la sección de la portada.
+  const at = (id: string) => (page === "home" ? `#${id}` : `${d.home}#${id}`);
   const links = [
-    { id: "repeticion", label: t.replay },
-    { id: "ataques", label: t.attacks },
-    { id: "decisiones", label: t.decisions },
+    { id: "repeticion", label: t.replay, cls: "" },
+    { id: "ataques", label: t.attacks, cls: "hidden lg:block" },
+    { id: "decisiones", label: t.decisions, cls: "" },
   ];
   const item = "flex min-h-11 min-w-11 items-center justify-center rounded-control px-3 text-[16px] font-medium text-ink-2 transition-colors hover:text-ink";
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-paper" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       <nav aria-label={t.main} className="wrap flex h-16 items-center">
-        <a href="#inicio" className="mr-auto flex min-h-11 items-center" aria-label="Mou Memory">
+        <a href={page === "home" ? "#inicio" : d.home} className="mr-auto flex min-h-11 items-center" aria-label="Mou Memory">
           <Logo />
         </a>
         <ul className="mr-4 hidden items-center border-r border-line pr-4 md:flex">
           {links.map((l) => (
-            <li key={l.id}>
-              <a href={`#${l.id}`} className={item}>
+            <li key={l.id} className={l.cls}>
+              <a href={at(l.id)} className={item}>
                 {l.label}
               </a>
             </li>
           ))}
         </ul>
-        <a href={d.other.href} hrefLang={lang === "es" ? "en" : "es"} lang={lang === "es" ? "en" : "es"} className={item}>
+        <Link href={how.path} aria-current={page === "how" ? "page" : undefined} className={`${item} mr-1 hidden min-[480px]:flex aria-[current=page]:text-ink aria-[current=page]:underline aria-[current=page]:underline-offset-8`}>
+          {how.nav}
+        </Link>
+        <a href={otherHref ?? d.other.href} hrefLang={lang === "es" ? "en" : "es"} lang={lang === "es" ? "en" : "es"} className={item}>
           {/* Sin aria-label: el nombre accesible incluye lo que se ve («EN» o «English»), así funciona también al navegar por voz. */}
           <span className="sm:hidden">
             {d.other.label}

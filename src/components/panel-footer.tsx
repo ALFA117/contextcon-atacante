@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { HOW } from "@/lib/how-i18n";
 import { type Dict } from "@/lib/i18n";
 import { Logo } from "./logo";
 import { type PanelData } from "./panel-data";
@@ -10,6 +12,9 @@ export function Footer({ t: tr, data }: { t: Dict; data: PanelData }) {
       <div className="wrap grid gap-8 lg:grid-cols-[240px_1fr]">
         <div className="flex flex-col items-start gap-2">
           <Logo />
+          <Link className="link" href={HOW[tr.home === "/" ? "es" : "en"].path}>
+            {HOW[tr.home === "/" ? "es" : "en"].nav}
+          </Link>
           <a className="link" href="https://github.com/ALFA117/contextcon-atacante">
             {tr.nav.codeLabel}
           </a>

@@ -40,3 +40,4 @@ El ciclo de mejoras toma el primer caso que no esté en OK, lo prueba, lo arregl
 - 17-dic: el aviso vacío de decisiones pedía pulsar «Reproducir» aunque ya se reproducía; ahora dice en qué evento llega la primera y cambia según esté en pausa o reproduciendo. Las zonas en blanco reportadas solo pasaban en el servidor de desarrollo, no en producción.
 - 18-dic: pruebas de punta a punta con Playwright (24, escritorio y celular, ES y EN) y revisión axe en CI; arreglé el nombre accesible del enlace de idioma (no incluía el texto visible «EN»/«English»).
 - 18-dic: Lighthouse 12 en producción, / y /en, celular y escritorio: 100 en las cuatro categorías; anotado en los README.
+- 18-dic: página «Cómo funciona» (ES y EN): diagrama, 4 pasos con cifras de la corrida, el caso real de la granja (#659 → #679) con y sin memoria, y la tabla de puntos. Enlazada en la barra (desde 480 px) y en el pie; 4 pruebas e2e nuevas con axe.

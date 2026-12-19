@@ -78,6 +78,8 @@ La demo también está en inglés en https://mou-memory.vercel.app/en (botón EN
 `https://mou-memory.vercel.app/#evento-1653` abre la repetición en ese evento, con su decisión seleccionada y explicada. Al tocar un chip en «Decisiones» la dirección cambia sola, así que se puede copiar y mandar. Algunos útiles: `#evento-676` (granja), `#evento-1370` (phishing), `#evento-456` (campaña lenta), `#evento-1653` (el regreso por el proxy).
 
 ## Cómo funciona
+En el sitio, con un caso real de la corrida paso a paso: [mou-memory.vercel.app/como-funciona](https://mou-memory.vercel.app/como-funciona).
+
 - Cada vigilante solo recuerda por su cuenta **2 horas**, como un agente con contexto limitado.
 - Cada señal se guarda en Meko (`memory_add`, mismo `run_id` por corrida) y el Investigador la recupera con `memory_search` cuando un evento la necesita.
 - Dos patrones solo existen juntando horas de historia de varios agentes: la **campaña lenta** (una subred que falla en 5+ cuentas) y la **granja** (un aparato nuevo en 3+ cuentas).

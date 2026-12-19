@@ -17,6 +17,8 @@ ContextCon · Challenge 3, *Remember the Attacker* · [Leer en español](README.
 Same agents, same rules, same 2-hour window. Only the memory changes.
 
 ## How it works
+On the site, with a real case from the run step by step: [mou-memory.vercel.app/en/how-it-works](https://mou-memory.vercel.app/en/how-it-works).
+
 ```mermaid
 flowchart LR
   E[Login events] --> L[Login watcher]

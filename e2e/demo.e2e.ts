@@ -88,3 +88,23 @@ test("la 404 tiene marca y salida", async ({ page }) => {
   expect(r?.status()).toBe(404);
   await expect(page.getByRole("link", { name: "Volver al inicio" })).toBeVisible();
 });
+
+for (const P of [
+  { path: "/como-funciona", lang: "es", h1: "Cómo funciona Mou Memory", cta: "Ver la repetición", home: "/" },
+  { path: "/en/how-it-works", lang: "en", h1: "How Mou Memory works", cta: "Watch the replay", home: "/en" },
+] as const) {
+  test(`${P.path}: caso real, enlaces y accesibilidad`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(P.path);
+    await expect(page.locator("html")).toHaveAttribute("lang", P.lang);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(P.h1);
+    const caso = page.locator("#caso-titulo").locator("xpath=..");
+    await expect(caso).toContainText("$6,400");
+    await expect(caso).toContainText("$12,500");
+    await noOverflow(page);
+    const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+    await page.getByRole("link", { name: P.cta }).click();
+    await expect(page).toHaveURL(new RegExp(`${P.home === "/" ? "/" : "/en"}#repeticion$`));
+  });
+}
