@@ -32,6 +32,8 @@ pnpm run:compare 42 --meko --explain --panel  # regenera public/panel-data.json 
 pnpm dev                     # abre el panel
 ```
 
+**Lighthouse 12** (18 de diciembre de 2026, sitio en vivo): 100 en rendimiento, accesibilidad, buenas prácticas y SEO, en `/` y `/en`, en celular (4G lenta simulada) y en escritorio. Pintado principal de 1.4 a 1.6 s en celular y de 0.4 a 0.5 s en escritorio; sin saltos de diseño.
+
 ## Resultado con Meko real (semilla 42, 1,998 eventos)
 | Métrica | Sin memoria compartida | Memoria compartida (Meko) |
 |---|---|---|

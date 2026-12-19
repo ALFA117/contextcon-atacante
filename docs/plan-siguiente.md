@@ -19,7 +19,7 @@ Ojo con el calendario: Stellar Hacks (Leash Orbit Mou) cierra el **29 de diciemb
 ## 3. Mejoras del producto, en orden de impacto para el jurado
 1. **(Hecho 17-dic) Elegir la corrida en la repetición.** Ahora solo se ve la semilla 42. Las semillas 7 y 1337 ya están grabadas en Meko (`results/`); con un selector, el jurado comprueba que el resultado no es de una sola corrida. *Medio día.*
 2. **(Hecho 18-dic) Pruebas de punta a punta en CI.** Playwright que pulse «Reproducir», «Ver el final» y abra una decisión en escritorio y celular, más una revisión automática de accesibilidad (axe). Evita que un cambio rompa la demo justo antes de entregar. *Medio día.*
-3. **Medir rendimiento.** Lighthouse en la portada y en `/en` con meta de 90 o más en las cuatro categorías; anotar el resultado en el README. *2 horas.*
+3. **(Hecho 18-dic: 100 en las cuatro, celular y escritorio) Medir rendimiento.** Lighthouse en la portada y en `/en` con meta de 90 o más en las cuatro categorías; anotar el resultado en el README. *2 horas.*
 4. **Página «Cómo funciona» para quien llega sin contexto.** Un recorrido de 4 pasos con el diagrama del README, para quien no ve el video. *Medio día.*
 5. **Modo oscuro opcional,** respetando la preferencia del sistema y con la misma paleta (lima sobre negro). Solo si sobra tiempo; no cambia la evaluación. *Medio día.*
 

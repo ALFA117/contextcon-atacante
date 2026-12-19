@@ -100,6 +100,8 @@ pnpm run:compare 42    # silos vs. shared memory, locally
 pnpm run:robustness    # 200 seeds
 pnpm run:week2 7       # the gang returns, locally
 ```
+
+**Lighthouse 12** (Dec 18, 2026, live site): 100 in performance, accessibility, best practices and SEO, on `/` and `/en`, for both phone (simulated slow 4G) and desktop. Largest paint 1.4 to 1.6 s on phone, 0.4 to 0.5 s on desktop; layout shift 0.
 To repeat it on your own Meko account, create two datapacks (signals and patterns), then:
 ```bash
 cp .env.example .env.local     # Meko key, both datapack ids and a Groq key
