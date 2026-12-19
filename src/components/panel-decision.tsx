@@ -32,7 +32,7 @@ export function DecisionCard({ t, d, e, translatable = true }: { t: Dict; d: Pan
               <span className="font-medium">{t.names.signal[r.kind] ?? r.kind}</span>
               <span className="small block">{t.decisions.from(t.names.agent[r.agent] ?? r.agent, r.fromSeq)}</span>
             </span>
-            {r.fromSeq < d.seq && <span className="h-fit max-sm:ml-10 shrink-0 rounded-[6px] bg-brand-soft px-2 py-1 text-[14px] font-semibold leading-tight text-brand">{t.decisions.remembered}</span>}
+            {r.fromSeq < d.seq && <span className="h-fit max-sm:ml-10 shrink-0 rounded-[6px] bg-brand-soft px-2 py-1 text-[14px] font-semibold leading-tight text-on-soft">{t.decisions.remembered}</span>}
           </li>
         ))}
       </ul>

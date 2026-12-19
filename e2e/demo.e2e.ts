@@ -108,3 +108,15 @@ for (const P of [
     await expect(page).toHaveURL(new RegExp(`${P.home === "/" ? "/" : "/en"}#repeticion$`));
   });
 }
+
+for (const path of ["/", "/en", "/como-funciona", "/en/how-it-works"]) {
+  test(`${path} en modo oscuro: contraste y sin fallas graves (axe)`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await page.goto(path);
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(17, 19, 16)");
+    if (path === "/" || path === "/en") await expect(page.locator("#decisiones article").locator("xpath=..")).toHaveCSS("opacity", "1");
+    const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    const serious = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serious.map((v) => `${v.id}: ${v.nodes.length} (${v.nodes[0]?.target.join(" ")})`)).toEqual([]);
+  });
+}

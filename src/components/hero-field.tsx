@@ -8,14 +8,12 @@ import { buttonClass, Segmented } from "./ui";
 
 const SWEEP_MS = 7000; // lo que tarda la luz en recorrer las 72 horas
 const THREAD_MS = 1500;
-// Mismos valores que los tokens de globals.css (el lienzo no lee variables CSS).
-const INK = "#15170f";
-const PAPER = "#ffffff";
-const MUTED = "#51554a";
-const DOT = "#bcc0b2";
-const FAINT = "#dcdfd5";
-const BRAND = "#15170f";
-const BAD = "#c42a1a";
+// El lienzo no lee variables CSS por sí solo: se copian de los tokens y se vuelven a leer si cambia el tema.
+function palette() {
+  const css = getComputedStyle(document.documentElement);
+  const v = (n: string) => css.getPropertyValue(n).trim();
+  return { INK: v("--ink"), PAPER: v("--paper"), MUTED: v("--ink-2"), DOT: v("--dot"), FAINT: v("--line"), BRAND: v("--brand"), BAD: v("--bad") };
+}
 
 /* Portada: los eventos reales de la corrida. A oscuras, un agente solo ilumina sus últimas 2 horas;
    con la memoria compartida se prende la luz y aparecen los hilos que unen eventos lejanos. */
@@ -35,6 +33,7 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
     let visible = true;
     let w = 0;
     let h = 0;
+    const P = palette();
     const start = performance.now();
 
     const draw = (now: number) => {
@@ -58,22 +57,22 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
         const head = pointer.current !== null ? ((pointer.current - padX) / (w - padX * 2)) * 10000 + field.window / 2 : auto;
         const a = x(Math.max(0, head - field.window));
         const b = x(Math.min(10000, head));
-        ctx.fillStyle = FAINT;
+        ctx.fillStyle = P.FAINT;
         for (const [px, row] of field.points) dot(px, row, r);
         if (b > a) {
           const bw = Math.max(b - a, 6);
-          ctx.fillStyle = PAPER;
+          ctx.fillStyle = P.PAPER;
           ctx.fillRect(a, top - 4, bw, h - top);
-          ctx.strokeStyle = INK;
+          ctx.strokeStyle = P.INK;
           ctx.lineWidth = 1.5;
           ctx.strokeRect(a, top - 4, bw, h - top);
           ctx.font = font(14);
-          ctx.fillStyle = INK;
+          ctx.fillStyle = P.INK;
           const tw = ctx.measureText(t.beam).width;
           ctx.fillText(t.beam, Math.min(Math.max((a + b) / 2 - tw / 2, 4), w - tw - 4), 15);
           for (const [px, row, kind] of field.points) {
             if (px < head - field.window || px > head) continue;
-            ctx.fillStyle = kind ? BAD : MUTED;
+            ctx.fillStyle = kind ? P.BAD : P.MUTED;
             dot(px, row, kind ? r * 2 : r);
           }
         }
@@ -82,10 +81,10 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
 
       const k = reduced ? 1 : Math.min(1, el / THREAD_MS);
       const p = 1 - Math.pow(1 - k, 3);
-      ctx.fillStyle = DOT;
+      ctx.fillStyle = P.DOT;
       for (const [px, row] of field.points) dot(px, row, r);
       // Hilos: señales que otros agentes guardaron horas antes y que la memoria une en un bloqueo.
-      ctx.strokeStyle = BRAND;
+      ctx.strokeStyle = P.BRAND;
       ctx.lineWidth = 2;
       ctx.lineJoin = "round";
       for (const th of field.threads) {
@@ -100,7 +99,7 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
         });
         ctx.stroke();
       }
-      ctx.fillStyle = BAD;
+      ctx.fillStyle = P.BAD;
       for (const [px, row, kind] of field.points) if (kind && px <= p * 10000) dot(px, row, Math.max(r * 1.7, 3));
       // Etiqueta en el punto donde cada hilo termina en un bloqueo.
       const size = w < 480 ? 13 : 14;
@@ -112,11 +111,11 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
         const tw = ctx.measureText(text).width + 16;
         const cx = Math.min(Math.max(x(bx) + 8, 4), w - tw - 4);
         const cy = Math.min(Math.max(y(brow) - 13, 2), h - 28);
-        ctx.fillStyle = BRAND;
+        ctx.fillStyle = P.BRAND;
         ctx.beginPath();
         ctx.roundRect(cx, cy, tw, 26, 6);
         ctx.fill();
-        ctx.fillStyle = PAPER;
+        ctx.fillStyle = P.PAPER;
         ctx.fillText(text, cx + 8, cy + 18);
       }
       return k < 1;
@@ -146,7 +145,14 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
     });
     io.observe(cv);
     document.addEventListener("visibilitychange", kick);
+    const scheme = matchMedia("(prefers-color-scheme: dark)");
+    const retheme = () => {
+      Object.assign(P, palette());
+      kick();
+    };
+    scheme.addEventListener("change", retheme);
     return () => {
+      scheme.removeEventListener("change", retheme);
       cancelAnimationFrame(raf);
       ro.disconnect();
       io.disconnect();

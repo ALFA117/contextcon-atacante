@@ -172,7 +172,7 @@ export async function HowPage({ lang }: { lang: Lang }) {
 
 function Outcome({ label, tone, icon, children }: { label: string; tone: "plain" | "bad" | "memo"; icon: "eye" | "pass" | "money" | "block"; children: React.ReactNode }) {
   const Icon = { eye: Eye, pass: Check, money: TriangleAlert, block: Ban }[icon];
-  const box = { plain: "", bad: "bg-bad-soft text-bad", memo: "bg-brand-soft text-ink" }[tone];
+  const box = { plain: "", bad: "bg-bad-soft text-bad", memo: "bg-brand-soft text-on-soft" }[tone];
   return (
     <div className={`flex flex-col gap-1 ${tone === "plain" ? "" : `rounded-control px-3 py-2 ${box}`}`}>
       <span className="small font-semibold lg:sr-only" style={tone === "plain" ? undefined : { color: "inherit" }}>
@@ -222,7 +222,7 @@ function Diagram({ h }: { h: (typeof HOW)["es"] }) {
           <span className="small mt-1">{t.watchersSub}</span>
         </li>
         <Arrow label={t.add} />
-        <li className={`${box} border-ink bg-brand-soft`}>
+        <li className={`${box} border-ink bg-brand-soft text-on-soft`}>
           <Database className="size-6" strokeWidth={SW} aria-hidden />
           <span className="h3">{t.memory}</span>
           <span className="text-[15px]">{t.memorySub}</span>
