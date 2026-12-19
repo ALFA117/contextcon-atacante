@@ -95,6 +95,7 @@ git clone https://github.com/ALFA117/contextcon-atacante && cd contextcon-atacan
 pnpm install
 pnpm dev               # demo at http://localhost:3000/en
 pnpm test              # rules, agents and a simulated Meko
+pnpm build && pnpm test:e2e   # the demo end to end: desktop and phone, both languages, plus an axe accessibility check
 pnpm run:compare 42    # silos vs. shared memory, locally
 pnpm run:robustness    # 200 seeds
 pnpm run:week2 7       # the gang returns, locally

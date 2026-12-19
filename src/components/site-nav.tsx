@@ -25,8 +25,12 @@ export function SiteNav({ lang = "es" }: { lang?: Lang }) {
             </li>
           ))}
         </ul>
-        <a href={d.other.href} hrefLang={lang === "es" ? "en" : "es"} lang={lang === "es" ? "en" : "es"} aria-label={d.other.name} className={item}>
-          <span className="sm:hidden">{d.other.label}</span>
+        <a href={d.other.href} hrefLang={lang === "es" ? "en" : "es"} lang={lang === "es" ? "en" : "es"} className={item}>
+          {/* Sin aria-label: el nombre accesible incluye lo que se ve («EN» o «English»), así funciona también al navegar por voz. */}
+          <span className="sm:hidden">
+            {d.other.label}
+            <span className="sr-only"> ({d.other.long})</span>
+          </span>
           <span className="hidden sm:inline">{d.other.long}</span>
         </a>
         <a href="https://github.com/ALFA117/contextcon-atacante" className={`${item} -mr-3 hidden min-[400px]:flex`} aria-label={t.codeLabel}>

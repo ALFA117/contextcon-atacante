@@ -21,6 +21,7 @@ ContextCon · Reto 3, *Remember the Attacker* · [Read this in English](README.m
 pnpm install
 cp .env.example .env.local   # y pon tus llaves
 pnpm test                    # pruebas
+pnpm build && pnpm test:e2e  # la demo de punta a punta: escritorio y celular, los dos idiomas y revisión de accesibilidad (axe)
 pnpm data:gen                # genera data/events-seed{42,7,1337}.json
 pnpm meko:smoke              # prueba la conexión con Meko (gasta 1 memory search)
 pnpm run:compare 42          # compara sin memoria vs. memoria compartida local (desarrollo)

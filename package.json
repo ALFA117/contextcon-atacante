@@ -16,7 +16,8 @@
     "run:week2:traces": "tsx --env-file=.env.local scripts/week2-traces.ts",
     "verify:meko": "tsx --env-file=.env.local scripts/verify.ts",
     "run:robustness": "tsx scripts/robustness.ts",
-    "kb:upload": "tsx --env-file=.env.local scripts/kb-upload.mts"
+    "kb:upload": "tsx --env-file=.env.local scripts/kb-upload.mts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
@@ -28,6 +29,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
