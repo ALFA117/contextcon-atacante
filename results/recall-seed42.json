@@ -1,0 +1,167 @@
+{
+  "seed": 42,
+  "meko": false,
+  "compared": "results/seed42-meko.json y public/panel-data.json (corrida oficial en Meko) contra la repetición local, que recuerda todas las señales",
+  "sameFlow": {
+    "blocks": 11,
+    "prevented": 218,
+    "signals": 75
+  },
+  "queries": {
+    "meko": 105,
+    "local": 105
+  },
+  "decisions": {
+    "meko": 103,
+    "local": 105,
+    "memoryOnlyQueries": 34,
+    "memoryOnlyQueriesEmptyInMeko": 2
+  },
+  "memoryHits": {
+    "saved": 12,
+    "equal": 11,
+    "meko": 50,
+    "local": 51,
+    "rows": [
+      {
+        "seq": 313,
+        "action": "BLOCK",
+        "official": 4,
+        "local": 4,
+        "equal": true
+      },
+      {
+        "seq": 456,
+        "action": "BLOCK",
+        "official": 4,
+        "local": 4,
+        "equal": true
+      },
+      {
+        "seq": 676,
+        "action": "BLOCK",
+        "official": 2,
+        "local": 2,
+        "equal": true
+      },
+      {
+        "seq": 703,
+        "action": "BLOCK",
+        "official": 3,
+        "local": 3,
+        "equal": true
+      },
+      {
+        "seq": 719,
+        "action": "BLOCK",
+        "official": 0,
+        "local": 0,
+        "equal": true
+      },
+      {
+        "seq": 756,
+        "action": "BLOCK",
+        "official": 5,
+        "local": 5,
+        "equal": true
+      },
+      {
+        "seq": 853,
+        "action": "BLOCK",
+        "official": 6,
+        "local": 6,
+        "equal": true
+      },
+      {
+        "seq": 958,
+        "action": "BLOCK",
+        "official": 7,
+        "local": 7,
+        "equal": true
+      },
+      {
+        "seq": 1050,
+        "action": "BLOCK",
+        "official": 7,
+        "local": 7,
+        "equal": true
+      },
+      {
+        "seq": 1370,
+        "action": "BLOCK",
+        "official": 3,
+        "local": 3,
+        "equal": true
+      },
+      {
+        "seq": 1416,
+        "action": "ALERT",
+        "official": 1,
+        "local": 1,
+        "equal": true
+      },
+      {
+        "seq": 1653,
+        "action": "BLOCK",
+        "official": 8,
+        "local": 9,
+        "equal": false
+      }
+    ]
+  },
+  "missing": [
+    {
+      "seq": 1653,
+      "action": "BLOCK",
+      "official": 8,
+      "local": 9,
+      "equal": false,
+      "addedPoints": false,
+      "candidates": [
+        [
+          {
+            "seq": 347,
+            "kind": "account_change",
+            "userId": "u003",
+            "hoursBefore": 47.7
+          }
+        ]
+      ]
+    }
+  ],
+  "localOnly": [
+    {
+      "seq": 1771,
+      "action": "ALERT",
+      "score": 3,
+      "userId": "u031",
+      "recalled": 2,
+      "needed": [
+        {
+          "seq": 1393,
+          "kind": "account_change",
+          "userId": "u031",
+          "hoursBefore": 8.6
+        },
+        {
+          "seq": 1416,
+          "kind": "payout_after_change",
+          "userId": "u031",
+          "hoursBefore": 7.8
+        }
+      ],
+      "maxReturnedOfNeeded": 1
+    }
+  ],
+  "officialOnly": [],
+  "biggestLocalRecall": {
+    "seq": 1856,
+    "signals": 21
+  },
+  "search": {
+    "limit": 40,
+    "minScore": 0.2,
+    "memoriesInRun": 75
+  },
+  "note": "La versión local recuerda todo lo que toca las entidades del evento. Meko busca por parecido: devuelve hasta 40 memorias y descarta las de relevancia menor a 0.2. Cualquiera de las dos cosas explica lo que faltó; con lo grabado no se puede saber cuál."
+}

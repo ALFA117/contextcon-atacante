@@ -1,11 +1,10 @@
 // Guarda en Meko (datapack de patrones) una traza por cada decisión de la semana 2 que usó un patrón recordado.
 // Parte de las decisiones ya registradas en results/week2-seed<N>-meko.json. Uso: pnpm run:week2:traces [semilla]
 import { readFileSync, writeFileSync } from "node:fs";
-import { MekoMemory } from "../src/lib/agents/memory";
 import type { Decision } from "../src/lib/agents/types";
 import { weekTwo } from "../src/lib/agents/week2";
 import { generateDataset } from "../src/lib/data/generator";
-import { Meko } from "../src/lib/meko";
+import { Meko, MEKO_AGENT_ID } from "../src/lib/meko";
 
 async function main() {
   const seed = Number(process.argv[2] ?? 7);
@@ -14,7 +13,7 @@ async function main() {
   if (run.traces) throw new Error(`${file} ya tiene trazas; no se duplican.`);
   const ds = weekTwo(generateDataset({ seed: 42 }), seed);
   const meko = new Meko();
-  const base = { datapack_id: run.patternsDatapackId, agent_id: MekoMemory.AGENT_ID };
+  const base = { datapack_id: run.patternsDatapackId, agent_id: MEKO_AGENT_ID };
   const { id } = await meko.call<{ id: string }>("conversation_create", { ...base, title: `Semana 2 (semilla ${seed}): decisiones con patrones recordados` });
   for (const d of run.decisions) {
     const e = ds.events[d.seq];

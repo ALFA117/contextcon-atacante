@@ -3,11 +3,10 @@
 // Uso: pnpm run:explain
 import { readFileSync, writeFileSync } from "node:fs";
 import { Explainer, EXPLAIN_MODEL } from "../src/lib/agents/explainer";
-import { MekoMemory } from "../src/lib/agents/memory";
 import type { Decision } from "../src/lib/agents/types";
 import { generateDataset } from "../src/lib/data/generator";
 import { guideTitle, type TraceMeta } from "../src/lib/agents/trace";
-import { Meko } from "../src/lib/meko";
+import { Meko, MEKO_AGENT_ID } from "../src/lib/meko";
 
 async function main() {
   const panel = JSON.parse(readFileSync("public/panel-data.json", "utf8"));
@@ -35,7 +34,7 @@ async function main() {
   const matches = () => official.decisions.filter((d) => saved.some((m) => m.output === `${d.action} · ${texts.get(d.seq)}`)).length;
   for (let i = 0; i < 20 && matches() < official.decisions.length; i++) {
     await new Promise((r) => setTimeout(r, 3000));
-    const c = await meko.call<{ messages: typeof saved }>("conversation_get", { conversation_id: conversationId, agent_id: MekoMemory.AGENT_ID, include_messages: true, limit: 100 });
+    const c = await meko.call<{ messages: typeof saved }>("conversation_get", { conversation_id: conversationId, agent_id: MEKO_AGENT_ID, include_messages: true, limit: 100 });
     saved = c.messages;
   }
   await meko.close();
@@ -57,7 +56,7 @@ async function main() {
   writeFileSync("results/seed42-traces.json", JSON.stringify({ conversationId, traces }, null, 2) + "\n");
   const t = ex.totals;
   const md = readFileSync("results/seed42-meko.md", "utf8").split("\n## Explicaciones del Investigador")[0];
-  writeFileSync("results/seed42-meko.md", `${md}\n## Explicaciones del Investigador\n\nModelo \`openai/gpt-oss-20b\` en Groq · ${t.calls} explicaciones · ${t.inputTokens + t.outputTokens} tokens · ${t.kbSearches} búsquedas en la base de conocimiento · ${t.traces} trazas y ${t.artifacts} reportes guardados en Meko.\n\n${lines.join("\n")}`);
+  writeFileSync("results/seed42-meko.md", `${md}\n## Explicaciones del Investigador\n\nModelo \`${EXPLAIN_MODEL}\` en Groq · ${t.calls} explicaciones · ${t.inputTokens + t.outputTokens} tokens · ${t.kbSearches} búsquedas en la base de conocimiento · ${t.traces} trazas y ${t.artifacts} reportes guardados en Meko.\n\n${lines.join("\n")}`);
 }
 
 main().catch((e) => {

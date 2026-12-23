@@ -1,0 +1,14 @@
+// Constantes de las reglas, sin lógica: la interfaz puede importarlas sin cargar a los agentes.
+
+/**
+ * Los vigilantes solo recuerdan por su cuenta una ventana corta (2 horas), como un agente con contexto limitado.
+ * Lo que pasa antes de esa ventana solo se conserva si se comparte en la memoria. La portada y «Ataques» dibujan esta misma franja.
+ */
+export const WINDOW_MS = 2 * 3600_000;
+
+/** Puntos desde los que el Investigador bloquea, y desde los que solo avisa a un analista. */
+export const BLOCK_AT = 4;
+export const ALERT_AT = 3;
+
+/** País de casa de los clientes: un acceso o intento desde otro país suma como extranjero. Con eventos propios se cambia con --home. */
+export const HOME_COUNTRY = "MX";

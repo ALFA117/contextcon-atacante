@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AuthEvent } from "../data/types";
-import { ALERT_AT, BLOCK_AT, score } from "./investigator";
+import { ALERT_AT, BLOCK_AT } from "./constants";
+import { score } from "./investigator";
 import type { Signal, SignalKind } from "./types";
 
 const at = (h: number) => new Date(Date.UTC(2027, 0, 4, h)).toISOString();

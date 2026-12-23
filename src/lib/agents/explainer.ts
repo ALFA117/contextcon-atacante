@@ -1,6 +1,5 @@
 import type { AuthEvent } from "../data/types";
-import type { Meko } from "../meko";
-import { MekoMemory } from "./memory";
+import { MEKO_AGENT_ID, type Meko } from "../meko";
 import type { Decision } from "./types";
 
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
@@ -48,7 +47,7 @@ export class Explainer {
     this.totals.kbSearches++;
     const res = await this.meko.call<{ results?: Array<Record<string, unknown>> } | Array<Record<string, unknown>>>("knowledgebase_search", {
       conversation_id: this.conversationId,
-      agent_id: MekoMemory.AGENT_ID,
+      agent_id: MEKO_AGENT_ID,
       query: `Patrón de robo de cuenta con señales: ${kinds}`,
       limit: 2,
     });
@@ -130,7 +129,7 @@ Explica en español, en 2 o 3 frases y sin listas, por qué se tomó esta decisi
           : ["Avisar a un analista.", "Dejar pasar el evento sin bloquear."];
       await this.meko.call("conversation_add_message", {
         conversation_id,
-        agent_id: MekoMemory.AGENT_ID, // debe ser el agente que creó la conversación; si no, Meko la rechaza
+        agent_id: MEKO_AGENT_ID, // debe ser el agente que creó la conversación; si no, Meko la rechaza
         input: prompt,
         output: `${d.action} · ${text}`,
         reasoning: `${d.action} con ${d.score} puntos: ${d.reasons.map((r) => `${r.kind} (+${r.points}, ${r.agent}, #${r.fromSeq})`).join(", ")}.`,

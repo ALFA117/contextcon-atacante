@@ -16,6 +16,8 @@
     "run:week2:traces": "tsx --env-file=.env.local scripts/week2-traces.ts",
     "verify:meko": "tsx --env-file=.env.local scripts/verify.ts",
     "run:robustness": "tsx scripts/robustness.ts",
+    "run:recall": "tsx scripts/recall.ts",
+    "run:context": "tsx scripts/context-budget.ts",
     "kb:upload": "tsx --env-file=.env.local scripts/kb-upload.mts",
     "test:e2e": "playwright test"
   },

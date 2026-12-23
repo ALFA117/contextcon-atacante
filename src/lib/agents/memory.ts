@@ -1,5 +1,5 @@
 import type { Entity, Signal } from "./types";
-import type { Meko } from "../meko";
+import { MEKO_AGENT_ID, type Meko } from "../meko";
 
 export interface MemoryStats {
   writes: number;
@@ -98,7 +98,6 @@ export class MekoMemory implements SignalMemory {
   readonly label = "Memoria compartida (Meko)";
   private known = new Set<Entity>();
   private s: MemoryStats = { writes: 0, reads: 0, hits: 0 };
-  static readonly AGENT_ID = "contextcon:atacante";
 
   constructor(
     readonly meko: Meko,
@@ -106,7 +105,7 @@ export class MekoMemory implements SignalMemory {
   ) {}
 
   static async open(meko: Meko, title: string) {
-    const conv = await meko.call<{ id: string }>("conversation_create", { agent_id: MekoMemory.AGENT_ID, title });
+    const conv = await meko.call<{ id: string }>("conversation_create", { agent_id: MEKO_AGENT_ID, title });
     return new MekoMemory(meko, conv.id);
   }
 
@@ -120,7 +119,7 @@ export class MekoMemory implements SignalMemory {
     await this.meko.call("memory_add", {
       conversation_id: this.conversationId,
       run_id: this.conversationId,
-      agent_id: MekoMemory.AGENT_ID,
+      agent_id: MEKO_AGENT_ID,
       text: signal.text,
       metadata: JSON.stringify({ signal: JSON.stringify(signal) }),
     });
@@ -132,7 +131,7 @@ export class MekoMemory implements SignalMemory {
     const res = await this.meko.call<{ results?: MekoHit[] }>("memory_search", {
       conversation_id: this.conversationId,
       run_id: this.conversationId,
-      agent_id: MekoMemory.AGENT_ID,
+      agent_id: MEKO_AGENT_ID,
       query,
       limit: 40,
     });

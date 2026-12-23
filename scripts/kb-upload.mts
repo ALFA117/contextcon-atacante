@@ -1,17 +1,17 @@
 // Sube knowledge/guia-fraude.md a la base de conocimiento del datapack y espera a que se indexe.
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { Meko } from "../src/lib/meko";
+import { Meko, MEKO_AGENT_ID } from "../src/lib/meko";
 
 const file = process.argv[2] ?? "knowledge/guia-fraude.md";
 const bytes = readFileSync(file);
 const filename = file.split("/").pop()!;
 const meko = new Meko();
-const conv = await meko.call<{ id: string }>("conversation_create", { agent_id: "contextcon:atacante", title: "Carga de conocimiento" });
+const conv = await meko.call<{ id: string }>("conversation_create", { agent_id: MEKO_AGENT_ID, title: "Carga de conocimiento" });
 
 const res = await meko.call<Record<string, unknown>>("knowledgebase_upload_document", {
   conversation_id: conv.id,
-  agent_id: "contextcon:atacante",
+  agent_id: MEKO_AGENT_ID,
   filename,
   size: bytes.length,
   content_hash: createHash("sha256").update(bytes).digest("hex"),

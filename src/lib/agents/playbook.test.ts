@@ -1,9 +1,11 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { generateDataset } from "../data/generator";
 import { LocalSharedMemory } from "./memory";
 import { measure } from "./metrics";
 import { runStream } from "./pipeline";
 import { confirmPatterns, LocalPlaybook, parsePatterns } from "./playbook";
+import type { Decision } from "./types";
 import { returnOutcome, weekTwo } from "./week2";
 
 const week1 = generateDataset({ seed: 42 });
@@ -35,6 +37,24 @@ describe("patrones confirmados entre semanas", () => {
     const d = after.decisions.find((x) => x.seq === first.seq)!;
     expect(d.action).toBe(d.reasons.length > 1 ? "BLOCK" : "ALERT");
     expect(measure(ds, after).falseBlocks).toBeLessThanOrEqual(measure(ds, before).falseBlocks);
+  });
+
+  it("semana 2 (semilla 7): las cifras publicadas no dependen del texto de las explicaciones", async () => {
+    // Mismos patrones que la corrida publicada: salen de las decisiones grabadas de la semana 1 en Meko (como scripts/week2.ts).
+    const official = JSON.parse(readFileSync("results/seed42-meko.json", "utf8")) as { decisions: Decision[] };
+    const patterns = confirmPatterns(week1, official, "semana 1");
+    const ds = weekTwo(week1, 7);
+    const run = await runStream(ds, new LocalSharedMemory(), { playbook: new LocalPlaybook(patterns) });
+    expect(run.decisions.filter((d) => d.reasons.some((r) => r.kind === "known_pattern"))).toHaveLength(10); // las 10 trazas de la semana 2
+    expect(run.memory.reads).toBe(99); // README.es.md: «99 (+2 de patrones)»
+
+    // Tras el primer bloqueo de la subred conocida, ya no hay decisiones desde ella: el resto de la campaña no ocurre.
+    const known = patterns.find((p) => p.kind === "slow_campaign")!.entity;
+    const fromNet = (seq: number) => `subnet:${ds.events[seq].ip.split(".").slice(0, 3).join(".")}` === known;
+    const first = run.decisions.find((d) => d.action === "BLOCK" && fromNet(d.seq))!;
+    expect(first.reasons.find((r) => r.kind === "known_pattern")?.entity).toBe(known);
+    expect(run.decisions.filter((d) => d.seq > first.seq && fromNet(d.seq))).toEqual([]);
+    expect(ds.events.filter((e) => e.seq > first.seq && fromNet(e.seq)).every((e) => run.prevented.has(e.seq))).toBe(true);
   });
 
   it("control: si la banda NO vuelve, recordar no cambia nada (no hay truco)", async () => {

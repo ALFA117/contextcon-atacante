@@ -1,0 +1,22 @@
+[
+  { "ts": "2027-01-11T08:02:00-06:00", "userId": "c01", "type": "login_ok", "ip": "189.203.14.7", "country": "MX", "city": "CDMX", "lat": 19.43, "lon": -99.13, "deviceId": "dev-c01a" },
+  { "ts": "2027-01-11T08:15:00-06:00", "userId": "c02", "type": "login_ok", "ip": "201.141.88.20", "country": "MX", "city": "Guadalajara", "lat": 20.67, "lon": -103.35, "deviceId": "dev-c02a" },
+  { "ts": "2027-01-11T08:30:00-06:00", "userId": "c04", "type": "login_fail", "ip": "189.170.5.66", "country": "MX", "city": "Monterrey", "lat": 25.69, "lon": -100.32, "deviceId": "dev-c04a" },
+  { "ts": "2027-01-11T08:31:00-06:00", "userId": "c04", "type": "login_ok", "ip": "189.170.5.66", "country": "MX", "city": "Monterrey", "lat": 25.69, "lon": -100.32, "deviceId": "dev-c04a" },
+  { "ts": "2027-01-11T08:40:00-06:00", "userId": "c01", "type": "login_fail", "ip": "185.220.101.14", "country": "NL", "city": "Ámsterdam", "lat": 52.37, "lon": 4.9, "deviceId": "dev-x91" },
+  { "ts": "2027-01-11T09:00:00-06:00", "userId": "c06", "type": "login_ok", "ip": "189.180.40.2", "country": "MX", "city": "CDMX", "lat": 19.43, "lon": -99.13, "deviceId": "dev-c06a" },
+  { "ts": "2027-01-11T09:10:00-06:00", "userId": "c05", "type": "payout", "ip": "201.150.9.4", "country": "MX", "city": "CDMX", "lat": 19.43, "lon": -99.13, "deviceId": "dev-c05a", "amount": 1500 },
+  { "ts": "2027-01-11T09:25:00-06:00", "userId": "c02", "type": "login_fail", "ip": "185.220.101.77", "country": "NL", "city": "Ámsterdam", "lat": 52.37, "lon": 4.9, "deviceId": "dev-x92" },
+  { "ts": "2027-01-11T10:05:00-06:00", "userId": "c03", "type": "login_fail", "ip": "185.220.101.130", "country": "NL", "city": "Ámsterdam", "lat": 52.37, "lon": 4.9, "deviceId": "dev-x93" },
+  { "ts": "2027-01-11T10:50:00-06:00", "userId": "c04", "type": "login_fail", "ip": "185.220.101.201", "country": "NL", "city": "Ámsterdam", "lat": 52.37, "lon": 4.9, "deviceId": "dev-x94" },
+  { "ts": "2027-01-11T11:30:00-06:00", "userId": "c05", "type": "login_fail", "ip": "185.220.101.9", "country": "NL", "city": "Ámsterdam", "lat": 52.37, "lon": 4.9, "deviceId": "dev-x95" },
+  { "ts": "2027-01-11T12:10:00-06:00", "userId": "c06", "type": "login_fail", "ip": "185.220.101.66", "country": "NL", "city": "Ámsterdam", "lat": 52.37, "lon": 4.9, "deviceId": "dev-x96" },
+  { "ts": "2027-01-11T13:00:00-06:00", "userId": "c06", "type": "login_ok", "ip": "187.150.22.31", "country": "MX", "city": "Puebla", "lat": 19.04, "lon": -98.21, "deviceId": "dev-z77" },
+  { "ts": "2027-01-11T13:03:00-06:00", "userId": "c06", "type": "mfa_change", "ip": "187.150.22.31", "country": "MX", "city": "Puebla", "lat": 19.04, "lon": -98.21, "deviceId": "dev-z77" },
+  { "ts": "2027-01-11T13:06:00-06:00", "userId": "c06", "type": "email_change", "ip": "187.150.22.31", "country": "MX", "city": "Puebla", "lat": 19.04, "lon": -98.21, "deviceId": "dev-z77" },
+  { "ts": "2027-01-11T13:12:00-06:00", "userId": "c06", "type": "payout", "ip": "187.150.22.31", "country": "MX", "city": "Puebla", "lat": 19.04, "lon": -98.21, "deviceId": "dev-z77", "amount": 45000 },
+  { "ts": "2027-01-11T14:00:00-06:00", "userId": "c03", "type": "login_ok", "ip": "189.160.77.3", "country": "MX", "city": "Monterrey", "lat": 25.69, "lon": -100.32, "deviceId": "dev-c03a" },
+  { "ts": "2027-01-11T14:20:00-06:00", "userId": "c03", "type": "login_ok", "ip": "95.27.3.14", "country": "RU", "city": "Moscú", "lat": 55.76, "lon": 37.62, "deviceId": "dev-r55" },
+  { "ts": "2027-01-11T15:00:00-06:00", "userId": "c02", "type": "payout", "ip": "201.141.88.20", "country": "MX", "city": "Guadalajara", "lat": 20.67, "lon": -103.35, "deviceId": "dev-c02a", "amount": 800 },
+  { "ts": "2027-01-11T16:00:00-06:00", "userId": "c01", "type": "login_ok", "ip": "189.203.14.7", "country": "MX", "city": "CDMX", "lat": 19.43, "lon": -99.13, "deviceId": "dev-c01a" }
+]

@@ -1,5 +1,5 @@
 import type { AuthEvent, Dataset } from "../data/types";
-import type { Meko } from "../meko";
+import { MEKO_AGENT_ID, type Meko } from "../meko";
 import type { RunResult } from "./pipeline";
 import { entitiesOf, type Entity } from "./types";
 
@@ -21,8 +21,11 @@ const LABEL: Record<Pattern["kind"], string> = {
   ip_bruteforce: "relleno de credenciales",
 };
 
-/** Saca los patrones confirmados de una corrida. Usa las decisiones del Investigador, nunca la respuesta correcta. */
-export function confirmPatterns(ds: Dataset, run: RunResult, week: string): Pattern[] {
+/**
+ * Saca los patrones confirmados de una corrida. Usa las decisiones del Investigador, nunca la respuesta correcta.
+ * Solo necesita las decisiones: sirve igual con una corrida en memoria que con la grabada en results/seed42-meko.json.
+ */
+export function confirmPatterns(ds: Dataset, run: Pick<RunResult, "decisions">, week: string): Pattern[] {
   const found = new Map<Entity, Pattern>();
   for (const d of run.decisions) {
     if (d.action !== "BLOCK") continue;
@@ -74,8 +77,6 @@ export class LocalPlaybook implements Playbook {
   }
 }
 
-const AGENT_ID = "contextcon:atacante";
-
 /** Frase corta con la misma forma que la consulta: es la que Meko recuerda con calidad alta (ver README, «Ciclo de aprendizaje»). */
 const factText = (p: Pattern) => `${recallQuery(p.entity)}: es ${{ device_farm: "el aparato de una granja de dispositivos", slow_campaign: "la subred de una campaña lenta de contraseñas", ip_bruteforce: "la IP de un relleno de credenciales" }[p.kind]}.`;
 const recallQuery = (entity: Entity) => `Patrón de ataque confirmado con ${entity.replace(":", " ")}`;
@@ -98,17 +99,17 @@ export class MekoPlaybook implements Playbook {
   ) {}
 
   private static async conversation(meko: Meko, datapackId: string, title: string) {
-    return (await meko.call<{ id: string }>("conversation_create", { datapack_id: datapackId, agent_id: AGENT_ID, title })).id;
+    return (await meko.call<{ id: string }>("conversation_create", { datapack_id: datapackId, agent_id: MEKO_AGENT_ID, title })).id;
   }
 
   static async promoted(meko: Meko, datapackId: string, conversationId: string): Promise<Pattern[]> {
-    const res = await meko.call<{ promoted_memories?: Array<{ data: string }> }>("memory_get_all", { datapack_id: datapackId, conversation_id: conversationId, agent_id: AGENT_ID, promoted: true, page_size: 100 });
+    const res = await meko.call<{ promoted_memories?: Array<{ data: string }> }>("memory_get_all", { datapack_id: datapackId, conversation_id: conversationId, agent_id: MEKO_AGENT_ID, promoted: true, page_size: 100 });
     return (res.promoted_memories ?? []).flatMap((m) => parsePatterns(m.data));
   }
 
   static async learn(meko: Meko, datapackId: string, patterns: Pattern[], title: string) {
     const conversation_id = await MekoPlaybook.conversation(meko, datapackId, title);
-    const base = { datapack_id: datapackId, conversation_id, agent_id: AGENT_ID };
+    const base = { datapack_id: datapackId, conversation_id, agent_id: MEKO_AGENT_ID };
     const collective = new Set((await MekoPlaybook.promoted(meko, datapackId, conversation_id)).map((p) => p.entity));
     const facts = JSON.stringify(await meko.call("memory_get_all", { ...base, page_size: 100 }));
     const add = async (p: Pattern, text: string) => {
@@ -142,7 +143,7 @@ export class MekoPlaybook implements Playbook {
       const res = await this.meko.call<{ results?: { memory?: unknown; knowledge_base?: unknown } }>("context_search", {
         datapack_id: this.datapackId,
         conversation_id: this.conversationId,
-        agent_id: AGENT_ID,
+        agent_id: MEKO_AGENT_ID,
         query: recallQuery(entity),
         limit: 5,
       });

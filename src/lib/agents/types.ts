@@ -8,8 +8,8 @@ export type Entity = string;
 export type SignalKind =
   | "ip_bruteforce" // muchas cuentas fallidas desde una IP en minutos
   | "ip_known_bad" // evento desde una IP que ya hizo fuerza bruta
-  | "foreign_fail" // intento fallido desde fuera de México
-  | "foreign_login" // inicio de sesión desde fuera de México
+  | "foreign_fail" // intento fallido desde fuera del país de casa (México, salvo otro en RunOptions.homeCountry)
+  | "foreign_login" // inicio de sesión desde fuera del país de casa
   | "impossible_travel" // dos ciudades demasiado lejos para el tiempo transcurrido
   | "new_device" // aparato que nunca había usado ese usuario
   | "device_shared" // un aparato en 3+ cuentas dentro de la ventana del vigilante
@@ -37,8 +37,14 @@ export interface Reason {
   agent: AgentName;
   fromSeq: number;
   detail: string;
+  /** Subred o aparato al que apunta un patrón. El flujo decide qué bloquear con esto, nunca con el texto de `detail`. */
+  entity?: Entity;
 }
 
+/**
+ * Lo que decide el Investigador. No lleva la etiqueta del ataque (attackId): los agentes nunca la ven.
+ * Las métricas la leen del evento (metrics.ts), y labels.test.ts comprueba que sin etiquetas se decide lo mismo.
+ */
 export interface Decision {
   seq: number;
   eventId: string;
@@ -48,7 +54,6 @@ export interface Decision {
   score: number;
   reasons: Reason[];
   memoryHits: number; // señales que se recuperaron de la memoria compartida
-  attackId: string | null; // respuesta correcta (solo para medir)
 }
 
 export const entitiesOf = (e: AuthEvent): Entity[] => [

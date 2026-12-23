@@ -9,21 +9,28 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec next typegen
       - run: pnpm exec tsc --noEmit
       - run: pnpm lint
       - run: pnpm test
+      # Las cifras de robustez publicadas deben salir tal cual del código actual (sin Meko ni Groq).
+      # git status y no git diff: si un archivo no estaba en el commit, el paso falla en vez de pasar sin comparar nada.
+      - name: Robustez publicada sin cambios
+        run: |
+          pnpm run:robustness > /dev/null
+          pnpm run:robustness 101 300 > /dev/null
+          test -z "$(git status --porcelain -- results/robustness-301-500.json results/robustness-101-300.json)" || { git status --porcelain -- results/; git diff -- results/; exit 1; }
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-trazas

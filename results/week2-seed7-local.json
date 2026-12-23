@@ -1,0 +1,371 @@
+{
+  "seed": 7,
+  "meko": false,
+  "patternsDatapackId": null,
+  "learned": null,
+  "playbook": {
+    "patterns": 3,
+    "searches": 0,
+    "matches": 10
+  },
+  "patterns": [
+    {
+      "kind": "ip_bruteforce",
+      "entity": "ip:45.83.244.123",
+      "seq": 313
+    },
+    {
+      "kind": "slow_campaign",
+      "entity": "subnet:185.220.103",
+      "seq": 456
+    },
+    {
+      "kind": "device_farm",
+      "entity": "device:dev-07d33f",
+      "seq": 676
+    }
+  ],
+  "forget": {
+    "farmFirstBlock": 3,
+    "farmAccountsEntered": 2,
+    "slowAttempts": 4,
+    "stolen": 0,
+    "falseAlerts": 1,
+    "falseBlocks": 0,
+    "memoryReads": 112
+  },
+  "remember": {
+    "farmFirstBlock": 1,
+    "farmAccountsEntered": 0,
+    "slowAttempts": 0,
+    "stolen": 0,
+    "falseAlerts": 1,
+    "falseBlocks": 0,
+    "memoryReads": 99
+  },
+  "decisions": [
+    {
+      "seq": 54,
+      "eventId": "e00054",
+      "userId": "u020",
+      "eventType": "login_fail",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "foreign_fail",
+          "points": 1,
+          "agent": "vigilante-login",
+          "fromSeq": 54,
+          "detail": "Intento fallido en la cuenta u020 desde Ámsterdam (NL), IP 185.220.103.159, subred 185.220.103."
+        },
+        {
+          "kind": "known_pattern",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 54,
+          "detail": "subnet 185.220.103 ya es un patrón confirmado (slow_campaign) de semana 1, decisión #456 de esa semana: la banda volvió.",
+          "entity": "subnet:185.220.103"
+        }
+      ],
+      "memoryHits": 0
+    },
+    {
+      "seq": 679,
+      "eventId": "e00679",
+      "userId": "u005",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 679,
+          "detail": "La cuenta u005 entró con un aparato nuevo (dev-07d33f) desde Puebla, IP 189.240.30.81."
+        },
+        {
+          "kind": "known_pattern",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 679,
+          "detail": "device dev-07d33f ya es un patrón confirmado (device_farm) de semana 1, decisión #676 de esa semana: la banda volvió.",
+          "entity": "device:dev-07d33f"
+        }
+      ],
+      "memoryHits": 0
+    },
+    {
+      "seq": 680,
+      "eventId": "e00680",
+      "userId": "u009",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 4,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 680,
+          "detail": "La cuenta u009 entró con un aparato nuevo (dev-07d33f) desde Querétaro, IP 189.153.194.200."
+        },
+        {
+          "kind": "known_pattern",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 680,
+          "detail": "device dev-07d33f ya es un patrón confirmado (device_farm) de semana 1, decisión #676 de esa semana: la banda volvió.",
+          "entity": "device:dev-07d33f"
+        }
+      ],
+      "memoryHits": 1
+    },
+    {
+      "seq": 717,
+      "eventId": "e00717",
+      "userId": "u033",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 7,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 717,
+          "detail": "La cuenta u033 entró con un aparato nuevo (dev-07d33f) desde CDMX, IP 189.186.154.254."
+        },
+        {
+          "kind": "device_farm",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 679,
+          "detail": "El aparato dev-07d33f apareció como nuevo en 3 cuentas distintas desde el evento #679: es una granja de dispositivos.",
+          "entity": "device:dev-07d33f"
+        },
+        {
+          "kind": "known_pattern",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 717,
+          "detail": "device dev-07d33f ya es un patrón confirmado (device_farm) de semana 1, decisión #676 de esa semana: la banda volvió.",
+          "entity": "device:dev-07d33f"
+        }
+      ],
+      "memoryHits": 2
+    },
+    {
+      "seq": 745,
+      "eventId": "e00745",
+      "userId": "u007",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 7,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 745,
+          "detail": "La cuenta u007 entró con un aparato nuevo (dev-07d33f) desde Guadalajara, IP 189.130.220.235."
+        },
+        {
+          "kind": "device_farm",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 679,
+          "detail": "El aparato dev-07d33f apareció como nuevo en 4 cuentas distintas desde el evento #679: es una granja de dispositivos.",
+          "entity": "device:dev-07d33f"
+        },
+        {
+          "kind": "known_pattern",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 745,
+          "detail": "device dev-07d33f ya es un patrón confirmado (device_farm) de semana 1, decisión #676 de esa semana: la banda volvió.",
+          "entity": "device:dev-07d33f"
+        }
+      ],
+      "memoryHits": 3
+    },
+    {
+      "seq": 841,
+      "eventId": "e00841",
+      "userId": "u023",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 7,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 841,
+          "detail": "La cuenta u023 entró con un aparato nuevo (dev-07d33f) desde CDMX, IP 189.238.246.202."
+        },
+        {
+          "kind": "device_farm",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 679,
+          "detail": "El aparato dev-07d33f apareció como nuevo en 5 cuentas distintas desde el evento #679: es una granja de dispositivos.",
+          "entity": "device:dev-07d33f"
+        },
+        {
+          "kind": "known_pattern",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 841,
+          "detail": "device dev-07d33f ya es un patrón confirmado (device_farm) de semana 1, decisión #676 de esa semana: la banda volvió.",
+          "entity": "device:dev-07d33f"
+        }
+      ],
+      "memoryHits": 4
+    },
+    {
+      "seq": 879,
+      "eventId": "e00879",
+      "userId": "u017",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 7,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 879,
+          "detail": "La cuenta u017 entró con un aparato nuevo (dev-07d33f) desde Puebla, IP 189.170.27.231."
+        },
+        {
+          "kind": "device_farm",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 679,
+          "detail": "El aparato dev-07d33f apareció como nuevo en 6 cuentas distintas desde el evento #679: es una granja de dispositivos.",
+          "entity": "device:dev-07d33f"
+        },
+        {
+          "kind": "known_pattern",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 879,
+          "detail": "device dev-07d33f ya es un patrón confirmado (device_farm) de semana 1, decisión #676 de esa semana: la banda volvió.",
+          "entity": "device:dev-07d33f"
+        }
+      ],
+      "memoryHits": 5
+    },
+    {
+      "seq": 976,
+      "eventId": "e00976",
+      "userId": "u049",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 7,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 976,
+          "detail": "La cuenta u049 entró con un aparato nuevo (dev-07d33f) desde Monterrey, IP 189.236.96.138."
+        },
+        {
+          "kind": "device_farm",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 679,
+          "detail": "El aparato dev-07d33f apareció como nuevo en 7 cuentas distintas desde el evento #679: es una granja de dispositivos.",
+          "entity": "device:dev-07d33f"
+        },
+        {
+          "kind": "known_pattern",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 976,
+          "detail": "device dev-07d33f ya es un patrón confirmado (device_farm) de semana 1, decisión #676 de esa semana: la banda volvió.",
+          "entity": "device:dev-07d33f"
+        }
+      ],
+      "memoryHits": 6
+    },
+    {
+      "seq": 1042,
+      "eventId": "e01042",
+      "userId": "u018",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 7,
+      "reasons": [
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 1042,
+          "detail": "La cuenta u018 entró con un aparato nuevo (dev-07d33f) desde Monterrey, IP 189.226.38.81."
+        },
+        {
+          "kind": "device_farm",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 679,
+          "detail": "El aparato dev-07d33f apareció como nuevo en 8 cuentas distintas desde el evento #679: es una granja de dispositivos.",
+          "entity": "device:dev-07d33f"
+        },
+        {
+          "kind": "known_pattern",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 1042,
+          "detail": "device dev-07d33f ya es un patrón confirmado (device_farm) de semana 1, decisión #676 de esa semana: la banda volvió.",
+          "entity": "device:dev-07d33f"
+        }
+      ],
+      "memoryHits": 7
+    },
+    {
+      "seq": 1682,
+      "eventId": "e01682",
+      "userId": "u021",
+      "eventType": "login_ok",
+      "action": "BLOCK",
+      "score": 8,
+      "reasons": [
+        {
+          "kind": "account_change",
+          "points": 1,
+          "agent": "vigilante-comportamiento",
+          "fromSeq": 1362,
+          "detail": "La cuenta u021 hizo password_change desde Querétaro, aparato dev-ba514f."
+        },
+        {
+          "kind": "new_device",
+          "points": 1,
+          "agent": "vigilante-dispositivos",
+          "fromSeq": 1682,
+          "detail": "La cuenta u021 entró con un aparato nuevo (dev-07d33f) desde Querétaro, IP 189.182.149.127."
+        },
+        {
+          "kind": "device_farm",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 679,
+          "detail": "El aparato dev-07d33f apareció como nuevo en 9 cuentas distintas desde el evento #679: es una granja de dispositivos.",
+          "entity": "device:dev-07d33f"
+        },
+        {
+          "kind": "known_pattern",
+          "points": 3,
+          "agent": "investigador",
+          "fromSeq": 1682,
+          "detail": "device dev-07d33f ya es un patrón confirmado (device_farm) de semana 1, decisión #676 de esa semana: la banda volvió.",
+          "entity": "device:dev-07d33f"
+        }
+      ],
+      "memoryHits": 9
+    }
+  ]
+}

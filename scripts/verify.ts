@@ -1,10 +1,11 @@
-// Comprueba contra Meko cada cifra que publicamos. No escribe ni gasta búsquedas. Uso: pnpm verify:meko
+// Comprueba contra Meko las cifras que publicamos. No escribe ni gasta búsquedas. Uso: pnpm verify:meko
+// Los tokens son la excepción: se registran en Meko con track_token_usage, pero ninguna herramienta del MCP los devuelve.
+// Esa línea solo compara nuestros dos registros locales (las trazas y el total del panel).
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { MekoMemory } from "../src/lib/agents/memory";
 import type { Decision } from "../src/lib/agents/types";
 import type { TraceMeta } from "../src/lib/agents/trace";
-import { Meko } from "../src/lib/meko";
+import { Meko, MEKO_AGENT_ID } from "../src/lib/meko";
 
 const read = (p: string) => JSON.parse(readFileSync(p, "utf8"));
 const plain = (id: string) => id.replaceAll("-", "");
@@ -15,7 +16,7 @@ async function main() {
   const { conversationId, traces } = read("results/seed42-traces.json") as { conversationId: string; traces: Record<string, TraceMeta> };
   const week2 = read("results/week2-seed7-meko.json");
   const meko = new Meko();
-  const agent = { agent_id: MekoMemory.AGENT_ID };
+  const agent = { agent_id: MEKO_AGENT_ID };
   let failed = 0;
   const check = (label: string, got: number, want: number) => {
     const ok = got === want;
@@ -43,7 +44,7 @@ async function main() {
     if (createHash("sha256").update(Buffer.from(a.content_base64, "base64")).digest("hex") === content_hash) reports++;
   }
   check("Reportes de incidente", reports, official.decisions.filter((d) => d.action === "BLOCK").length);
-  check("Tokens de las explicaciones", Object.values(traces).reduce((s, t) => s + t.inputTokens + t.outputTokens, 0), panel.explainTotals.inputTokens + panel.explainTotals.outputTokens);
+  check("Tokens de las explicaciones, consistencia local (no se lee de Meko)", Object.values(traces).reduce((s, t) => s + t.inputTokens + t.outputTokens, 0), panel.explainTotals.inputTokens + panel.explainTotals.outputTokens);
 
   const pack = { ...agent, datapack_id: week2.patternsDatapackId, conversation_id: week2.traces.conversationId };
   const collective = await meko.call<{ promoted_memories: { data: string }[] }>("memory_get_all", { ...pack, promoted: true, page_size: 100 });

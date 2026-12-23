@@ -1,6 +1,7 @@
 // Semana 2: la banda de la semana 1 vuelve. ¿Cuánto avanza si Meko recuerda sus patrones confirmados?
 // Uso: pnpm run:week2 [semilla] [--meko]
 import { readFileSync, writeFileSync } from "node:fs";
+import { parseArgs } from "node:util";
 import { generateDataset } from "../src/lib/data/generator";
 import { LocalSharedMemory, MekoMemory } from "../src/lib/agents/memory";
 import { measure } from "../src/lib/agents/metrics";
@@ -9,14 +10,32 @@ import { confirmPatterns, LocalPlaybook, MekoPlaybook, type Playbook } from "../
 import { returnOutcome, weekTwo } from "../src/lib/agents/week2";
 import { Meko } from "../src/lib/meko";
 
+const USO = "Uso: pnpm run:week2 [semilla] [--meko]";
+
+/** Lee y valida los argumentos antes de correr nada, igual que scripts/run.ts. */
+function options() {
+  const fail = (msg: string): never => {
+    console.error(`${msg}\n${USO}`);
+    process.exit(2);
+  };
+  let parsed;
+  try {
+    parsed = parseArgs({ args: process.argv.slice(2), options: { meko: { type: "boolean" } }, allowPositionals: true });
+  } catch (e) {
+    return fail((e as Error).message);
+  }
+  const { values, positionals } = parsed;
+  if (positionals.length > 1) fail(`Solo se acepta una semilla y llegaron ${positionals.length}: ${positionals.join(" ")}.`);
+  if (positionals[0] !== undefined && !/^\d+$/.test(positionals[0])) fail(`La semilla debe ser un número entero: ${positionals[0]}.`);
+  return { seed: Number(positionals[0] ?? 7), useMeko: values.meko ?? false };
+}
+
 async function main() {
-  const args = process.argv.slice(2);
-  const seed = Number(args.find((a) => /^\d+$/.test(a)) ?? 7);
-  const useMeko = args.includes("--meko");
+  const { seed, useMeko } = options();
   const week1 = generateDataset({ seed: 42 });
   // Los patrones salen de las decisiones de la corrida oficial de la semana 1 (en Meko).
   const official = JSON.parse(readFileSync("results/seed42-meko.json", "utf8")) as Pick<RunResult, "decisions">;
-  const patterns = confirmPatterns(week1, official as RunResult, "semana 1");
+  const patterns = confirmPatterns(week1, official, "semana 1");
   const ds = weekTwo(week1, seed);
 
   const meko = useMeko ? new Meko() : null;

@@ -4,6 +4,12 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 const ATTEMPTS = 3;
 const TIMEOUT_MS = 30_000;
 
+/**
+ * Agente con el que el proyecto crea sus conversaciones en Meko. Meko rechaza escribir en una conversación
+ * con otro agent_id (dentro de una respuesta normal), así que todo el código usa esta única constante.
+ */
+export const MEKO_AGENT_ID = "contextcon:atacante";
+
 /** Meko devuelve algunos fallos como respuesta normal ({ error, detail }): sin esto se pierden en silencio. */
 export function assertOk(name: string, out: unknown) {
   const error = (out as { error?: unknown } | null)?.error;
@@ -30,7 +36,8 @@ export class Meko {
     this.datapackId = datapackId;
   }
 
-  private async connect(): Promise<Client> {
+  /** Protegido para poder probar los reintentos con un cliente falso, sin red. */
+  protected async connect(): Promise<Client> {
     if (this.client) return this.client;
     const transport = new StreamableHTTPClientTransport(new URL(this.url), {
       requestInit: { headers: { Authorization: `Bearer ${this.apiKey}` } },

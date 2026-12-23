@@ -1,10 +1,9 @@
 import type { AuthEvent } from "../data/types";
+import { ALERT_AT, BLOCK_AT } from "./constants";
 import type { SignalMemory } from "./memory";
 import type { Pattern, Playbook } from "./playbook";
 import { entitiesOf, type Action, type Decision, type Reason, type Signal } from "./types";
 
-export const BLOCK_AT = 4;
-export const ALERT_AT = 3;
 /** Lo que hizo una cuenta deja de pesar al día siguiente; la infraestructura del atacante (subred, aparato) no caduca. */
 export const ACCOUNT_EVIDENCE_MS = 24 * 3600_000;
 
@@ -43,7 +42,7 @@ export function score(current: Signal[], recalled: Signal[], e: AuthEvent, known
   const spanH = slow.length ? (Math.max(...slow.map((s) => Date.parse(s.ts))) - Math.min(...slow.map((s) => Date.parse(s.ts)))) / 3600_000 : 0;
   if (slowUsers.size >= 5 && spanH >= 1) {
     const first = Math.min(...slow.map((s) => s.seq));
-    reasons.push({ kind: "slow_campaign", points: 3, agent: "investigador", fromSeq: first, detail: `La subred ${net.slice(7)} ha fallado en ${slowUsers.size} cuentas distintas desde el evento #${first}: en ${Math.round(spanH)} horas: es una campaña lenta.` });
+    reasons.push({ kind: "slow_campaign", points: 3, agent: "investigador", fromSeq: first, detail: `La subred ${net.slice(7)} ha fallado en ${slowUsers.size} cuentas distintas desde el evento #${first}: en ${Math.round(spanH)} horas: es una campaña lenta.`, entity: net });
   }
 
   const dev = `device:${e.deviceId}`;
@@ -51,12 +50,12 @@ export function score(current: Signal[], recalled: Signal[], e: AuthEvent, known
   const farmUsers = new Set(farm.map((s) => s.userId));
   if (farmUsers.size >= 3) {
     const first = Math.min(...farm.map((s) => s.seq));
-    reasons.push({ kind: "device_farm", points: 3, agent: "investigador", fromSeq: first, detail: `El aparato ${e.deviceId} apareció como nuevo en ${farmUsers.size} cuentas distintas desde el evento #${first}: es una granja de dispositivos.` });
+    reasons.push({ kind: "device_farm", points: 3, agent: "investigador", fromSeq: first, detail: `El aparato ${e.deviceId} apareció como nuevo en ${farmUsers.size} cuentas distintas desde el evento #${first}: es una granja de dispositivos.`, entity: dev });
   }
 
   // Semanas anteriores: 3 puntos no bastan para bloquear; hace falta además una señal de hoy.
   if (known) {
-    reasons.push({ kind: "known_pattern", points: 3, agent: "investigador", fromSeq: e.seq, detail: `${known.entity.replace(":", " ")} ya es un patrón confirmado (${known.kind}) de ${known.week}, decisión #${known.seq} de esa semana: la banda volvió.` });
+    reasons.push({ kind: "known_pattern", points: 3, agent: "investigador", fromSeq: e.seq, detail: `${known.entity.replace(":", " ")} ya es un patrón confirmado (${known.kind}) de ${known.week}, decisión #${known.seq} de esa semana: la banda volvió.`, entity: known.entity });
   }
 
   return { score: reasons.reduce((a, r) => a + r.points, 0), reasons };
@@ -81,6 +80,6 @@ export class Investigator {
     const memoryHits = recalled.filter((s) => s.seq < e.seq).length;
     const { score: points, reasons } = score(current, recalled, e, known);
     const action: Action = points >= BLOCK_AT ? "BLOCK" : points >= ALERT_AT ? "ALERT" : "ALLOW";
-    return { seq: e.seq, eventId: e.id, userId: e.userId, eventType: e.type, action, score: points, reasons, memoryHits, attackId: e.attackId };
+    return { seq: e.seq, eventId: e.id, userId: e.userId, eventType: e.type, action, score: points, reasons, memoryHits };
   }
 }

@@ -53,3 +53,5 @@ video/
 # Pruebas de punta a punta
 /test-results/
 /playwright-report/
+!/results/robustness-101-300.json
+!/results/week2-*-local.json

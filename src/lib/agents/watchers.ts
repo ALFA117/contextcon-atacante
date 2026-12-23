@@ -1,11 +1,6 @@
 import type { AuthEvent } from "../data/types";
+import { HOME_COUNTRY, WINDOW_MS } from "./constants";
 import type { AgentName, Signal, SignalKind } from "./types";
-
-/**
- * Los vigilantes solo recuerdan por su cuenta una ventana corta (por defecto 2 horas), como un agente
- * con contexto limitado. Lo que pasa antes de esa ventana solo se conserva si se comparte en la memoria.
- */
-export const WINDOW_MS = 2 * 3600_000;
 
 const t = (e: AuthEvent) => Date.parse(e.ts);
 const subnet = (ip: string) => ip.split(".").slice(0, 3).join(".");
@@ -36,14 +31,17 @@ function haversineKm(a: { lat: number; lon: number }, b: { lat: number; lon: num
   return 2 * R * Math.asin(Math.sqrt(x));
 }
 
-/** Fuerza bruta por IP, intentos y accesos desde el extranjero, viaje imposible. */
+/** Fuerza bruta por IP, intentos y accesos desde fuera del país de casa, viaje imposible. */
 export class LoginWatcher implements Watcher {
   readonly name = "vigilante-login" as const;
   private fails: { ip: string; user: string; ms: number }[] = [];
   private badIps = new Map<string, number>(); // ip -> ms en que se marcó
   private lastLogin = new Map<string, AuthEvent>(); // perfil del usuario (último acceso)
 
-  constructor(private readonly windowMs = WINDOW_MS) {}
+  constructor(
+    private readonly windowMs = WINDOW_MS,
+    private readonly home = HOME_COUNTRY,
+  ) {}
 
   observe(e: AuthEvent): Signal[] {
     const out: Signal[] = [];
@@ -66,7 +64,7 @@ export class LoginWatcher implements Watcher {
         this.badIps.set(e.ip, ms);
         out.push(signal(this.name, e, "ip_bruteforce", 3, [ipE, netE], `La IP ${e.ip} falló el inicio de sesión en ${users.size} cuentas distintas en menos de 10 minutos (relleno de credenciales).`));
       }
-      if (e.country !== "MX") {
+      if (e.country !== this.home) {
         out.push(signal(this.name, e, "foreign_fail", 1, [ipE, netE, userE], `Intento fallido en la cuenta ${e.userId} desde ${e.city} (${e.country}), IP ${e.ip}, subred ${subnet(e.ip)}.`));
       }
     }
@@ -80,7 +78,7 @@ export class LoginWatcher implements Watcher {
           out.push(signal(this.name, e, "impossible_travel", 3, [userE, ipE, `device:${e.deviceId}`], `Viaje imposible en ${e.userId}: de ${prev.city} a ${e.city} (${Math.round(km)} km) en ${Math.round(hours * 60)} minutos.`));
         }
       }
-      if (e.country !== "MX") {
+      if (e.country !== this.home) {
         out.push(signal(this.name, e, "foreign_login", 1, [userE, ipE, netE], `Inicio de sesión de ${e.userId} desde ${e.city} (${e.country}), IP ${e.ip}.`));
       }
       this.lastLogin.set(e.userId, e);

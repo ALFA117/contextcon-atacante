@@ -13,6 +13,7 @@ export interface RunResult {
   signals: Signal[];
   frozenAt: Map<string, number>; // usuario -> seq en que se congeló la cuenta
   prevented: Set<number>; // eventos que no llegaron a ocurrir (cuenta congelada, origen bloqueado o bloqueo directo)
+  preventedBy: Map<number, number>; // evento impedido -> seq del bloqueo que lo impidió (el propio seq si se bloqueó directo)
   memory: ReturnType<SignalMemory["stats"]>;
   ms: number;
 }
@@ -22,23 +23,27 @@ export interface RunOptions {
   onDecision?: (d: Decision) => void;
   windowMs?: number; // memoria propia de cada vigilante (2 h si no se indica)
   playbook?: Playbook; // patrones confirmados en semanas anteriores
+  homeCountry?: string; // país de casa de los clientes (MX si no se indica); lo de otro país suma como extranjero
 }
 
 export async function runStream(ds: Dataset, memory: SignalMemory, opts: RunOptions = {}): Promise<RunResult> {
   const started = Date.now();
-  const watchers: Watcher[] = [new LoginWatcher(opts.windowMs), new DeviceWatcher(opts.windowMs), new BehaviorWatcher(opts.windowMs)];
+  const watchers: Watcher[] = [new LoginWatcher(opts.windowMs, opts.homeCountry), new DeviceWatcher(opts.windowMs), new BehaviorWatcher(opts.windowMs)];
   const investigator = new Investigator(memory, opts.playbook);
   const decisions: Decision[] = [];
   const signals: Signal[] = [];
   const frozenAt = new Map<string, number>();
-  const blockedSources = new Set<string>(); // IPs y subredes bloqueadas por intentos fallidos
+  const blockedSources = new Map<string, number>(); // IP o subred bloqueada por intentos fallidos -> seq del bloqueo
   const prevented = new Set<number>();
+  const preventedBy = new Map<number, number>();
   const events = opts.limit ? ds.events.slice(0, opts.limit) : ds.events;
 
   for (const e of events) {
     const net = e.ip.split(".").slice(0, 3).join(".");
-    if (frozenAt.has(e.userId) || blockedSources.has(e.ip) || blockedSources.has(net)) {
+    const by = frozenAt.get(e.userId) ?? blockedSources.get(e.ip) ?? blockedSources.get(net);
+    if (by !== undefined) {
       prevented.add(e.seq); // cuenta congelada u origen bloqueado: el evento no ocurre
+      preventedBy.set(e.seq, by);
       continue;
     }
     const current = watchers.flatMap((w) => w.observe(e));
@@ -52,15 +57,17 @@ export async function runStream(ds: Dataset, memory: SignalMemory, opts: RunOpti
     opts.onDecision?.(d);
     if (d.action !== "BLOCK") continue;
     prevented.add(e.seq);
+    preventedBy.set(e.seq, e.seq);
     if (e.type === "login_fail") {
       // El atacante no entró: se bloquea el origen, no la cuenta de la víctima.
-      blockedSources.add(e.ip);
-      const knownNet = d.reasons.some((r) => r.kind === "known_pattern" && r.detail.startsWith(`subnet ${net} `));
-      if (knownNet || d.reasons.some((r) => r.kind === "slow_campaign")) blockedSources.add(net);
+      blockedSources.set(e.ip, e.seq);
+      // La subred se bloquea por la entidad del patrón, no por su texto: traducir la explicación no cambia qué se bloquea.
+      const knownNet = d.reasons.some((r) => r.kind === "known_pattern" && r.entity === `subnet:${net}`);
+      if (knownNet || d.reasons.some((r) => r.kind === "slow_campaign")) blockedSources.set(net, e.seq);
     } else {
       frozenAt.set(e.userId, e.seq);
     }
   }
 
-  return { mode: memory.mode, label: memory.label, seed: ds.seed, decisions, signals, frozenAt, prevented, memory: memory.stats(), ms: Date.now() - started };
+  return { mode: memory.mode, label: memory.label, seed: ds.seed, decisions, signals, frozenAt, prevented, preventedBy, memory: memory.stats(), ms: Date.now() - started };
 }

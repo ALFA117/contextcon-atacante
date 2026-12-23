@@ -19,7 +19,7 @@ export interface AuthEvent {
   lon: number;
   deviceId: string;
   amount?: number; // solo en payout (MXN)
-  /** Respuesta correcta: id del ataque al que pertenece, o null si es normal. Los agentes NO lo leen. */
+  /** Respuesta correcta: id del ataque al que pertenece, o null si es normal. Los agentes NO lo leen (lo comprueba agents/labels.test.ts); solo sirve para medir. */
   attackId: string | null;
 }
 

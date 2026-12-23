@@ -1,5 +1,16 @@
-import type { Dataset } from "../data/types";
+import type { AttackTruth, AuthEvent } from "../data/types";
+import { money } from "../format";
 import type { RunResult } from "./pipeline";
+import type { Action } from "./types";
+
+/**
+ * La respuesta correcta con la que se mide: los eventos con su etiqueta (attackId) y dónde empieza y daña cada ataque.
+ * Un Dataset del generador sirve tal cual; con eventos propios, src/lib/data/events-file.ts la arma desde las etiquetas.
+ */
+export interface Truth {
+  events: AuthEvent[];
+  attacks: Array<Pick<AttackTruth, "id" | "firstSeq" | "damageSeq"> & { kind: string }>;
+}
 
 export interface AttackOutcome {
   id: string;
@@ -8,10 +19,12 @@ export interface AttackOutcome {
   damageSeq: number | null;
   detectedSeq: number | null; // primera alerta o bloqueo en un evento del ataque
   blockedSeq: number | null; // primer bloqueo
-  blockedBeforeDamage: boolean;
-  eventsAhead: number | null; // cuántos eventos antes del daño se bloqueó
+  blockedBeforeDamage: boolean; // el primer retiro no ocurrió porque se bloqueó un evento de este ataque
+  eventsAhead: number | null; // cuántos eventos del flujo (de todos los clientes) hubo entre el primer bloqueo y el daño
   attempted: number; // dinero que el atacante intentó sacar
   stolen: number; // dinero que sí sacó
+  decisiveBlockSeq: number | null; // bloqueo que impidió el primer retiro (null si el retiro ocurrió o no hubo retiro)
+  attackStepsAhead: number | null; // pasos del propio atacante desde ese bloqueo (incluido) hasta el retiro
 }
 
 export interface Metrics {
@@ -31,17 +44,26 @@ export interface Metrics {
   ms: number;
 }
 
-export function measure(ds: Dataset, run: RunResult): Metrics {
+export function measure(ds: Truth, run: RunResult): Metrics {
   const victims = new Set(ds.events.filter((e) => e.attackId).map((e) => e.userId));
+  // La etiqueta sale del evento, nunca de la decisión: el Investigador no la conoce.
+  const label = (seq: number) => {
+    const e = ds.events[seq];
+    if (e?.seq !== seq) throw new Error(`El evento #${seq} no está en su lugar: los eventos deben ir numerados desde 0 y en orden.`);
+    return e.attackId;
+  };
 
   const attacks: AttackOutcome[] = ds.attacks.map((a) => {
     const mine = ds.events.filter((e) => e.attackId === a.id);
-    const flagged = run.decisions.filter((d) => d.attackId === a.id && d.action !== "ALLOW");
+    const flagged = run.decisions.filter((d) => d.action !== "ALLOW" && label(d.seq) === a.id);
     const blocks = flagged.filter((d) => d.action === "BLOCK");
     const payouts = mine.filter((e) => e.type === "payout");
     // Un retiro no ocurre si se bloqueó, si la cuenta ya estaba congelada o si su origen estaba bloqueado.
     const stolen = payouts.filter((e) => !run.prevented.has(e.seq)).reduce((s, e) => s + (e.amount ?? 0), 0);
     const blockedSeq = blocks[0]?.seq ?? null;
+    // El primer bloqueo no siempre es el que evitó el retiro (la campaña lenta vuelve desde otra IP): se pregunta al flujo cuál fue.
+    const damage = a.damageSeq;
+    const decisiveBlockSeq = damage === null ? null : (run.preventedBy.get(damage) ?? null);
     return {
       id: a.id,
       kind: a.kind,
@@ -49,14 +71,18 @@ export function measure(ds: Dataset, run: RunResult): Metrics {
       damageSeq: a.damageSeq,
       detectedSeq: flagged[0]?.seq ?? null,
       blockedSeq,
-      blockedBeforeDamage: blockedSeq !== null && a.damageSeq !== null && blockedSeq <= a.damageSeq,
+      // No basta con un bloqueo anterior en otra cuenta (la granja sigue en las demás), ni cuenta un retiro que se evitó
+      // de suerte, por congelar a la víctima en un evento legítimo: el bloqueo que lo impidió debe ser de este ataque.
+      blockedBeforeDamage: decisiveBlockSeq !== null && label(decisiveBlockSeq) === a.id,
       eventsAhead: blockedSeq !== null && a.damageSeq !== null ? a.damageSeq - blockedSeq : null,
       attempted: payouts.reduce((s, e) => s + (e.amount ?? 0), 0),
       stolen,
+      decisiveBlockSeq,
+      attackStepsAhead: decisiveBlockSeq === null || damage === null ? null : mine.filter((e) => e.seq >= decisiveBlockSeq && e.seq < damage).length,
     };
   });
 
-  const legit = run.decisions.filter((d) => d.attackId === null);
+  const legit = run.decisions.filter((d) => label(d.seq) === null);
   return {
     label: run.label,
     seed: run.seed,
@@ -75,11 +101,9 @@ export function measure(ds: Dataset, run: RunResult): Metrics {
   };
 }
 
-const money = (n: number) => `$${n.toLocaleString("es-MX")}`;
-
 export function compareTable(a: Metrics, b: Metrics): string {
   const rows: [string, string, string][] = [
-    ["Ataques detectados (de 5)", `${a.caught}`, `${b.caught}`],
+    [`Ataques detectados (de ${a.attacks.length})`, `${a.caught}`, `${b.caught}`],
     ["Frenados antes del primer retiro", `${a.blockedInTime}`, `${b.blockedInTime}`],
     ["Dinero robado", money(a.stolen), money(b.stolen)],
     ["Dinero que intentaron sacar", money(a.attempted), money(b.attempted)],
@@ -98,4 +122,23 @@ export function compareTable(a: Metrics, b: Metrics): string {
   const head = `| Métrica | ${a.label} | ${b.label} |\n|---|---|---|`;
   const attackRows = a.attacks.map((x, i) => `| ${x.id} | ${cell(x)} | ${cell(b.attacks[i])} |`);
   return [head, ...rows.map((r) => `| ${r.join(" | ")} |`), `| **Por ataque** | | |`, ...attackRows].join("\n");
+}
+
+/** Para eventos sin etiquetas (attackId): qué hizo cada corrida, sin decir qué era ataque. */
+export function decisionsTable(events: AuthEvent[], a: RunResult, b: RunResult): string {
+  const count = (r: RunResult, action: Action) => r.decisions.filter((d) => d.action === action).length;
+  const stopped = (r: RunResult) => {
+    const payouts = events.filter((e) => e.type === "payout" && r.prevented.has(e.seq));
+    return payouts.length ? `${payouts.length} (${money(payouts.reduce((s, e) => s + (e.amount ?? 0), 0))})` : "0";
+  };
+  const rows: [string, (r: RunResult) => string | number][] = [
+    ["Bloqueos", (r) => count(r, "BLOCK")],
+    ["Alertas", (r) => count(r, "ALERT")],
+    ["Eventos impedidos", (r) => r.prevented.size],
+    ["Retiros detenidos", stopped],
+    ["Cuentas congeladas", (r) => r.frozenAt.size],
+    ["Consultas a memoria", (r) => r.memory.reads],
+    ["Señales guardadas", (r) => r.memory.writes],
+  ];
+  return [`| Métrica | ${a.label} | ${b.label} |`, "|---|---|---|", ...rows.map(([name, f]) => `| ${name} | ${f(a)} | ${f(b)} |`)].join("\n");
 }

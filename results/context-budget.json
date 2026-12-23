@@ -1,0 +1,159 @@
+{
+  "seed": 42,
+  "meko": false,
+  "tokens": "≈ caracteres / 4: aproximación para comparar tamaños, sin tokenizador. La explicación usa los tokens reales que devolvió Groq.",
+  "flow": {
+    "events": 1998,
+    "hours": 66,
+    "fields": ["seq","ts","userId","type","ip","country","city","lat","lon","deviceId","amount"],
+    "csv": {
+      "chars": 191701,
+      "tokens": 47925
+    },
+    "json": {
+      "chars": 395002,
+      "tokens": 98751
+    }
+  },
+  "watcherWindow": {
+    "hours": 2,
+    "maxEvents": 136,
+    "csv": {
+      "chars": 12962,
+      "tokens": 3241
+    }
+  },
+  "signals": {
+    "count": 75,
+    "text": {
+      "chars": 5635,
+      "tokens": 1409
+    }
+  },
+  "recall": {
+    "explained": {
+      "decisions": 12,
+      "meko": {
+        "meanSignals": 4.17,
+        "maxSignals": 8
+      },
+      "local": {
+        "meanSignals": 4.25,
+        "maxSignals": 9,
+        "meanTokens": 94,
+        "maxTokens": 199
+      }
+    },
+    "allQueries": {
+      "queries": 105,
+      "meanSignals": 3.1,
+      "maxSignals": 20,
+      "maxSeq": 1856,
+      "meanTokens": 54,
+      "maxTokens": 299
+    }
+  },
+  "explanation": {
+    "calls": 12,
+    "inputTokens": 9415,
+    "outputTokens": 1515,
+    "totalTokens": 10930,
+    "meanTokens": 911,
+    "source": "results/seed42-traces.json"
+  },
+  "index": {
+    "note": "El índice guarda solo qué entidades (cuenta, IP, subred, aparato) ya tienen señales; el contenido se lee de la memoria (Meko en la corrida oficial). No anota la cuenta de un intento fallido ajeno, que no cuenta contra su dueño. Sin el índice, el Investigador consulta cada vez que investiga (todo retiro o cambio de cuenta, aunque no haya nada de esas entidades): las búsquedas de más no cambian ninguna decisión; la mayoría no encuentra nada (foundNothing) y el resto solo trae esos intentos ajenos (recalledKinds), que dan decisiones ALLOW de 0 puntos.",
+    "seeds": [
+      {
+        "seed": 42,
+        "withIndex": {
+          "searches": 105,
+          "decisions": 105,
+          "alerts": 2,
+          "blocks": 11,
+          "prevented": 218,
+          "stolen": 0
+        },
+        "withoutIndex": {
+          "searches": 210,
+          "decisions": 126,
+          "alerts": 2,
+          "blocks": 11,
+          "prevented": 218,
+          "stolen": 0
+        },
+        "sameDecisions": true,
+        "extraSearches": {
+          "count": 105,
+          "foundNothing": 84,
+          "gaveDecision": 21
+        },
+        "extraDecisions": {
+          "count": 21,
+          "allAllowWithZeroPoints": true,
+          "recalledKinds": ["foreign_fail"]
+        }
+      },
+      {
+        "seed": 7,
+        "withIndex": {
+          "searches": 112,
+          "decisions": 112,
+          "alerts": 1,
+          "blocks": 11,
+          "prevented": 214,
+          "stolen": 0
+        },
+        "withoutIndex": {
+          "searches": 211,
+          "decisions": 128,
+          "alerts": 1,
+          "blocks": 11,
+          "prevented": 214,
+          "stolen": 0
+        },
+        "sameDecisions": true,
+        "extraSearches": {
+          "count": 99,
+          "foundNothing": 83,
+          "gaveDecision": 16
+        },
+        "extraDecisions": {
+          "count": 16,
+          "allAllowWithZeroPoints": true,
+          "recalledKinds": ["foreign_fail"]
+        }
+      },
+      {
+        "seed": 1337,
+        "withIndex": {
+          "searches": 103,
+          "decisions": 103,
+          "alerts": 8,
+          "blocks": 10,
+          "prevented": 210,
+          "stolen": 4500
+        },
+        "withoutIndex": {
+          "searches": 238,
+          "decisions": 128,
+          "alerts": 8,
+          "blocks": 10,
+          "prevented": 210,
+          "stolen": 4500
+        },
+        "sameDecisions": true,
+        "extraSearches": {
+          "count": 135,
+          "foundNothing": 110,
+          "gaveDecision": 25
+        },
+        "extraDecisions": {
+          "count": 25,
+          "allAllowWithZeroPoints": true,
+          "recalledKinds": ["foreign_fail"]
+        }
+      }
+    ]
+  }
+}

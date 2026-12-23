@@ -1,0 +1,85 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { IsolatedMemory, LocalSharedMemory } from "../agents/memory";
+import { compareTable, measure } from "../agents/metrics";
+import { runStream } from "../agents/pipeline";
+import { EventsFileError, parseEvents, toDataset } from "./events-file";
+import { generateDataset } from "./generator";
+
+const example = () => JSON.parse(readFileSync("examples/eventos-ejemplo.json", "utf8")) as Record<string, unknown>[];
+const ok = { ts: "2027-01-11T08:00:00Z", userId: "c1", type: "login_ok", ip: "189.1.1.1", country: "MX", city: "CDMX", lat: 19.43, lon: -99.13, deviceId: "dev-a" };
+
+describe("lector de eventos propios (pnpm run:compare --events)", () => {
+  it("el archivo de `pnpm data:gen` se lee tal cual y da la misma tabla que la semilla", async () => {
+    const ds = generateDataset({ seed: 42 });
+    const file = parseEvents(JSON.parse(JSON.stringify(ds, null, 2)));
+    expect(JSON.stringify(file.events)).toBe(JSON.stringify(ds.events));
+    expect(file.labeled).toBe(true);
+    expect(file.attacks).toEqual(ds.attacks.map(({ id, kind, firstSeq, damageSeq }) => ({ id, kind, firstSeq, damageSeq })));
+    expect(file.warnings).toEqual([]);
+
+    const mine = toDataset(file.events);
+    const truth = { events: file.events, attacks: file.attacks };
+    const fromFile = compareTable(measure(truth, await runStream(mine, new IsolatedMemory())), measure(truth, await runStream(mine, new LocalSharedMemory())));
+    const fromSeed = compareTable(measure(ds, await runStream(ds, new IsolatedMemory())), measure(ds, await runStream(ds, new LocalSharedMemory())));
+    expect(fromFile).toBe(fromSeed);
+  });
+
+  it("un arreglo propio, desordenado y sin seq, id ni attackId: se ordena por hora, se numera y la hora pasa a UTC", () => {
+    const rows = example();
+    const shuffled = [rows[5], rows[19], rows[0], { ...rows[1], id: "evt-77" }, ...rows.slice(2, 5), ...rows.slice(6, 19)];
+    const { events, labeled, attacks } = parseEvents(shuffled);
+    expect(events.map((e) => e.seq)).toEqual([...rows.keys()]);
+    expect(events.map((e) => e.ts)).toEqual(rows.map((r) => new Date(r.ts as string).toISOString()));
+    expect(events[0]).toMatchObject({ seq: 0, id: "e00000", ts: "2027-01-11T14:02:00.000Z", userId: "c01", attackId: null });
+    expect(events[1].id).toBe("evt-77"); // el id propio se conserva
+    expect([labeled, attacks]).toEqual([false, []]);
+  });
+
+  it("a la misma hora respeta el orden del archivo, y el monto solo se guarda en los retiros", () => {
+    const { events } = parseEvents([
+      { ...ok, userId: "b", amount: 99 },
+      { ...ok, userId: "a", type: "payout", amount: 500 },
+    ]);
+    expect(events.map((e) => [e.userId, e.amount])).toEqual([["b", undefined], ["a", 500]]);
+  });
+
+  it("explica cada error con el evento y el campo, sin correr nada", () => {
+    const bad = [{ ...ok, ts: "2027-01-11 08:00:00" }, { ...ok, ts: "2027-02-30T08:00:00Z" }, { ...ok, lat: undefined }, { ...ok, type: "payout" }, { ...ok, type: "login" }, "hola"];
+    expect(() => parseEvents(bad)).toThrow(EventsFileError);
+    const message = (() => {
+      try {
+        parseEvents(bad);
+      } catch (e) {
+        return (e as Error).message;
+      }
+    })();
+    expect(message).toContain("evento 1 del archivo: ts no vale"); // sin zona horaria
+    expect(message).toContain("evento 2 del archivo: ts no vale"); // un día que no existe
+    expect(message).toContain("evento 3 del archivo: lat falta");
+    expect(message).toContain("evento 4 del archivo: amount falta");
+    expect(message).toContain("evento 5 del archivo: type no vale");
+    expect(message).toContain("evento 6 del archivo: debe ser un objeto");
+    expect(() => parseEvents({ seed: 1 })).toThrow(/arreglo de eventos/);
+    expect(() => parseEvents([])).toThrow(/no trae eventos/);
+    expect(() => parseEvents(Array.from({ length: 12 }, () => ({ ...ok, lon: 200 })))).toThrow(/y 2 errores más/);
+  });
+
+  it("avisa lo que las reglas no pueden usar bien: IP que no es IPv4 y ningún evento del país de casa", () => {
+    expect(parseEvents([{ ...ok, ip: "2001:db8::1" }]).warnings).toEqual(["1 eventos con una IP que no es IPv4: la regla de subred (/24) no los agrupa."]);
+    expect(parseEvents([ok], { homeCountry: "ES" }).warnings).toEqual(["Ningún evento es de ES: todos cuentan como extranjeros. Revisa --home o el campo country."]);
+  });
+
+  it("el ejemplo del repo: con memoria compartida frena la campaña lenta y el retiro de $45,000; sin ella, no", async () => {
+    const { events } = parseEvents(example());
+    const ds = toDataset(events);
+    const flagged = (r: Awaited<ReturnType<typeof runStream>>) => r.decisions.filter((d) => d.action !== "ALLOW").map((d) => [d.seq, d.action]);
+    const shared = await runStream(ds, new LocalSharedMemory());
+    const alone = await runStream(ds, new IsolatedMemory());
+    expect(flagged(shared)).toEqual([[10, "BLOCK"], [14, "ALERT"], [15, "BLOCK"], [17, "BLOCK"]]);
+    expect(flagged(alone)).toEqual([[14, "ALERT"], [17, "BLOCK"]]);
+    expect(shared.decisions.find((d) => d.seq === 10)!.reasons.map((r) => r.kind)).toContain("slow_campaign");
+    expect(shared.preventedBy.get(11)).toBe(10); // el siguiente intento desde la subred ya no ocurre
+    expect([events[15].amount, shared.prevented.has(15), alone.prevented.has(15)]).toEqual([45_000, true, false]);
+  });
+});
