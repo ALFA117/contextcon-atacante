@@ -45,10 +45,27 @@ export function Segmented<T extends string | number | boolean>({ label, value, o
   );
 }
 
+/** Interruptor de encendido y apagado, con el mismo peso visual que el de opciones. */
+export function Switch({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-control text-left font-medium text-ink">
+      <span aria-hidden className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${checked ? "bg-brand" : "bg-line-strong"}`}>
+        <span className={`absolute left-1 top-1 size-4 rounded-full bg-paper transition-transform ${checked ? "translate-x-4" : ""}`} />
+      </span>
+      {children}
+    </button>
+  );
+}
+
 type Tone = "ok" | "bad" | "warn" | "plain";
 const TONE: Record<Tone, string> = { ok: "text-brand", bad: "text-bad", warn: "text-warn", plain: "text-ink-2" };
 
 /** Estado: ícono y texto del mismo color, sin caja. */
+/** Cifras de ancho fijo solo en los dígitos: en Schibsted Grotesk, tabular-nums también ensancha la coma, el punto y los dos puntos («$84 , 500», «11 : 50»). */
+export function Digits({ children }: { children: string }) {
+  return <>{children.split(/(\d+)/).map((part, i) => (i % 2 ? <span key={i} className="tabular-nums">{part}</span> : part))}</>;
+}
+
 export function Status({ tone, icon, children }: { tone: Tone; icon?: ReactNode; children: ReactNode }) {
   return (
     <span className={`inline-flex items-center gap-1.5 font-semibold max-sm:text-[15px] sm:whitespace-nowrap ${TONE[tone]}`}>

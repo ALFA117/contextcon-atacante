@@ -1,3 +1,4 @@
+import { WINDOW_MS } from "@/lib/agents/constants";
 import type { Ev, PanelData } from "./panel-data";
 
 export type ThreadKind = "slow_campaign" | "device_farm";
@@ -25,5 +26,5 @@ export function fieldData(d: PanelData): FieldData {
     const seqs = [...new Set(d.shared.signals.filter((s) => s[1] === link[kind] && s[4].includes(entity)).map((s) => s[0]))];
     threads.push({ kind, seq: hits[0].seq, block: at(e), path: seqs.map((s) => at(d.events[s])) });
   }
-  return { rows: users.length, window: Math.round(((2 * 3600_000) / span) * 10000), points: d.events.map((e) => [...at(e), e[9] ? 1 : 0]), threads };
+  return { rows: users.length, window: Math.round((WINDOW_MS / span) * 10000), points: d.events.map((e) => [...at(e), e[9] ? 1 : 0]), threads };
 }

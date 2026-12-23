@@ -1,6 +1,10 @@
+import { preventions, type Prevention } from "./decision-data";
 import type { Ev, PanelData, PanelDecision, PanelRun } from "./panel-data";
 
 export const SW = 2; // grosor de trazo de los íconos
+
+/** Día y hora de un evento, en la hora de la Ciudad de México: «miércoles 2:20 p. m.» (igual que en «Cómo funciona»). */
+export const when = (e: Ev, locale: string) => new Date(e[1]).toLocaleString(locale, { weekday: "long", hour: "numeric", minute: "2-digit", timeZone: "America/Mexico_City" });
 
 export function seqFromHash(d: PanelData): number | null {
   const m = /^#evento-(\d+)$/.exec(typeof location === "undefined" ? "" : location.hash);
@@ -10,11 +14,13 @@ export function seqFromHash(d: PanelData): number | null {
 export interface RunView {
   prevented: Set<number>;
   bySeq: Map<number, PanelDecision>;
+  /** Qué bloqueo impidió cada evento que no ocurrió (lo deduce decision-data.ts igual que pipeline.ts). */
+  by: Map<number, Prevention>;
   run: PanelRun;
 }
 
-export function view(run: PanelRun): RunView {
-  return { prevented: new Set(run.prevented), bySeq: new Map(run.decisions.map((d) => [d.seq, d])), run };
+export function view(data: PanelData, run: PanelRun): RunView {
+  return { prevented: new Set(run.prevented), bySeq: new Map(run.decisions.map((d) => [d.seq, d])), by: preventions(data, run), run };
 }
 
 export function stateAt(events: Ev[], v: RunView, cursor: number) {

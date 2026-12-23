@@ -5,11 +5,11 @@ import Link from "next/link";
 import type { PanelData } from "@/components/panel-data";
 import { SiteNav } from "@/components/site-nav";
 import { buttonClass } from "@/components/button-class";
+import { money } from "@/lib/format";
 import { HOW, type HowStats } from "@/lib/how-i18n";
 import { DICT, type Lang } from "@/lib/i18n";
 
 const SW = 2;
-const money = (n: number) => `$${n.toLocaleString("en-US")}`;
 
 // Todo sale de la corrida publicada (semilla 42 en Meko), leída al compilar.
 async function load() {

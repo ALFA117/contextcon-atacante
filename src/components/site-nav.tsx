@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { HOW } from "@/lib/how-i18n";
 import { DICT, type Lang } from "@/lib/i18n";
+import { HistoryGuard } from "./history-guard";
+import { LangLink } from "./lang-link";
 import { Logo } from "./logo";
 
 export function SiteNav({ lang = "es", page = "home", otherHref }: { lang?: Lang; page?: "home" | "how"; otherHref?: string }) {
@@ -17,6 +19,8 @@ export function SiteNav({ lang = "es", page = "home", otherHref }: { lang?: Lang
   const item = "flex min-h-11 min-w-11 items-center justify-center rounded-control px-3 text-[16px] font-medium text-ink-2 transition-colors hover:text-ink";
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-paper" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+      {/* La barra está en las dos páginas: aquí se arregla «Atrás» después de un ancla nativa (ver history-guard.tsx). */}
+      <HistoryGuard path={page === "home" ? d.home : how.path} />
       <nav aria-label={t.main} className="wrap flex h-16 items-center">
         <a href={page === "home" ? "#inicio" : d.home} className="mr-auto flex min-h-11 items-center" aria-label="Mou Memory">
           <Logo />
@@ -33,14 +37,14 @@ export function SiteNav({ lang = "es", page = "home", otherHref }: { lang?: Lang
         <Link href={how.path} aria-current={page === "how" ? "page" : undefined} className={`${item} mr-1 hidden min-[480px]:flex aria-[current=page]:text-ink aria-[current=page]:underline aria-[current=page]:underline-offset-8`}>
           {how.nav}
         </Link>
-        <a href={otherHref ?? d.other.href} hrefLang={lang === "es" ? "en" : "es"} lang={lang === "es" ? "en" : "es"} className={item}>
+        <LangLink href={otherHref ?? d.other.href} hrefLang={lang === "es" ? "en" : "es"} lang={lang === "es" ? "en" : "es"} className={item}>
           {/* Sin aria-label: el nombre accesible incluye lo que se ve («EN» o «English»), así funciona también al navegar por voz. */}
           <span className="sm:hidden">
             {d.other.label}
             <span className="sr-only"> ({d.other.long})</span>
           </span>
           <span className="hidden sm:inline">{d.other.long}</span>
-        </a>
+        </LangLink>
         <a href="https://github.com/ALFA117/contextcon-atacante" className={`${item} -mr-3 hidden min-[400px]:flex`} aria-label={t.codeLabel}>
           {t.code}
         </a>

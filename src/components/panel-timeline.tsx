@@ -2,6 +2,7 @@
 
 import { type Dict } from "@/lib/i18n";
 import { type PanelData } from "./panel-data";
+import { when } from "./panel-state";
 
 export function Timeline({ data, cursor, onSeek, t }: { data: PanelData; cursor: number; onSeek: (c: number) => void; t: Dict }) {
   const n = data.events.length;
@@ -19,7 +20,7 @@ export function Timeline({ data, cursor, onSeek, t }: { data: PanelData; cursor:
       aria-valuemin={0}
       aria-valuemax={n - 1}
       aria-valuenow={at}
-      aria-valuetext={t.player.eventOf(at, n - 1)}
+      aria-valuetext={cursor < 0 ? t.player.notStarted : t.player.eventAria(at, when(data.events[at], t.locale))}
       className="relative h-16 cursor-pointer touch-none"
       onPointerDown={(ev) => {
         ev.currentTarget.setPointerCapture(ev.pointerId);

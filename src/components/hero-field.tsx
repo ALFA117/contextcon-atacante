@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useReducedMotion } from "motion/react";
+import { ArrowRight } from "lucide-react";
+import { HOW } from "@/lib/how-i18n";
 import { DICT, money, type Lang } from "@/lib/i18n";
 import type { FieldData } from "./field-data";
 import { buttonClass, Segmented } from "./ui";
@@ -185,15 +188,22 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
             {t.cta2}
           </a>
         </div>
+        {/* En pantallas angostas la barra no tiene espacio para «Cómo funciona»: el enlace va aquí. */}
+        <Link href={HOW[lang].path} className="link mt-3 flex w-fit gap-1.5 min-[480px]:hidden">
+          {HOW[lang].nav}
+          <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
+        </Link>
       </div>
 
       <div className="panel p-4 sm:p-6">
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-5">
+        {/* El interruptor va siempre en su renglón y las dos cifras miden lo mismo: al cambiar de sistema nada salta. */}
+        <div className="flex flex-col items-start gap-5">
           <div aria-live="polite">
-            <p className={`fig-1 ${lit ? "memo w-fit" : "text-bad"}`}>{money(lit ? stats.shaStolen : stats.isoStolen)}</p>
-            <p className="mt-1.5 font-medium">{t.result(lit ? stats.shaInTime : stats.isoInTime, stats.attacks, lit ? stats.shaFalseAlerts : 0)}</p>
+            <p className={`fig-1 py-[0.06em] ${lit ? "memo w-fit" : "text-bad"}`}>{money(lit ? stats.shaStolen : stats.isoStolen)}</p>
+            <p className="mt-1.5 font-medium max-sm:min-h-[2lh]">{t.result(lit ? stats.shaInTime : stats.isoInTime, stats.attacks, lit ? stats.shaFalseAlerts : 0)}</p>
+            <p className="small mt-1">{lit ? t.other(t.off, money(stats.isoStolen)) : t.other(t.on, money(stats.shaStolen))}</p>
           </div>
-          <Segmented label={t.switch} value={lit} onChange={pick} className="w-full sm:w-auto sm:shrink-0" options={[{ value: false, label: t.off }, { value: true, label: t.on }]} />
+          <Segmented label={t.switch} value={lit} onChange={pick} className="w-full sm:w-auto" options={[{ value: false, label: t.off }, { value: true, label: t.on }]} />
         </div>
         <div className="relative mt-5 h-[260px] overflow-hidden rounded-control bg-surface sm:h-[320px]">
           <canvas
@@ -213,7 +223,15 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
           <span>{t.axisStart}</span>
           <span>{t.axisEnd}</span>
         </div>
-        <p className="mt-3 min-h-[3.1em] max-w-[62ch]">{lit ? t.litCaption : t.darkCaption}</p>
+        {/* Los dos textos ocupan la misma celda: el alto es siempre el del más largo y el panel no encoge al prender la luz. */}
+        <div className="mt-3 grid max-w-[62ch]">
+          <p className={`[grid-area:1/1] ${lit ? "" : "invisible"}`} aria-hidden={!lit}>
+            {t.litCaption}
+          </p>
+          <p className={`[grid-area:1/1] ${lit ? "invisible" : ""}`} aria-hidden={lit}>
+            {t.darkCaption}
+          </p>
+        </div>
         <p className="small mt-2">{t.read(stats.events.toLocaleString("en-US"))}</p>
       </div>
     </section>

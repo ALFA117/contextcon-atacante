@@ -2,18 +2,19 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
-import { Lock, Pause, Play, ShieldCheck, TriangleAlert } from "lucide-react";
-import { DICT, forRun, type Lang } from "@/lib/i18n";
+import { Check, Lock, Pause, Play, ShieldCheck, TriangleAlert } from "lucide-react";
+import { DICT, forRun, type Dict, type Lang } from "@/lib/i18n";
 import { Swatch } from "./accounts-board";
+import { allowedOf, verdictOf } from "./decision-data";
 import { Attacks } from "./panel-attacks";
-import { DecisionCard } from "./panel-decision";
+import { cardSeq, DecisionCard, type Card } from "./panel-decision";
 import { Side } from "./panel-side";
 import { Timeline } from "./panel-timeline";
 import { SignalGraph } from "./signal-graph";
 import { Footer, PanelSkeleton } from "./panel-footer";
 import { money, type PanelData } from "./panel-data";
-import { SW, seqFromHash, stateAt, view } from "./panel-state";
-import { Button, EmptyState, ErrorState, Segmented, Toast } from "./ui";
+import { SW, seqFromHash, stateAt, view, when } from "./panel-state";
+import { Button, Digits, EmptyState, ErrorState, Segmented, Switch, Toast } from "./ui";
 
 /* Corridas que se pueden repetir: la 42 es la corrida real en Meko; la 7 y la 1337, repeticiones locales con las mismas reglas. */
 const RUNS = [
@@ -28,6 +29,34 @@ const SPEEDS = [
   { label: "15×", perSec: 180 },
 ];
 
+/** Secciones que se pintan cuando llega la corrida: al cargar, el navegador todavía no puede desplazarse a ellas. */
+const LATE_SECTIONS = /^#(repeticion|ataques|decisiones|semana-2|semillas)$/;
+
+type Action = "BLOCK" | "ALERT" | "ALLOW";
+
+function ActionIcon({ t, action, attacker }: { t: Dict; action: Action; attacker: boolean }) {
+  const cls = "size-5 shrink-0";
+  if (action === "BLOCK") return <Lock className={`${cls} text-brand`} strokeWidth={SW} aria-label={t.decisions.block} />;
+  if (action === "ALERT") return <TriangleAlert className={`${cls} text-warn`} strokeWidth={SW} aria-label={t.decisions.alert} />;
+  // Una permitida que era un paso del atacante lleva el punto rojo de «Paso del atacante», no el visto de un cliente normal.
+  if (attacker)
+    return (
+      <span role="img" aria-label={t.decisions.allowedAttacker} className={`${cls} grid place-items-center`}>
+        <span className="size-2.5 rounded-full bg-bad" />
+      </span>
+    );
+  return <Check className={`${cls} text-ink-2`} strokeWidth={SW} aria-label={t.decisions.allowed} />;
+}
+
+/** Lleva la lista de decisiones (que tiene scroll propio) hasta la elegida, sin mover la página. */
+function revealPressed() {
+  const list = document.getElementById("lista-decisiones");
+  const btn = list?.querySelector<HTMLElement>('[aria-pressed="true"]');
+  if (!list || !btn) return;
+  list.scrollTop = btn.offsetTop - (list.clientHeight - btn.offsetHeight) / 2;
+  list.scrollLeft = btn.offsetLeft - (list.clientWidth - btn.offsetWidth) / 2;
+}
+
 /* La repetición y todo lo que depende de ella: una idea por sección. */
 export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }) {
   const base = DICT[lang];
@@ -39,8 +68,17 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [selected, setSelected] = useState<number | null>(null);
+  const [showAllowed, setShowAllowed] = useState(false);
   const [toast, setToast] = useState(false);
   const [run, setRun] = useState(0);
+
+  // Abrir un evento desde un enlace: la repetición va ahí y se elige su tarjeta; si es una permitida, se muestran las permitidas.
+  const openSeq = useCallback((d: PanelData, s: number) => {
+    setPlaying(false);
+    setCursor(s);
+    setSelected(s);
+    if (!d.shared.decisions.some((x) => x.seq === s) && allowedOf(d).items.some((a) => a.seq === s)) setShowAllowed(true);
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -50,16 +88,13 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
         if (!alive) return;
         setData(d);
         const s = run === 0 ? seqFromHash(d) : null;
-        if (s !== null) {
-          setCursor(s);
-          if (d.shared.decisions.some((x) => x.seq === s)) setSelected(s);
-        }
+        if (s !== null) openSeq(d, s);
       })
       .catch((e: Error) => alive && setError(e.message === "Failed to fetch" ? base.error.offline : e.message));
     return () => {
       alive = false;
     };
-  }, [attempt, base, run]);
+  }, [attempt, base, run, openSeq]);
 
   const pickRun = (i: number) => {
     if (i === run) return;
@@ -70,29 +105,54 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
     setRun(i);
   };
 
-  const iso = useMemo(() => (data ? view(data.isolated) : null), [data]);
-  const sha = useMemo(() => (data ? view(data.shared) : null), [data]);
+  const iso = useMemo(() => (data ? view(data, data.isolated) : null), [data]);
+  const sha = useMemo(() => (data ? view(data, data.shared) : null), [data]);
+  const allowed = useMemo(() => (data ? allowedOf(data) : null), [data]);
+  const allowedBySeq = useMemo(() => new Map(allowed?.items.map((a) => [a.seq, a])), [allowed]);
   const users = useMemo(() => [...new Set(data?.events.map((e) => e[2]))].sort(), [data]);
   const total = data?.events.length ?? 0;
   const done = cursor >= total - 1 && total > 0;
 
-  // Link directo a un momento: /#evento-1653 abre la repetición en ese evento con su decisión.
+  // Al cargar, un enlace a una sección que se pinta tarde (/#decisiones) o a un momento de la corrida 42 (/#evento-1653)
+  // lleva ahí. Un evento siempre abre su tarjeta: la de la alerta, el bloqueo o la permitida, o la que explica por qué no
+  // hubo decisión. Solo en la primera carga: cambiar de semilla no debe mover la página.
+  const firstLoad = useRef(true);
   useEffect(() => {
-    if (!data || data.seed !== 42) return;
+    if (!data) return;
+    const first = firstLoad.current;
+    firstLoad.current = false;
+    // behavior "instant" y la espera: el html tiene scroll-behavior: smooth, y un desplazamiento suave largo al cargar se corta.
+    // Si el desplazamiento suave del navegador todavía iba en camino, su último cuadro empuja la página de más (en celular,
+    // el título quedaba bajo la barra): dos cuadros después ya terminó y se vuelve a alinear.
+    const go = (target: () => Element | null) =>
+      setTimeout(() => {
+        const el = target();
+        if (!el) return;
+        const align = () => el.scrollIntoView({ block: "start", behavior: "instant" });
+        align();
+        requestAnimationFrame(() => requestAnimationFrame(align));
+      }, 150);
+    const section = LATE_SECTIONS.exec(location.hash)?.[1];
+    if (first && section) go(() => document.getElementById(section));
+    if (data.seed !== 42) return;
+    const jump = () =>
+      go(() => {
+        revealPressed();
+        return document.querySelector("#decisiones article");
+      });
     if (seqFromHash(data) !== null) {
       history.scrollRestoration = "manual";
-      setTimeout(() => document.getElementById("repeticion")?.scrollIntoView({ block: "start", behavior: "instant" }), 150);
+      jump();
     }
     const onHash = () => {
       const s = seqFromHash(data);
       if (s === null) return;
-      setPlaying(false);
-      setCursor(s);
-      if (data.shared.decisions.some((x) => x.seq === s)) setSelected(s);
+      openSeq(data, s);
+      jump();
     };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
-  }, [data]);
+  }, [data, openSeq]);
 
   const acc = useRef(0);
   useEffect(() => {
@@ -131,13 +191,14 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
     setPlaying((p) => !p);
   }, [done]);
 
+  // Espacio reproduce o pausa solo con el foco dentro de la repetición y fuera de un control nativo (en la práctica, la
+  // línea de tiempo). En el resto de la página baja, como siempre, y abre una traza o pulsa un botón con el foco.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const tag = (e.target as HTMLElement).tagName;
-      if (e.code === "Space" && tag !== "BUTTON" && tag !== "A") {
-        e.preventDefault();
-        toggle();
-      }
+      const el = e.target as HTMLElement;
+      if (e.code !== "Space" || !el.closest?.("#repeticion") || el.closest("button, a, summary, input, select, textarea")) return;
+      e.preventDefault();
+      toggle();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -155,17 +216,37 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
         }}
       />
     );
-  if (!data || !iso || !sha) return <PanelSkeleton t={t} />;
+  if (!data || !iso || !sha || !allowed) return <PanelSkeleton t={t} />;
 
   // Antes de darle play, ataques y decisiones muestran la corrida completa para que la página nunca se vea vacía.
   const shown = cursor < 0 ? total - 1 : cursor;
   const now = cursor >= 0 ? data.events[cursor] : null;
   const isoState = stateAt(data.events, iso, cursor);
   const shaState = stateAt(data.events, sha, cursor);
-  const flagged = sha.run.decisions.filter((d) => d.seq <= shown).reverse();
-  const selectedDecision = selected !== null && selected <= shown ? (sha.bySeq.get(selected) ?? null) : (flagged[0] ?? null);
   const endIso = stateAt(data.events, iso, total - 1).stolen;
   const endSha = stateAt(data.events, sha, total - 1).stolen;
+  const flagged = sha.run.decisions.filter((d) => d.seq <= shown).reverse();
+  const items: { seq: number; action: Action }[] = [
+    ...flagged.map((d) => ({ seq: d.seq, action: d.action })),
+    ...(showAllowed ? allowed.items.filter((a) => a.seq <= shown).map((a) => ({ seq: a.seq, action: "ALLOW" as const })) : []),
+  ].sort((a, b) => b.seq - a.seq);
+
+  // La tarjeta: lo elegido si ya pasó en la repetición; si no, la última alerta o bloqueo.
+  let card: Card | null = null;
+  if (selected !== null && selected <= shown) {
+    const d = sha.bySeq.get(selected);
+    const a = allowedBySeq.get(selected);
+    if (d) card = { kind: "flagged", d };
+    else if (a) card = showAllowed ? { kind: "allowed", a, rebuilt: allowed.rebuilt } : null;
+    else card = { kind: "none", seq: selected, verdict: verdictOf(data, sha.by, selected) };
+  }
+  if (!card && flagged[0]) card = { kind: "flagged", d: flagged[0] };
+  // Si todavía no hay alertas ni bloqueos pero sí permitidas a la vista, se abre la más reciente.
+  const lastAllowed = allowedBySeq.get(items.find((it) => it.action === "ALLOW")?.seq ?? -1);
+  if (!card && lastAllowed) card = { kind: "allowed", a: lastAllowed, rebuilt: allowed.rebuilt };
+  const firstItem = Math.min(sha.run.decisions[0]?.seq ?? Infinity, showAllowed ? (allowed.items[0]?.seq ?? Infinity) : Infinity);
+  // En pantallas bajas o angostas los dos tableros no caben con los controles: lo robado se repite junto a la línea de tiempo.
+  const tally = cursor < 0 ? { label: t.player.atEnd, iso: endIso, sha: endSha } : { label: t.player.soFar, iso: isoState.stolen, sha: shaState.stolen };
 
   return (
     <>
@@ -183,7 +264,7 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
               </span>
               <Segmented label={t.player.run} value={run} onChange={pickRun} options={RUNS.map((r, i) => ({ value: i, label: t.player.runLabel(r.seed) }))} />
               <p className="small min-w-[16rem] flex-1" aria-live="polite">
-                {data.source.meko ? t.player.runMeko : t.player.runLocal}
+                {data.source.meko ? t.player.runMeko(data.shared.decisions.length, data.shared.metrics.decisions) : t.player.runLocal}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
@@ -222,10 +303,14 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
             <div className="mt-3">
               <Timeline data={data} cursor={cursor} onSeek={(c) => setCursor(c)} t={t} />
             </div>
-            <div className="small flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
-              <span className="font-medium text-ink">
-                {now ? `${t.player.eventOf(cursor, total - 1)}, ${new Date(now[1]).toLocaleString(t.locale, { weekday: "long", hour: "2-digit", minute: "2-digit", timeZone: "America/Mexico_City" })}` : t.player.notStarted}
-              </span>
+            <div className="small flex flex-wrap items-start justify-between gap-x-8 gap-y-2">
+              {/* A menos de 360 px estos dos renglones cambian de alto con los dígitos: se reserva el máximo para que nada salte. */}
+              <div className="flex flex-col gap-0.5">
+                <span className="font-medium text-ink max-[359px]:min-h-[2lh]"><Digits>{now ? t.player.eventAt(cursor, when(now, t.locale)) : t.player.notStarted}</Digits></span>
+                <span data-tally className="max-[359px]:min-h-[3lh] [@media(min-width:1024px)_and_(min-height:820px)]:hidden">
+                  {tally.label} {t.side.alone} <b className={`font-semibold ${tally.iso ? "text-bad" : "text-ink"}`}><Digits>{money(tally.iso)}</Digits></b> · {t.side.meko} <b className={`font-semibold ${tally.sha ? "text-bad" : "text-ink"}`}><Digits>{money(tally.sha)}</Digits></b>
+                </span>
+              </div>
               <span className="flex flex-wrap gap-x-6 gap-y-1">
                 <span className="flex items-center gap-2">
                   <span className="h-3.5 w-[3px] rounded-full bg-brand" aria-hidden /> {t.player.legendBlock}
@@ -237,8 +322,8 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
             </div>
           </div>
           <div className="mt-5 grid gap-5 lg:grid-cols-2">
-            <Side t={t} title={t.side.alone} sub={t.side.aloneSub} tone="silo" state={isoState} events={data.events} users={users} v={iso} cursor={cursor} />
-            <Side t={t} title={t.side.meko} sub={t.side.mekoSub} tone="meko" state={shaState} events={data.events} users={users} v={sha} cursor={cursor} />
+            <Side t={t} title={t.side.alone} sub={t.side.aloneSub} tone="silo" state={isoState} end={endIso} events={data.events} users={users} v={iso} cursor={cursor} />
+            <Side t={t} title={t.side.meko} sub={t.side.mekoSub} tone="meko" state={shaState} end={endSha} events={data.events} users={users} v={sha} cursor={cursor} />
           </div>
           <ul className="small mt-5 flex flex-wrap gap-x-7 gap-y-2" aria-label={t.board.legend}>
             {(["probed", "blocked", "drained", "alert"] as const).map((k) => (
@@ -263,56 +348,84 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
             {t.decisions.title}
           </h2>
           <p className="lead mt-4 max-w-[56ch]">{t.decisions.sub}</p>
-          {flagged.length === 0 ? (
-            <EmptyState icon={<ShieldCheck className="size-6 text-brand" strokeWidth={SW} aria-hidden />} title={t.decisions.emptyTitle} hint={t.decisions.emptyHint(sha.run.decisions[0]?.seq ?? 0, playing)} />
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <Switch
+              checked={showAllowed}
+              onChange={(on) => {
+                setShowAllowed(on);
+                // Al apagarlas, el enlace a una permitida ya no es lo que se ve (y al abrirlo las volvería a encender).
+                if (!on && selected !== null && allowedBySeq.has(selected)) {
+                  setSelected(null);
+                  if (location.hash === `#evento-${selected}`) history.replaceState(null, "", location.pathname);
+                }
+              }}
+            >
+              {t.decisions.showAllowed}
+            </Switch>
+            {showAllowed && allowed.rebuilt && <p className="small max-w-[62ch]">{t.decisions.allowedNote(allowed.items.length, allowed.total)}</p>}
+          </div>
+          {!card && items.length === 0 ? (
+            <EmptyState icon={<ShieldCheck className="size-6 text-brand" strokeWidth={SW} aria-hidden />} title={t.decisions.emptyTitle} hint={t.decisions.emptyHint(Number.isFinite(firstItem) ? firstItem : 0, playing)} />
           ) : (
-            <div className="mt-10 grid items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8">
-              <ul aria-label={t.decisions.list} className="-mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-2 sm:-mx-8 sm:px-8 lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:p-0">
-                {flagged.map((d) => {
-                  const on = selectedDecision?.seq === d.seq;
-                  const e = data.events[d.seq];
-                  const block = d.action === "BLOCK";
-                  return (
-                    <li key={d.seq} className="shrink-0 snap-start">
-                      <button
-                        data-seq={d.seq}
-                        onClick={() => {
-                          setSelected(d.seq);
-                          // Los enlaces directos apuntan a la corrida 42; en las otras no se escribe para no abrir otro evento.
-                          if (data.seed === 42) history.replaceState(null, "", `#evento-${d.seq}`);
-                        }}
-                        aria-pressed={on}
-                        className={`flex min-h-[60px] w-full cursor-pointer items-center gap-3 rounded-control px-3 text-left leading-tight transition-colors max-lg:pr-5 ${on ? "bg-paper shadow-[inset_0_0_0_2px_var(--brand)]" : "max-lg:bg-paper hover:bg-ink/6"}`}
-                      >
-                        {block ? <Lock className="size-5 shrink-0 text-brand" strokeWidth={SW} aria-label={t.decisions.block} /> : <TriangleAlert className="size-5 shrink-0 text-warn" strokeWidth={SW} aria-label={t.decisions.alert} />}
-                        <span>
-                          <span className="block text-[16px] font-semibold">
-                            {t.names.event[e[3]]}, {e[2]}
+            <div className={`mt-6 grid items-start gap-5 lg:gap-8 ${items.length ? "lg:grid-cols-[280px_minmax(0,1fr)]" : ""}`}>
+              {items.length > 0 && (
+                <ul
+                  id="lista-decisiones"
+                  aria-label={t.decisions.list}
+                  // Con las permitidas son 70 a 110: también en celular van en columna con scroll propio, no en una tira.
+                  className={`relative -mx-5 flex snap-x scroll-px-5 gap-2 overflow-x-auto px-5 pb-2 sm:-mx-8 sm:px-8 lg:mx-0 lg:flex-col lg:gap-1 lg:p-0 ${showAllowed ? "max-lg:max-h-[26rem] max-lg:snap-none max-lg:flex-col max-lg:gap-1 max-lg:overflow-y-auto max-lg:pt-1.5 lg:max-h-[42rem] lg:overflow-y-auto lg:p-1" : "lg:overflow-visible"}`}
+                >
+                  {items.map((it) => {
+                    const on = !!card && card.kind !== "none" && cardSeq(card) === it.seq;
+                    const e = data.events[it.seq];
+                    return (
+                      <li key={it.seq} className="shrink-0 snap-start">
+                        <button
+                          data-seq={it.seq}
+                          onClick={() => {
+                            setSelected(it.seq);
+                            // Los enlaces directos apuntan a la corrida 42; en las otras no se escribe para no abrir otro evento.
+                            // Sin restauración automática: al recargar, el navegador no pisa el salto a la tarjeta.
+                            if (data.seed === 42) {
+                              history.scrollRestoration = "manual";
+                              history.replaceState(null, "", `#evento-${it.seq}`);
+                            }
+                          }}
+                          aria-pressed={on}
+                          className={`flex min-h-[60px] w-full cursor-pointer items-center gap-3 rounded-control px-3 text-left leading-tight transition-colors max-lg:pr-5 ${on ? "bg-paper shadow-[inset_0_0_0_2px_var(--brand)]" : "max-lg:bg-paper hover:bg-ink/6"}`}
+                        >
+                          <ActionIcon t={t} action={it.action} attacker={e[9] !== null} />
+                          <span>
+                            <span className="block text-[16px] font-semibold">
+                              {t.names.event[e[3]]}, {e[2]}
+                            </span>
+                            <span className="small mt-0.5 block">{t.decisions.event(it.seq)}</span>
                           </span>
-                          <span className="small mt-0.5 block">{t.decisions.event(d.seq)}</span>
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              {selectedDecision && (
-                <motion.div key={selectedDecision.seq} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, ease: "easeOut" }} className="panel min-w-0 p-5 sm:p-9">
-                  <DecisionCard t={t} d={selectedDecision} e={data.events[selectedDecision.seq]} translatable={data.seed === 42} />
-                  <div id="grafo" className="mt-8 border-t border-line pt-8">
-                    <h3 className="h3">{t.graph.title}</h3>
-                    <div className="mt-5">
-                      <SignalGraph t={t.graph} data={data} d={selectedDecision} />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {card && (
+                <motion.div key={`${card.kind}-${cardSeq(card)}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, ease: "easeOut" }} className="panel min-w-0 p-5 sm:p-9">
+                  <DecisionCard t={t} data={data} card={card} />
+                  {card.kind === "flagged" && (
+                    <div id="grafo" className="mt-8 border-t border-line pt-8">
+                      <h3 className="h3">{t.graph.title}</h3>
+                      <div className="mt-5">
+                        <SignalGraph t={t.graph} data={data} d={card.d} />
+                      </div>
+                      <ul className="small mt-5 hidden flex-wrap gap-x-8 gap-y-2 sm:flex">
+                        <li className="flex items-center gap-2.5">
+                          <span className="h-[3px] w-5 rounded-full bg-ink" aria-hidden /> {t.graph.plain}
+                        </li>
+                        <li className="flex items-center gap-2.5">
+                          <span className="h-[3px] w-5 rounded-full bg-brand" aria-hidden /> {t.graph.remembered}
+                        </li>
+                      </ul>
                     </div>
-                    <ul className="small mt-5 hidden flex-wrap gap-x-8 gap-y-2 sm:flex">
-                      <li className="flex items-center gap-2.5">
-                        <span className="h-[3px] w-5 rounded-full bg-ink" aria-hidden /> {t.graph.plain}
-                      </li>
-                      <li className="flex items-center gap-2.5">
-                        <span className="h-[3px] w-5 rounded-full bg-brand" aria-hidden /> {t.graph.remembered}
-                      </li>
-                    </ul>
-                  </div>
+                  )}
                 </motion.div>
               )}
             </div>

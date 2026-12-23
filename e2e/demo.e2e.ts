@@ -2,8 +2,40 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 const LANGS = [
-  { path: "/", lang: "es", play: "Reproducir", end: "Ver el final", seed: "Semilla", mekoSide: "Con memoria en Meko", localSide: "Con memoria compartida" },
-  { path: "/en", lang: "en", play: "Play", end: "Jump to the end", seed: "Seed", mekoSide: "With memory in Meko", localSide: "With shared memory" },
+  {
+    path: "/",
+    lang: "es",
+    play: "Reproducir",
+    pause: "Pausa",
+    end: "Ver el final",
+    seed: "Semilla",
+    mekoSide: "Con memoria en Meko",
+    localSide: "Con memoria compartida",
+    atEnd: "Al final: $84,500 robados",
+    lastEvent: "Evento #1997 ·",
+    showAllowed: "Ver también las permitidas",
+    allowedNote: "59 de 91",
+    froze: "congeló la cuenta u003",
+    stopped: "Detenido en #1653",
+    detected: "Detectado en #456",
+  },
+  {
+    path: "/en",
+    lang: "en",
+    play: "Play",
+    pause: "Pause",
+    end: "Jump to the end",
+    seed: "Seed",
+    mekoSide: "With memory in Meko",
+    localSide: "With shared memory",
+    atEnd: "By the end: $84,500 stolen",
+    lastEvent: "Event #1997 ·",
+    showAllowed: "Also show allowed events",
+    allowedNote: "59 of 91",
+    froze: "froze account u003",
+    stopped: "Stopped at #1653",
+    detected: "Detected at #456",
+  },
 ] as const;
 
 async function noOverflow(page: Page) {
@@ -36,6 +68,68 @@ for (const L of LANGS) {
       const rep = page.locator("#repeticion");
       await expect(rep).toContainText("$84,500");
       await expect(rep).toContainText(`$0`);
+      // Una sola etiqueta: número de evento y hora, sin «de 1997» (los eventos van del 0 al 1997).
+      await expect(rep).toContainText(L.lastEvent);
+      expect(await slider.getAttribute("aria-valuetext")).not.toMatch(/(de|of) 1997/);
+      await noOverflow(page);
+    });
+
+    test("antes de reproducir se ve cómo termina", async ({ page }) => {
+      await page.goto(L.path);
+      await expect(page.locator("#repeticion")).toContainText(L.atEnd);
+    });
+
+    test("Espacio reproduce con el foco en la línea de tiempo y abre una traza con el foco en ella", async ({ page }) => {
+      await page.goto(L.path);
+      await page.locator("#decisiones summary").focus();
+      await page.keyboard.press("Space");
+      await expect(page.locator("#decisiones details")).toHaveAttribute("open", "");
+      await expect(page.getByRole("button", { name: L.play })).toBeVisible();
+      await page.getByRole("slider").focus();
+      await page.keyboard.press("Space");
+      await expect(page.getByRole("button", { name: L.pause })).toBeVisible();
+    });
+
+    test("Espacio fuera de la repetición baja la página y no reproduce", async ({ page }) => {
+      await page.goto(L.path);
+      await expect(page.locator("#decisiones article")).toBeVisible();
+      await page.keyboard.press("Space");
+      await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+      await expect(page.getByRole("button", { name: L.play })).toBeVisible();
+    });
+
+    test("cada tarjeta dice qué hizo el sistema y la traza dice qué recordó y con qué consulta", async ({ page }) => {
+      await page.goto(L.path);
+      const dec = page.locator("#decisiones");
+      await dec.locator('button[data-seq="1653"]').click();
+      await expect(dec.locator("article")).toContainText(L.froze);
+      await dec.locator("summary").click();
+      const details = dec.locator("details");
+      await expect(details).toContainText("Señales de fraude sobre user u003, ip 189.251.154.57");
+      await expect(details).toContainText("Patrón de robo de cuenta con señales: device_farm,new_device");
+      await expect(details).toContainText("#347");
+      await expect(details).toContainText("#1050");
+    });
+
+    test("la tabla de ataques dice qué bloqueo frenó el retiro", async ({ page }) => {
+      await page.goto(L.path);
+      const att = page.locator("#ataques");
+      await expect(att).toContainText(L.stopped);
+      await expect(att).toContainText(L.detected);
+    });
+
+    test("se pueden ver también las permitidas, reconstruidas y rotuladas", async ({ page }) => {
+      await page.goto(L.path);
+      const dec = page.locator("#decisiones");
+      const sw = page.getByRole("switch", { name: L.showAllowed });
+      await expect(sw).toHaveAttribute("aria-checked", "false");
+      await expect(dec.locator('button[data-seq="1123"]')).toHaveCount(0);
+      await sw.click();
+      await expect(sw).toHaveAttribute("aria-checked", "true");
+      await expect(dec).toContainText(L.allowedNote);
+      await dec.locator('button[data-seq="1123"]').click();
+      await expect(dec.locator("h3").first()).toContainText("1123");
+      await expect(dec.locator("summary")).toHaveCount(0);
       await noOverflow(page);
     });
 
@@ -75,29 +169,136 @@ for (const L of LANGS) {
       const serious = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
       expect(serious.map((v) => `${v.id}: ${v.nodes.length} (${v.nodes[0]?.target.join(" ")})`)).toEqual([]);
     });
+
+    test("sin fallas graves con las permitidas a la vista y la traza abierta (axe)", async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(L.path);
+      await page.getByRole("switch", { name: L.showAllowed }).click();
+      await page.locator('#decisiones button[data-seq="1416"]').click();
+      await page.locator("#decisiones summary").click();
+      await expect(page.locator("#decisiones details")).toHaveAttribute("open", "");
+      // Cada tarjeta nueva aparece con un fundido: se mide cuando ya es opaca.
+      await expect(page.locator("#decisiones article").locator("xpath=..")).toHaveCSS("opacity", "1");
+      const r = await new AxeBuilder({ page }).include("#decisiones").withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+      const serious = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+      expect(serious.map((v) => `${v.id}: ${v.nodes.length} (${v.nodes[0]?.target.join(" ")})`)).toEqual([]);
+    });
   });
 }
 
-test("enlace directo a un evento abre su decisión", async ({ page }) => {
+test("enlace directo a un evento abre su explicación, y cambiar de idioma la conserva", async ({ page }) => {
   await page.goto("/#evento-1416");
   await expect(page.locator('button[data-seq="1416"]')).toHaveAttribute("aria-pressed", "true");
+  const card = page.locator("#decisiones article");
+  await expect(card).toBeInViewport();
+  await expect(card).toContainText("Texto de un modelo de lenguaje");
+  await expect(card).toContainText("El texto habla de frenar a un atacante");
+  await page.getByRole("navigation").getByRole("link", { name: /English/ }).click();
+  await expect(page).toHaveURL(/\/en#evento-1416$/);
+  await expect(page.locator('button[data-seq="1416"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(card).toContainText("The text talks about stopping an attacker");
+  await expect(card).toBeInViewport();
 });
 
-test("la 404 tiene marca y salida", async ({ page }) => {
+test("enlace directo a una permitida la muestra, rotulada como reconstruida", async ({ page }) => {
+  await page.goto("/#evento-1123");
+  await expect(page.getByRole("switch", { name: "Ver también las permitidas" })).toHaveAttribute("aria-checked", "true");
+  const card = page.locator("#decisiones article");
+  await expect(card.locator("h3")).toHaveText("Permitido en el evento 1123");
+  await expect(card).toContainText("Reconstruida de las señales grabadas");
+  await expect(card).toBeInViewport();
+});
+
+test("enlace directo a un evento sin decisión lleva a la tarjeta que explica por qué no la hubo", async ({ page }) => {
+  await page.goto("/#evento-1657");
+  await expect(page.locator("#repeticion")).toContainText("Evento #1657 · miércoles");
+  const card = page.locator("#decisiones article");
+  await expect(card).toContainText("la cuenta u003 estaba congelada desde el bloqueo del evento 1653");
+  await expect(card).toBeInViewport();
+  // Un retiro que dependió solo de la memoria sí pasó por el Investigador: no se titula «sin decisión».
+  await page.goto("/#evento-267");
+  await expect(card.locator("h3")).toHaveText("Evento 267: pasó, sin detalle grabado");
+  await expect(card).toBeInViewport();
+});
+
+test("las semillas locales también muestran sus permitidas, sin rótulo de reconstrucción", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("radiogroup", { name: "Semilla" }).getByRole("radio", { name: "1337", exact: true }).click();
+  await expect(page.locator("#repeticion")).toContainText("Repetición local");
+  await page.getByRole("switch", { name: "Ver también las permitidas" }).click();
+  const dec = page.locator("#decisiones");
+  await expect(dec.locator('svg[aria-label="Permitido"]').first()).toBeVisible();
+  await expect(dec).not.toContainText("Reconstruidas de las señales grabadas");
+  // La única pérdida con memoria en la semilla 1337 no se ve como un cliente normal: punto rojo y aviso del robo.
+  const step = dec.locator('button[data-seq="720"]');
+  await expect(step.getByRole("img", { name: "Permitido: paso del atacante" })).toBeVisible();
+  await step.click();
+  await expect(dec.locator("article")).toContainText("Retiro del atacante: se llevó $4,500.");
+});
+
+test("Atrás desde «Cómo funciona» vuelve a la portada aunque antes se usó un ancla", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#inicio").getByRole("link", { name: "Ver la repetición" }).click();
+  await expect(page).toHaveURL(/\/#repeticion$/);
+  // En escritorio el enlace está en la barra; en celular, bajo los botones de la portada.
+  await page.getByRole("link", { name: "Cómo funciona" }).filter({ visible: true }).first().click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Cómo funciona Mou Memory");
+  await page.goBack();
+  await expect(page).toHaveURL(/\/#repeticion$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Agentes antifraude que recuerdan al atacante.");
+  // Y vuelve a la sección donde estabas, no al principio de la portada.
+  await expectAtTop(page, "#repeticion");
+});
+
+test("un enlace a una sección que se pinta tarde lleva a ella", async ({ page }) => {
+  await page.goto("/#decisiones");
+  await expect(page.locator("#decisiones h2")).toBeInViewport();
+});
+
+/** La sección queda pegada bajo la barra (scroll-padding-top: 64px), no a medio camino. */
+async function expectAtTop(page: Page, selector: string) {
+  await expect.poll(() => page.locator(selector).evaluate((el) => Math.abs(el.getBoundingClientRect().top - 64) <= 8)).toBe(true);
+}
+
+test("un enlace a la repetición la deja arriba, aunque al cargar solo estaba su esqueleto", async ({ page }) => {
+  await page.goto("/#repeticion");
+  await expectAtTop(page, "#repeticion");
+});
+
+test("desde «Cómo funciona», «Decisiones» de la barra lleva a las decisiones", async ({ page, isMobile }) => {
+  test.skip(isMobile, "en celular la barra no muestra las secciones");
+  await page.goto("/como-funciona");
+  await page.getByRole("navigation").getByRole("link", { name: "Decisiones" }).click();
+  await expect(page.locator("#decisiones h2")).toBeInViewport();
+});
+
+test("en celular, «Cómo funciona» también está en la portada", async ({ page, isMobile }) => {
+  await page.goto("/");
+  const link = page.locator("#inicio").getByRole("link", { name: "Cómo funciona" });
+  if (!isMobile) return expect(link).toBeHidden();
+  await link.click();
+  await expect(page).toHaveURL(/\/como-funciona$/);
+});
+
+test("la 404 tiene marca y salida, en los dos idiomas", async ({ page }) => {
   const r = await page.goto("/no-existe");
   expect(r?.status()).toBe(404);
   await expect(page.getByRole("link", { name: "Volver al inicio" })).toBeVisible();
+  await expect(page.getByText("Page not found.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "English version" })).toHaveAttribute("href", "/en");
 });
 
 for (const P of [
-  { path: "/como-funciona", lang: "es", h1: "Cómo funciona Mou Memory", cta: "Ver la repetición", home: "/" },
-  { path: "/en/how-it-works", lang: "en", h1: "How Mou Memory works", cta: "Watch the replay", home: "/en" },
+  { path: "/como-funciona", lang: "es", h1: "Cómo funciona Mou Memory", cta: "Ver la repetición", home: "/", twitter: "Cómo funciona | Mou Memory" },
+  { path: "/en/how-it-works", lang: "en", h1: "How Mou Memory works", cta: "Watch the replay", home: "/en", twitter: "How it works | Mou Memory" },
 ] as const) {
   test(`${P.path}: caso real, enlaces y accesibilidad`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(P.path);
     await expect(page.locator("html")).toHaveAttribute("lang", P.lang);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(P.h1);
+    // Al compartirla en X se ve esta página y no la portada.
+    await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute("content", P.twitter);
     const caso = page.locator("#caso-titulo").locator("xpath=..");
     await expect(caso).toContainText("$6,400");
     await expect(caso).toContainText("$12,500");

@@ -7,13 +7,16 @@ import { AccountsBoard, accountsAt } from "./accounts-board";
 import { money, type Ev } from "./panel-data";
 import { type RunView } from "./panel-state";
 
-/* Un panel por sistema, con la misma estructura, para comparar de un vistazo: cifra, cuentas y últimos eventos. */
-export function Side({ t, title, sub, tone, state, events, users, v, cursor }: {
+/* Un panel por sistema, con la misma estructura, para comparar de un vistazo: cifra, cuentas y últimos eventos.
+   `end` es lo robado al terminar la corrida: antes de reproducir se ve, para que la diferencia no espere a la repetición;
+   después se oculta sin quitarle su lugar, para que los tableros no salten. */
+export function Side({ t, title, sub, tone, state, end, events, users, v, cursor }: {
   t: Dict;
   title: string;
   sub: string;
   tone: "silo" | "meko";
   state: { stolen: number; blocks: number; alerts: number };
+  end: number;
   events: Ev[];
   users: string[];
   v: RunView;
@@ -44,6 +47,9 @@ export function Side({ t, title, sub, tone, state, events, users, v, cursor }: {
         </p>
         <p className="small">
           {t.side.counts(state.blocks, state.alerts)}
+        </p>
+        <p className={`small basis-full ${cursor < 0 ? "" : "invisible"}`} aria-hidden={cursor >= 0}>
+          {t.side.end(money(end))}
         </p>
       </div>
       <AccountsBoard t={t} users={users} tiles={accountsAt(events, v, cursor)} active={cursor >= 0 ? events[cursor][2] : null} label={t.board.label(title)} />

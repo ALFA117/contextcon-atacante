@@ -8,6 +8,8 @@ export const metadata: Metadata = {
   description: h.metaDesc,
   alternates: { canonical: h.path, languages: { es: h.path, en: HOW.en.path } },
   openGraph: { type: "website", siteName: "Mou Memory", locale: "es_MX", url: h.path, title: `${h.metaTitle} | Mou Memory`, description: h.metaDesc, images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Mou Memory" }] },
+  // Sin esto, X toma el título y la descripción de la portada (los metadatos se juntan por clave de primer nivel).
+  twitter: { card: "summary_large_image", title: `${h.metaTitle} | Mou Memory`, description: h.metaDesc, images: ["/opengraph-image"] },
 };
 
 export default function ComoFunciona() {
