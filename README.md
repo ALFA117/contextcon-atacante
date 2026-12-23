@@ -14,7 +14,7 @@ ContextCon · Challenge 3, *Remember the Attacker* · [Leer en español](README.
 | Money stolen | $84,500 | **$0** |
 | False alerts / honest customers frozen | 0 / 0 | 1 / 0 |
 
-Same agents, same rules, same 2-hour window. Only the memory changes.
+Same agents, same rules, same 2-hour window. Only the memory changes. Amounts are synthetic, in Mexican pesos (MXN).
 
 ## How it works
 On the site, with a real case from the run step by step: [mou-memory.vercel.app/en/how-it-works](https://mou-memory.vercel.app/en/how-it-works).
@@ -26,33 +26,97 @@ flowchart LR
   E --> B[Behavior watcher]
   L & D & B -- memory_add --> M[(Meko: signals datapack)]
   M -- memory_search --> I[Investigator]
-  K[(Meko: fraud guide)] -- knowledgebase_search --> I
   I --> X{ALLOW · ALERT · BLOCK}
-  X -- traces and reports --> M
-  X -- confirmed patterns --> P[(Meko: patterns datapack, collective memory)]
+  X -- alerts and blocks --> XP[Explainer: gpt-oss-20b on Groq]
+  K[(Meko: fraud guide)] -- knowledgebase_search --> XP
+  XP -- explanation, trace and report --> M
+  X -- patterns confirmed by a block --> P[(Meko: patterns datapack, collective memory)]
   P -- context_search, next week --> I
 ```
 
 - Each watcher only remembers **2 hours** by itself, like an agent with a limited context.
-- Each signal has points and counts once per kind. 3 points raise an alert and 4 block.
+- Only what looks risky becomes a signal in Meko: 75 signals from 71 of the 1,998 events. Normal events are never stored, and only patterns confirmed by a block reach the second datapack.
+- The watchers write and the Investigator reads for all of them. That is a design choice: memory comes together in one place, and the whole run costs 105 searches. An in-process index of which accounts, IPs, subnets and devices already have signals (keys only; the signals themselves are read from Meko) skips the searches that cannot add a point. Without it, a local replay of the same run takes 210, with the same alerts, blocks and money ([context budget](#context-budget)).
+- Each signal has points and counts once per kind. 3 points raise an alert and 4 block. ALERT is the middle tier, where a step-up check belongs: today it flags the event for an analyst and lets it through; it does not challenge the user yet.
 - Two patterns only exist by joining hours of history from several agents: the **slow campaign** (one subnet failing on 5+ accounts) and the **device farm** (one new device on 3+ accounts).
-- The rules decide. A language model (gpt-oss-20b on Groq) only explains the decision afterwards.
+- **The Investigator forgets victims, not attackers.** A signal stops counting after 24 hours, except attacker evidence, which never expires: a stranger's failed password (it counts only against the IP and subnet it came from) and the history behind the slow-campaign and device-farm patterns. Meko keeps every signal; the rule applies only when scoring. On seeds 101 to 300 it cut false alerts from 5.2 to 2.6 per run and runs that froze an honest customer from 11 to 4, with the same attacks stopped ([results/robustness-101-300.json](results/robustness-101-300.json); the "before" uses `investigator.ts` from commit `7e4b87e~1`).
+- The rules decide. A language model (gpt-oss-20b on Groq) only explains alerts and blocks afterwards.
 
-Three decisions step by step, with their Meko trace ids: [docs/decision-walkthroughs.md](docs/decision-walkthroughs.md).
+Five decisions step by step (three blocks, one alert and one allow), with their Meko trace ids where they have one: [docs/decision-walkthroughs.md](docs/decision-walkthroughs.md).
+
+## Who uses it
+- **Fraud analysts** work the decision list. Each alert and block comes with its signals, their points, the agent and event behind each one, and a plain-language explanation, so the analyst can confirm the case or dismiss it and unfreeze the customer. The demo shows that list; it has no confirm or dismiss buttons yet.
+- **Regulators and auditors** can check any block after the fact: each one leaves an incident report in Meko, identified by its SHA-256 hash, and a trace with the input, the explanation and the Meko ids. In the demo, every alert and block of seed 42 opens its stored trace.
+
+## Synthetic stream
+Seed 42: 1,998 events from 50 customers over 3 days, with 5 seeded attacks. Event types: `login_ok` 1,697 · `payout` 156 · `login_fail` 121 · `password_change` 21 · `email_change` 2 · `mfa_change` 1.
+
+| Attack | What it does | Why it is hard to catch |
+|---|---|---|
+| Credential stuffing | 1 IP tries 15 accounts in 4 minutes and gets into one | Easy if you count by IP |
+| Impossible travel | Mexico, then Moscow 5 minutes later | A legitimate traveler to Madrid is seeded as a trap |
+| Device farm | 1 device logs into 8 accounts from different IPs | Each login looks normal |
+| Phishing takeover | Right password at the first try, then MFA, email and password changes, then a withdrawal | Each event is legitimate on its own |
+| Slow campaign | 1 attempt every ~2 hours on 20 accounts from a foreign subnet; days later it gets in through a Mexican proxy with the farm's device | It only connects by remembering signals from hours earlier |
+
+Each event carries a hidden label, `attackId` (which attack, if any), that is used only to score, never to decide: a test runs the whole stream with every label set to null and gets the same decisions. The 11 incident reports stored in Meko do include it: each one holds the event as generated and a copy of the label that the decision carried for scoring. No rule reads it and the model's prompt never had it; we left those reports as they are so their hashes still match.
 
 ## Results
 ### Three runs on real Meko
-| Seed | Stopped in time (silos → Meko) | Stolen in silos | Stolen with Meko | False positives with Meko |
-|---|---|---|---|---|
-| 42 | 2 → **5** | $84,500 | **$0** | 1 alert, 0 blocks |
-| 7 | 2 → **5** | $84,200 | **$0** | 0 alerts, 1 IP block |
-| 1337 | 2 → **4** | $82,300 | **$4,500** | 5 alerts, 0 blocks |
+| Seed | Detected (silos → Meko) | Stopped in time | Stolen in silos | Stolen with Meko | False positives with Meko |
+|---|---|---|---|---|---|
+| 42 | 3 → **5** | 2 → **5** | $84,500 | **$0** | 1 alert, 0 blocks |
+| 7 | 3 → **5** | 2 → **5** | $84,200 | **$0** | 0 alerts, 1 false block: froze honest account u020 on a payout (earlier rules) |
+| 1337 | 3 → **5** | 2 → **4** | $82,300 | **$4,500** | 5 alerts, 0 blocks |
+| **Total** | | | **$251,000** | **$4,500** (−98%) | 1 honest customer frozen (u020, seed 7, earlier rules) |
 
-In seed 1337 the farm takes $4,500 before its third login, which is the first moment memory can recognize it.
+In seed 1337 the farm takes $4,500 (#720) right after its third login. Its first account (u012) was still in its 6-login learning period, so the device only counts as new on 3 accounts at its fourth login (#763), the first moment memory can recognize it. Each run in detail (in Spanish): [`results/seed42-meko.md`](results/seed42-meko.md), [`seed7-meko.md`](results/seed7-meko.md) and [`seed1337-meko.md`](results/seed1337-meko.md).
 
-Seed 42 uses the current rules. Seeds 7 and 1337 were recorded on Meko with the earlier rules; replayed locally with the current ones they stop the same attacks and lose the same money, with 1 and 8 false alerts and no false blocks. We did not repeat them on Meko because of the free plan's search limit.
+Seed 42 was recorded on Dec 14 with the current rules, the ones that forget victims, not attackers (commit `7e4b87e`). Seeds 7 and 1337 were recorded on Meko the day before, with the rules from before that commit; replayed locally with the current ones they stop the same attacks and lose the same money, with 1 and 8 false alerts and no false blocks. We did not repeat them on Meko because of the free plan's search limit. The seed-7 result file counts 0 honest customers frozen because the slow campaign once tried u020's password (#54), so the scorer treats u020 as a victim.
 
 The live demo lets you switch between seeds 42, 7 and 1337. Seed 42 is the real Meko run, with explanations and traces; 7 and 1337 are local replays with the current rules, labeled as such on the page.
+
+The site is in English at [mou-memory.vercel.app/en](https://mou-memory.vercel.app/en) and in Spanish at the root; the texts live in `src/lib/i18n.ts`. The model wrote its explanations in Spanish, so `/en` shows them translated, with a note on each card.
+
+**Direct links to a moment.** In seed 42, `https://mou-memory.vercel.app/en#evento-1653` opens the replay at that event, with its decision selected and explained. Tapping a chip under Decisions updates the address, so you can copy and share it. Useful ones: `#evento-676` (device farm), `#evento-1370` (phishing), `#evento-456` (slow campaign), `#evento-1653` (the return through the proxy).
+
+### How far ahead each attack was stopped
+Seed 42, Meko run. *Attacker steps* counts only the attacker's own events, from the block (included) to the first withdrawal; *stream events* counts every customer's events in between.
+
+| Attack | First step | Block | First withdrawal | Attacker steps | Stream events | Time | Agents alone |
+|---|---|---|---|---|---|---|---|
+| Credential stuffing | #308 | #313 | #343 | 12 | 30 | 19 min | Same block |
+| Impossible travel | #719 | #719 | #726 | 2 | 7 | 10 min | Same block |
+| Device farm | #659 | #676 | #679 | 1 | 3 | 7 min | Missed: $12,500 stolen |
+| Phishing takeover | #1368 | #1370 | #1372 | 2 | 2 | 6 min | Alert only: $45,000 stolen |
+| Slow campaign | #47 | #456, then #1653 | #1657 | 1 (17 from #456) | 4 (1,201 from #456) | 10 min (45.6 h from #456) | Missed: $27,000 stolen |
+
+The slow campaign is identified at #456, 1,201 events before it tries to withdraw, and its subnet is blocked there. Almost two days later it comes back from a Mexican IP outside that subnet, but with the farm's device: it is one fraud network. That device is what stops it: the device-farm memory blocks the login at #1653, 1 attacker step and 4 events before the withdrawal.
+
+### Context budget
+How much an agent would have to read on seed 42, measured locally with `pnpm run:context` ([results/context-budget.json](results/context-budget.json)). Tokens ≈ characters ÷ 4, except the explanation, which uses Groq's own counts.
+
+| What | Size | ≈ Tokens |
+|---|---|---|
+| The whole stream, 3 days (CSV, every field but the label) | 1,998 events | 47,925 (98,751 as JSON) |
+| A watcher's own 2-hour window | up to 136 events | 3,241 |
+| Every signal the agents shared | 75 signals | 1,409 |
+| What the Investigator recalls for one alert or block | 4.25 signals on average, 9 at most | 94 on average, 199 at most |
+| The explanation of one alert or block (gpt-oss-20b) | 12 explanations | 911 on average, 10,930 in total |
+
+The Investigator never reads past events: it decides with the few signals that share the event's account, IP, subnet or device. The recall row uses the exact local memory; for the same 12 alerts and blocks, Meko returned 4.17 signals on average and 8 at most. Across all 105 searches, a search returns 3.1 signals on average (≈ 54 tokens); the largest, 20 signals (≈ 299 tokens), is the Madrid traveler at #1856, still allowed.
+
+Without the index from [How it works](#how-it-works), seed 42 takes 210 searches instead of 105: 84 of the extra searches find nothing, and 21 only bring back a stranger's failed password on that account, which never counts against its owner (ALLOW, 0 points). Replayed locally, seeds 7 and 1337 go from 112 to 211 searches and from 103 to 238. In all three, alerts, blocks, prevented events and money stay the same.
+
+### Meko vs. an exact local memory
+`pnpm run:compare 42` replays seed 42 without keys, with a local memory that returns every stored signal. It follows the same flow as the Meko run (the same 75 signals, 11 blocks and 218 prevented events) but gives 2 false alerts instead of 1. The extra one is #1771, a legitimate $3,400 payout by u031: the local memory recalls two signals from about 8 hours earlier, u031's password change (#1393) and the payout 48 minutes after it (#1416, the Meko run's one false alert), and reaches 3 points. In the Meko run, `memory_search` returned at most one of the two.
+
+`pnpm run:recall` measures that gap from the recorded run, without keys ([results/recall-seed42.json](results/recall-seed42.json)):
+- In 11 of the 12 alerts and blocks of the Meko run, Meko returned as many signals as the exact memory (50 against 51). At #1653 it missed #347, an account change by u003 from 47.7 h earlier that added no points.
+- Both sides made 105 searches, but Meko made 103 decisions against 105: of the 34 searches that depended only on memory, 2 came back without a useful signal.
+- Our search asks for up to 40 memories, and Meko drops matches below 0.2 raw cosine similarity. Either limit can explain the gap; the recorded run cannot tell which.
+
+The 200 seeds below use the exact local memory, so they assume perfect recall.
 
 ### 200 more seeds, with a control
 `pnpm run:robustness` repeats the experiment on seeds 301 to 500, which were never used to tune the rules. It uses **local** shared memory with the same rules, not Meko.
@@ -74,45 +138,93 @@ Different customers and traffic, same device and subnet. Real Meko run, seed 7:
 | Accounts the farm got into | 2 | **0** |
 | Passwords the slow campaign tried | 4 | **0** |
 | Farm stopped at account number | 3 | **1** |
+| Signal searches | 112 | 99 (+2 for patterns) |
+| False blocks | 1 | 1 |
 
-Only patterns that ended in a block reach the second datapack. A memory alone never blocks: it adds 3 points and needs a signal from today to reach 4. If the gang does not return, no decision changes. If it changes both device and subnet, these patterns do not recognize it. Seed 7 was recorded with the earlier rules; with the current ones the decisions that used a remembered pattern are identical.
+- **Two datapacks.** Raw signals live in one. Only **confirmed** patterns reach the other: those that ended in a block. They come from the Investigator's decisions, never from the answer key.
+- **Collective memory.** The evidence behind each pattern is promoted with `memory_promote`.
+- **A memory alone never blocks.** It adds 3 points and needs a signal from today to reach 4. If the gang does not return, remembering changes no decision (a test checks it).
+- **Other seeds, locally** (`pnpm run:week2 <seed>`): in [1337](results/week2-seed1337-local.json) the farm gets into 1 account instead of 3, because its first victim was still in its learning period and had no signal of its own, so it got an alert, not a block. In [2024](results/week2-seed2024-local.json) and [99](results/week2-seed99-local.json), into 0 instead of 2.
+- **Limit.** If the gang changes both device and subnet, these patterns do not recognize it, and it is caught as in week 1.
+- **Rules.** Seed 7 was recorded with the earlier rules; with the current ones, the decisions that used a remembered pattern are identical.
+
+### Learning loop
+The first version stored each pattern as a long paragraph, and `context_search` did not return it. Meko's Self-learning tab showed why: there were matches, but all below the quality floor. We added one short fact per pattern, and `selflearning_verify` replayed the same searches: they went from **low to high (0.86 and 0.94)**.
 
 ## What we use from Meko
 | Meko feature | What for |
 |---|---|
-| Memory (`memory_add`, `memory_search`) | Signals from the 3 watchers, shared across agents |
-| Knowledge base (`knowledgebase_search`) | The [fraud guide](knowledge/guia-fraude.md) the Investigator cites |
-| Conversations (`conversation_add_message`) | One trace per decision: input, explanation, reasoning, plan |
+| Memory (`memory_add`, `memory_search`) | Signals from the 3 watchers, shared across agents and across the whole run |
+| Knowledge base (`knowledgebase_upload_document`, `knowledgebase_search`) | The [fraud guide](knowledge/guia-fraude.md) that each explanation cites |
+| Hybrid retrieval | `memory_search` mixes vectors, keywords and an entity boost: our query names the exact account, IP, subnet and device, and we keep only results that share one of them. `knowledgebase_search` is hybrid too: our query joins the signal names, most of which appear verbatim in the guide (like `new_device`), with a plain-language phrase |
+| Conversations (`conversation_create`, `conversation_add_message`) | One trace per alert and block: input, explanation, reasoning, plan |
 | Artifacts (`artifact_put`) | One JSON report per block |
 | Tokens (`track_token_usage`) | The cost of each explanation |
-| Second datapack and collective memory (`memory_promote`, `context_search`) | Confirmed patterns that survive from one week to the next |
-| Self-learning (`selflearning_verify`) | Found two weak searches; after adding one short fact per pattern they went from low to high (0.86 and 0.94) |
+| Second datapack and collective memory (`datapack_create`, `memory_promote`, `context_search`) | Confirmed patterns that survive from one week to the next. They are recognized by the same device, subnet or IP, not by similar behavior |
+| Self-learning (`selflearning_status`, `selflearning_verify`) | Found two weak searches; after adding one short fact per pattern they went from low to high (0.86 and 0.94) |
 
-**Check our numbers.** `pnpm verify:meko` reads everything back from Meko and fails if a published figure does not match: 75 signals, 12 traces with the same text as the demo, 11 reports by SHA-256, 3 collective patterns and 10 week-2 traces. It also adds up the 10,930 tokens against our own log. It writes nothing and spends no searches.
+In the official run: 12 decisions explained with 10,930 tokens, 7 knowledge-base searches, 12 traces and 11 reports stored in Meko.
+
+**Check our numbers.** Without keys, `pnpm test` rebuilds the 11 incident reports from the published files and checks that they give the same SHA-256 hashes Meko returned when it stored them. With keys, `pnpm verify:meko` reads the recorded run back from Meko, without writing or spending searches, and fails if anything differs: 75 signals, 12 traces with the same text as the demo, 11 reports fetched by their hash, 3 collective patterns and 10 week-2 traces (saved after that run from its recorded decisions, with `pnpm run:week2:traces`). The 10,930 tokens are only added up against our own log, because Meko records token usage but has no tool to read it back. The run lives in the owner's datapacks, so `verify:meko` needs the owner's key (last run Dec 14, 2026: everything matched); with your own key it works after [the full procedure](#on-your-own-meko-account).
+
+### Under the hood
+Where each piece lives, according to Meko's own tool descriptions ([docs/meko-tools.json](docs/meko-tools.json)):
+- **Signals:** mem0 memories in a pgvector collection, linked to the entities they name. `memory_search` drops results below 0.2 raw cosine similarity ([what that cost us](#meko-vs-an-exact-local-memory)).
+- **Fraud guide:** chunks in the `datapacks.knowledge_bases` table, searched by vector similarity and full-text keywords.
+- **Patterns:** promoted out of mem0 into the patterns datapack's knowledge base, the collective memory.
+- **Reports:** stored in the database (files under 1 MB are kept inline) and fetched back by their SHA-256 hash.
+- **Traces:** each explanation is a span inside its conversation's trace.
+- **Token usage:** one generation row per explanation under the same trace (Langfuse); no MCP tool returns it.
+- **Two datapacks:** two isolated database environments, one for raw signals and one for confirmed patterns.
+
+The MCP does not expose SQL, so we never query Postgres directly.
 
 ## Run it
-You need Node 22+ and pnpm. **No keys are needed** for the demo, the tests or the local experiments:
+You need Node 22.13 or newer on an LTS line (22, 24 or 26; CI uses 24, see `.nvmrc`) and pnpm 10 or newer: the repo pins pnpm 12.23.0 in `packageManager` and pnpm switches to it by itself. No pnpm? Run `corepack enable` (Node 22/24) or `npm i -g pnpm`. **No keys are needed** for the demo, the tests or the local experiments:
 ```bash
 git clone https://github.com/ALFA117/contextcon-atacante && cd contextcon-atacante
 pnpm install
 pnpm dev               # demo at http://localhost:3000/en
-pnpm test              # rules, agents and a simulated Meko
-pnpm build && pnpm test:e2e   # the demo end to end: desktop and phone, both languages, plus an axe accessibility check
+pnpm test              # rules, agents, the 11 report hashes and a simulated Meko
+pnpm exec playwright install chromium   # once: the browser for the e2e tests (Linux: pnpm exec playwright install --with-deps chromium)
+pnpm build && pnpm test:e2e   # the demo end to end: desktop and phone, both languages, light and dark mode, plus an axe accessibility check
 pnpm run:compare 42    # silos vs. shared memory, locally
-pnpm run:robustness    # 200 seeds
+pnpm run:recall        # how much Meko's search recalled in the official run
+pnpm run:context       # how much context each agent reads, in tokens
+pnpm run:robustness    # 200 seeds (301 to 500); "pnpm run:robustness 101 300" for seeds 101 to 300
 pnpm run:week2 7       # the gang returns, locally
+pnpm data:gen          # optional, to look at the events: writes data/events-seed{42,7,1337}.json, the --events format
 ```
+Expected from `pnpm run:compare 42` (the table prints in Spanish): stopped in time 2 → 5, stolen $84,500 → $0, false alerts 0 → 2. The Meko run has 1 false alert; [here is why](#meko-vs-an-exact-local-memory).
 
-**Lighthouse 12** (Dec 18, 2026, live site): 100 in performance, accessibility, best practices and SEO, on `/` and `/en`, for both phone (simulated slow 4G) and desktop. Largest paint 1.4 to 1.6 s on phone, 0.4 to 0.5 s on desktop; layout shift 0.
-To repeat it on your own Meko account, create two datapacks (signals and patterns), then:
+**Lighthouse 12** (live site, Dec 18–19, 2026): 100 in accessibility, best practices and SEO on every run; performance 96–100 on phone (simulated slow 4G) and 99–100 on desktop, depending on the run.
+
+### With your own events
+`pnpm run:compare --events file.json` runs the same rules on your own login events, locally and without keys: once with agents alone and once with local shared memory. Try it with [examples/eventos-ejemplo.json](examples/eventos-ejemplo.json), 20 unlabeled events with a slow campaign, an account takeover and an impossible trip. With shared memory it blocks the campaign (#10), the $45,000 withdrawal (#15) and the trip (#17); alone it only blocks the trip, and the $45,000 leaves.
+
+The file is a JSON array of events, or the `{ "events": [...] }` object that `pnpm data:gen` writes. Each event has:
+- `ts`: ISO 8601 with a time zone, like `2027-01-11T08:02:00-06:00`. Events are sorted by time and numbered from #0.
+- `userId`, `ip`, `city` and `deviceId`: text. The subnet rule groups IPv4 addresses by /24; other addresses get a warning.
+- `type`: `login_ok`, `login_fail`, `password_change`, `email_change`, `mfa_change` or `payout`, which also needs `amount`.
+- `country`: a code like `MX`. Anything outside the home country counts as foreign; the home country is `MX` by default, and `--home ES` changes it.
+- `lat` and `lon`: numbers, for impossible travel.
+- Optional: `id`, and `attackId`, the right answer (text or null). The agents never read it. With labels you get the per-attack table, as with a seed; without them, a summary table and the blocks and alerts of each mode.
+
+If the file has errors, the command lists up to 10 of them by event and field, says how many more there are, and runs nothing. `--limit N` reads only the first N events. Results go to `results/events-<name>-local.md` and `.json`, which git ignores; nothing is written to `public/`.
+
+### On your own Meko account
+Create two datapacks (signals and patterns), then:
 ```bash
 cp .env.example .env.local     # Meko key, both datapack ids and a Groq key
 pnpm meko:smoke                # tests the connection (1 search)
 pnpm kb:upload                 # uploads the fraud guide
-pnpm run:compare 42 --meko --panel   # about 105 searches
+pnpm run:compare 42 --meko --panel   # about 105 searches; writes public/panel-data.json
 pnpm run:explain               # explanations, traces and reports
 pnpm run:week2 7 --meko        # about 210 searches
+pnpm run:week2:traces 7        # one trace per week-2 decision that used a remembered pattern; verify:meko needs them
+pnpm verify:meko               # reads it all back from Meko
 ```
+`--panel` needs `--out <file>` except in `42 --meko`. For example, `pnpm run:compare 7 --panel --out public/runs/seed-7.json` rebuilds one of the demo's local replays, with no keys.
 
 ## The code
 | Path | What it has |
@@ -124,8 +236,15 @@ pnpm run:week2 7 --meko        # about 210 searches
 | `results/` | The recorded runs |
 
 ## Limits
-- All events are synthetic. We have not tested it on real logins.
+- All events are synthetic. We have not tested it on real logins; a fraud team can run the same rules on its own events with [`--events`](#with-your-own-events).
+- The stream has no password-reset requests or small test transactions yet; `password_change` is an authenticated change, not a reset.
 - The patterns in the rules match the kinds of attack we seed; a different kind of attack may go unseen.
+- The slow campaign always comes back with the farm's device, and that link is what stops its withdrawal; the subnet block does not cover the Mexican IP it returns from.
 - The model's explanations are published unedited and sometimes wrong, so every card also lists the signals and points.
+
+## What's next
+- An analyst confirms or releases each block, and only confirmed cases become patterns in the second datapack. Today the Investigator's own block is what confirms a pattern.
+- Turn ALERT into a real step-up check, such as an MFA challenge, instead of only flagging the event.
+- Real login logs instead of synthetic ones.
 
 Design notes (in Spanish): [docs/notas-de-diseno.md](docs/notas-de-diseno.md). Built by Edgar López ([ALFA117](https://github.com/ALFA117)).

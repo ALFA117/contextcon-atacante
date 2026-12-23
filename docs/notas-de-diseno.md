@@ -3,7 +3,7 @@
 ## DESIGN_NOTES (tercera versión, 16-dic-2026)
 Las versiones anteriores (bento y brutalista) gritaban: bordes gruesos, colores en todas partes y todo en negritas. Nada se leía primero y la página no tenía logo. Esta versión busca lo contrario: **que se entienda en una pasada y que dé confianza.**
 
-**Logo.** Una «m» de dos arcos que comparten la pierna de en medio: dos agentes, una memoria. El punto rojo que cierra la letra es el atacante identificado. Vive en `src/components/logo.tsx` y se lee desde 16 px.
+**Logo.** Un elefante de frente, porque nunca olvida: es la memoria compartida. El punto rojo junto a la trompa es el atacante atrapado. Funciona a 16 px y en el ícono va negro sobre lima. Vive en `src/components/logo.tsx`, y el SVG en `docs/marca/`.
 
 **Jerarquía de letra.** Una sola familia, Schibsted Grotesk:
 
@@ -17,8 +17,6 @@ Las versiones anteriores (bento y brutalista) gritaban: bordes gruesos, colores 
 | Detalle | 15 px | Notas y leyendas, en gris |
 
 **Jerarquía de botones.** Tres niveles: negro sólido (la acción principal, uno por zona), contorno (la alternativa) y solo texto (lo secundario). Los interruptores son grises para no competir con los botones.
-
-**Logo.** Un elefante de frente, porque nunca olvida: es la memoria compartida. El punto rojo junto a la trompa es el atacante atrapado. Funciona a 16 px y en el ícono va negro sobre lima.
 
 **Colores con un solo significado.** Negro `#15170F` = marca, botones y lo que la memoria detuvo; lima `#D6F25C` = resaltado de lo que logró la memoria ($0, «Recordado de Meko»); rojo `#C42A1A` = atacante y dinero robado; ámbar `#875000` = alerta. Lo demás es neutro: gris `#51554A`, superficie `#F4F5F1`, línea `#DCDFD5`. Todo el texto pasa 4.5:1 y cada estado lleva ícono y palabra, no solo color.
 

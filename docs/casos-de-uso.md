@@ -42,3 +42,14 @@ El ciclo de mejoras toma el primer caso que no esté en OK, lo prueba, lo arregl
 - 18-dic: Lighthouse 12 en producción, / y /en, celular y escritorio: 100 en las cuatro categorías; anotado en los README.
 - 18-dic: página «Cómo funciona» (ES y EN): diagrama, 4 pasos con cifras de la corrida, el caso real de la granja (#659 → #679) con y sin memoria, y la tabla de puntos. Enlazada en la barra (desde 480 px) y en el pie; 4 pruebas e2e nuevas con axe.
 - 18-dic: modo oscuro según la preferencia del sistema: lima sobre negro, texto oscuro fijo sobre lima (--on-soft), lienzo de la portada que lee los tokens y se repinta si cambia el tema, theme-color por esquema. 8 pruebas e2e nuevas con axe en oscuro (36 en total).
+- 22-dic: auditoría con 14 agentes: 63 hallazgos verificados y 11 más del crítico. Apliqué los que no necesitan Meko, Groq ni una decisión del dueño, y dos revisores escépticos revisaron el resultado. Las cifras publicadas y los archivos grabados de Meko no cambiaron.
+  - Lógica: el bloqueo de subred compara la entidad y no el texto. Hay campos nuevos para el bloqueo decisivo y los pasos del atacante que se adelantaron.
+  - Comandos: validan sus argumentos. `pnpm run:recall` compara la memoria de Meko con una exacta, sin llaves. `pnpm run:context` mide el contexto que recibe el Investigador.
+  - Pruebas: 90 unitarias (antes 35), con la semilla 42 fijada y los 11 SHA-256 de los reportes reconstruidos. La CI regenera las dos robusteces y falla si cambian.
+  - Interfaz: se pueden ver también las permitidas. Los pasos del atacante que se dejaron pasar van en rojo. Cada tarjeta dice qué hizo el sistema. Atrás desde «Cómo funciona» vuelve a la portada, y el enlace de idioma conserva la sección o el evento.
+  - Documentación: README, entrega y PDF corregidos.
+- 22-dic: revisión a mano antes de subir.
+  - Cifras de ancho fijo: en esta fuente también ensanchan la coma, el punto y los dos puntos («$84 , 500»). Ahora solo se aplican a los dígitos.
+  - `/#repeticion` no bajaba a su sección, ni con Atrás ni al cambiar de idioma: el esqueleto de carga tiene el mismo id y el desplazamiento suave se cortaba.
+  - En celular, el último cuadro de ese desplazamiento dejaba el título bajo la barra.
+  - Ahora secciones y eventos quedan justo bajo la barra. Una prueba e2e nueva y otra ampliada (80 en total, 40 por proyecto).
