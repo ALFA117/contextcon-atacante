@@ -38,7 +38,7 @@ flowchart LR
 - Only what looks risky becomes a signal in Meko: 75 signals from 71 of the 1,998 events. Normal events are never stored, and only patterns confirmed by a block reach the second datapack.
 - The watchers write and the Investigator reads for all of them. That is a design choice: memory comes together in one place, and the whole run costs 105 searches. An in-process index of which accounts, IPs, subnets and devices already have signals (keys only; the signals themselves are read from Meko) skips the searches that cannot add a point. Without it, a local replay of the same run takes 210, with the same alerts, blocks and money ([context budget](#context-budget)).
 - Each signal has points and counts once per kind. 3 points raise an alert and 4 block. ALERT is the middle tier, where a step-up check belongs: today it flags the event for an analyst and lets it through; it does not challenge the user yet.
-- Two patterns only exist by joining hours of history from several agents: the **slow campaign** (one subnet failing on 5+ accounts) and the **device farm** (one new device on 3+ accounts).
+- Two patterns only exist by joining hours of history from several agents: the **slow campaign** (one subnet failing on 5+ accounts) and the **device farm** (one new device on 3+ accounts). When that device always comes from one IP that every account already used before (their home connection), it looks like a family tablet: it adds 2 points instead of 3, and so does the device watcher's warning (one device on 3 accounts within 2 hours). Together with the new device that is an alert for an analyst, not a frozen account. A proxy IP is never its victims' home, so a gang still gets 3.
 - **The Investigator forgets victims, not attackers.** A signal stops counting after 24 hours, except attacker evidence, which never expires: a stranger's failed password (it counts only against the IP and subnet it came from) and the history behind the slow-campaign and device-farm patterns. Meko keeps every signal; the rule applies only when scoring. On seeds 101 to 300 it cut false alerts from 5.2 to 2.6 per run and runs that froze an honest customer from 11 to 4, with the same attacks stopped ([results/robustness-101-300.json](results/robustness-101-300.json); the "before" uses `investigator.ts` from commit `7e4b87e~1`).
 - The rules decide. A language model (gpt-oss-20b on Groq) only explains alerts and blocks afterwards.
 
@@ -200,7 +200,7 @@ Expected from `pnpm run:compare 42` (the table prints in Spanish): stopped in ti
 **Lighthouse 12** (live site, Dec 18–19, 2026): 100 in accessibility, best practices and SEO on every run; performance 96–100 on phone (simulated slow 4G) and 99–100 on desktop, depending on the run.
 
 ### With your own events
-`pnpm run:compare --events file.json` runs the same rules on your own login events, locally and without keys: once with agents alone and once with local shared memory. Try it with [examples/eventos-ejemplo.json](examples/eventos-ejemplo.json), 20 unlabeled events with a slow campaign, an account takeover and an impossible trip. With shared memory it blocks the campaign (#10), the $45,000 withdrawal (#15) and the trip (#17); alone it only blocks the trip, and the $45,000 leaves.
+`pnpm run:compare --events file.json` runs the same rules on your own login events, locally and without keys: once with agents alone and once with local shared memory. Try it with [examples/eventos-ejemplo.json](examples/eventos-ejemplo.json), 20 unlabeled events with a slow campaign, an account takeover and an impossible trip. With shared memory it blocks the campaign (#10), the $45,000 withdrawal (#15) and the trip (#17); alone it only blocks the trip, and the $45,000 leaves. [examples/familia-tableta.json](examples/familia-tableta.json) is the opposite case: two families, each sharing a tablet at home (one within 2 hours, one spread over the evening), and neither gets frozen: with shared memory each third login and its withdrawal get an alert instead; alone, only the first family's third login does.
 
 The file is a JSON array of events, or the `{ "events": [...] }` object that `pnpm data:gen` writes. Each event has:
 - `ts`: ISO 8601 with a time zone, like `2027-01-11T08:02:00-06:00`. Events are sorted by time and numbered from #0.
@@ -240,6 +240,7 @@ pnpm verify:meko               # reads it all back from Meko
 - The stream has no password-reset requests or small test transactions yet; `password_change` is an authenticated change, not a reset.
 - The patterns in the rules match the kinds of attack we seed; a different kind of attack may go unseen.
 - The slow campaign always comes back with the farm's device, and that link is what stops its withdrawal; the subnet block does not cover the Mexican IP it returns from.
+- The family-tablet exception only applies when the whole family logs in from the same home IP: over mobile data, with a dynamic IP that changed between days, or with a sensitive change the same day, the account is still frozen.
 - The model's explanations are published unedited and sometimes wrong, so every card also lists the signals and points.
 
 ## What's next

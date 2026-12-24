@@ -19,6 +19,17 @@ describe("patrones confirmados entre semanas", () => {
     for (const p of patterns) expect(bad.has(p.entity)).toBe(true);
   });
 
+  it("una granja de 2 puntos (posible tableta familiar) no se aprende aunque la cuenta termine bloqueada por otra razón", () => {
+    const e = week1.events[10];
+    const d: Decision = { seq: e.seq, eventId: e.id, userId: e.userId, eventType: e.type, action: "BLOCK", score: 4, memoryHits: 3, reasons: [
+      { kind: "account_change", points: 1, agent: "vigilante-comportamiento", fromSeq: e.seq, detail: "" },
+      { kind: "new_device", points: 1, agent: "vigilante-dispositivos", fromSeq: e.seq, detail: "" },
+      { kind: "device_farm", points: 2, agent: "investigador", fromSeq: 1, detail: "", entity: `device:${e.deviceId}` },
+    ] };
+    expect(confirmPatterns(week1, { decisions: [d] }, "semana 1")).toEqual([]);
+    expect(confirmPatterns(week1, { decisions: [{ ...d, reasons: d.reasons.map((r) => (r.kind === "device_farm" ? { ...r, points: 3 } : r)) }] }, "semana 1")).toHaveLength(1);
+  });
+
   it("el patrón se puede leer desde el texto guardado", async () => {
     for (const p of await learn()) expect(parsePatterns(JSON.stringify({ text: p.text }))[0]).toMatchObject({ kind: p.kind, entity: p.entity, seq: p.seq });
   });

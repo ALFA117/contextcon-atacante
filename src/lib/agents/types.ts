@@ -27,6 +27,14 @@ export interface Signal {
   userId: string;
   entities: Entity[];
   text: string; // explicación en lenguaje natural (es lo que se guarda en Meko)
+  /**
+   * IP del evento, solo en new_device: la granja distingue una familia (una sola IP) de una banda (varias IP).
+   * Va aparte de `entities` para que la memoria no la use al buscar: compartir IP no suma puntos.
+   * Las señales grabadas antes de este campo no la traen, y con ellas la regla queda como siempre.
+   */
+  ip?: string;
+  /** Solo en new_device: la cuenta ya había entrado antes desde esa IP (su conexión de casa). Las IP de una banda no lo son. */
+  homeIp?: boolean;
 }
 
 export type Action = "BLOCK" | "ALERT" | "ALLOW";

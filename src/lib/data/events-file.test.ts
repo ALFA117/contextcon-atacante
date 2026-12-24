@@ -10,6 +10,46 @@ const example = () => JSON.parse(readFileSync("examples/eventos-ejemplo.json", "
 const ok = { ts: "2027-01-11T08:00:00Z", userId: "c1", type: "login_ok", ip: "189.1.1.1", country: "MX", city: "CDMX", lat: 19.43, lon: -99.13, deviceId: "dev-a" };
 
 describe("lector de eventos propios (pnpm run:compare --events)", () => {
+  // Escenas de la revisión: lo que no debe abrir la excepción de la tableta familiar.
+  const history = (users: string[], ipOf: (i: number) => string) =>
+    users.flatMap((userId, i) => Array.from({ length: 6 }, (_, d) => ({ ...ok, ts: `2027-01-0${d + 1}T09:0${i}:00-06:00`, userId, ip: ipOf(i), deviceId: `dev-${userId}` })));
+  const decide = async (rows: Record<string, unknown>[]) => (await runStream(toDataset(parseEvents(rows).events), new LocalSharedMemory())).decisions;
+
+  it("una banda que entra a 8 cuentas por un solo proxy, cada 1.5 h, sigue bloqueada (la IP no es la casa de nadie)", async () => {
+    const victims = Array.from({ length: 8 }, (_, i) => `v${i}`);
+    const farm = victims.flatMap((userId, i) => {
+      const at = new Date(Date.parse("2027-01-08T08:00:00-06:00") + i * 90 * 60_000).toISOString();
+      const login = { ...ok, ts: at, userId, ip: "187.190.44.21", deviceId: "dev-granja" };
+      return i % 3 === 2 ? [login, { ...login, ts: new Date(Date.parse(at) + 7 * 60_000).toISOString(), type: "payout", amount: 7000 }] : [login];
+    });
+    const decisions = await decide([...history(victims, (i) => `189.60.${i}.10`), ...farm]);
+    const payouts = decisions.filter((d) => d.eventType === "payout");
+    expect(decisions.find((d) => d.userId === "v2" && d.eventType === "login_ok")?.action).toBe("BLOCK");
+    expect(payouts.length === 0 || payouts.every((d) => d.action === "BLOCK")).toBe(true);
+  });
+
+  it("cuentas nuevas en un mismo aparato y una sola IP en 40 minutos: alerta, no se dejan pasar sin aviso", async () => {
+    const mules = ["m0", "m1", "m2", "m3"].map((userId, i) => ({ ...ok, ts: `2027-01-08T08:${String(i * 13).padStart(2, "0")}:00-06:00`, userId, ip: "187.190.44.21", deviceId: "dev-mula" }));
+    const decisions = await decide(mules);
+    expect(decisions.filter((d) => d.userId === "m2" || d.userId === "m3").map((d) => d.action)).toEqual(["ALERT", "ALERT"]);
+  });
+
+  it("examples/familia-tableta.json: dos familias con una tableta compartida reciben alertas, nunca un bloqueo", async () => {
+    const ds = toDataset(parseEvents(JSON.parse(readFileSync("examples/familia-tableta.json", "utf8"))).events);
+    for (const memory of [new IsolatedMemory(), new LocalSharedMemory()]) {
+      const { decisions } = await runStream(ds, memory);
+      expect(decisions.filter((d) => d.action === "BLOCK")).toEqual([]);
+    }
+    const shared = (await runStream(ds, new LocalSharedMemory())).decisions.filter((d) => d.action === "ALERT");
+    // El tercer acceso de cada familia y su retiro: en menos de 2 horas lo ve el vigilante; espaciado, la memoria.
+    expect(shared.map((d) => `${d.userId} ${d.eventType} ${d.reasons.map((r) => `${r.kind}+${r.points}`).sort().join(" ")}`)).toEqual([
+      "f03 login_ok device_shared+2 new_device+1",
+      "f03 payout device_shared+2 new_device+1",
+      "g03 login_ok device_farm+2 new_device+1",
+      "g03 payout device_farm+2 new_device+1",
+    ]);
+  });
+
   it("el archivo de `pnpm data:gen` se lee tal cual y da la misma tabla que la semilla", async () => {
     const ds = generateDataset({ seed: 42 });
     const file = parseEvents(JSON.parse(JSON.stringify(ds, null, 2)));

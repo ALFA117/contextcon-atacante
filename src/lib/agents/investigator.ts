@@ -20,7 +20,9 @@ function applies(s: Signal, e: AuthEvent): boolean {
  * Cada tipo de señal cuenta una sola vez (la más grave), para que repetir lo mismo no infle el puntaje.
  * Dos patrones solo aparecen al juntar historia de varias horas y varios agentes:
  *  - campaña lenta: intentos fallidos desde una misma subred en 5+ cuentas distintas;
- *  - granja: un mismo aparato nuevo en 3+ cuentas distintas.
+ *  - granja: un mismo aparato nuevo en 3+ cuentas distintas. Si todas entraron desde una misma IP que ya era su casa,
+ *    suma 2 y no 3 (puede ser una tableta familiar: sola, con el aparato nuevo, llega a alerta y no a bloqueo), y no se
+ *    suma si el vigilante ya contó ese mismo aparato en su ventana desde esa IP.
  */
 export function score(current: Signal[], recalled: Signal[], e: AuthEvent, known: Pattern | null = null): { score: number; reasons: Reason[] } {
   const all = new Map<string, Signal>();
@@ -48,9 +50,18 @@ export function score(current: Signal[], recalled: Signal[], e: AuthEvent, known
   const dev = `device:${e.deviceId}`;
   const farm = sigs.filter((s) => s.kind === "new_device" && s.entities.includes(dev));
   const farmUsers = new Set(farm.map((s) => s.userId));
-  if (farmUsers.size >= 3) {
+  // Una señal sin IP (grabada antes de que existiera el campo) cuenta como de otra IP: así la regla queda como siempre.
+  const farmIps = new Set(farm.map((s) => s.ip));
+  const sharedHere = sigs.filter((s) => s.kind === "device_shared" && s.entities.includes(dev) && applies(s, e));
+  const home = farmIps.size === 1 && !farmIps.has(undefined) && farm.every((s) => s.homeIp === true) && !sharedHere.some((s) => s.severity === 3);
+  const oneIp = home ? [...farmIps][0] : null;
+  if (farmUsers.size >= 3 && !(oneIp && sharedHere.length)) {
     const first = Math.min(...farm.map((s) => s.seq));
-    reasons.push({ kind: "device_farm", points: 3, agent: "investigador", fromSeq: first, detail: `El aparato ${e.deviceId} apareció como nuevo en ${farmUsers.size} cuentas distintas desde el evento #${first}: es una granja de dispositivos.`, entity: dev });
+    reasons.push(
+      oneIp
+        ? { kind: "device_farm", points: 2, agent: "investigador", fromSeq: first, detail: `El aparato ${e.deviceId} apareció como nuevo en ${farmUsers.size} cuentas distintas desde el evento #${first}, siempre desde la IP ${oneIp}, que cada cuenta ya usaba: puede ser un aparato de la familia, por eso suma 2 puntos y no 3.`, entity: dev }
+        : { kind: "device_farm", points: 3, agent: "investigador", fromSeq: first, detail: `El aparato ${e.deviceId} apareció como nuevo en ${farmUsers.size} cuentas distintas desde el evento #${first}: es una granja de dispositivos.`, entity: dev },
+    );
   }
 
   // Semanas anteriores: 3 puntos no bastan para bloquear; hace falta además una señal de hoy.
