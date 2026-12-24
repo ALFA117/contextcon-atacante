@@ -1,8 +1,9 @@
 // Constantes de las reglas, sin lógica: la interfaz puede importarlas sin cargar a los agentes.
 
 /**
- * Los vigilantes solo recuerdan por su cuenta una ventana corta (2 horas), como un agente con contexto limitado.
- * Lo que pasa antes de esa ventana solo se conserva si se comparte en la memoria. La portada y «Ataques» dibujan esta misma franja.
+ * Los vigilantes solo correlacionan por su cuenta una ventana corta (2 horas), como un agente con contexto limitado; aparte,
+ * el de inicios de sesión y el de aparatos guardan un perfil mínimo por cuenta (último acceso, aparatos conocidos).
+ * La historia entre cuentas anterior a la ventana solo se conserva si se comparte en la memoria. La portada y «Ataques» dibujan esta misma franja.
  */
 export const WINDOW_MS = 2 * 3600_000;
 

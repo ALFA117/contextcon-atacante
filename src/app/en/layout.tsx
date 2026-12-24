@@ -6,7 +6,7 @@ export { viewport } from "@/components/root-html";
 
 const TITLE = "Mou Memory: agents that remember the attacker";
 const DESC =
-  "4 fraud-detection agents share one memory in Meko and catch account takeovers that are spread across time. Real run on 1,998 synthetic events: $84,500 stolen in silos vs. $0 with shared memory.";
+  "4 fraud-detection agents share one memory in Meko and catch account takeovers that are spread across time. Real run on 1,998 synthetic events: $84,500 MXN stolen in silos vs. $0 with shared memory.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE),

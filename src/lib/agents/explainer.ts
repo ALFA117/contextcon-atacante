@@ -22,7 +22,7 @@ export function incidentReport(d: Decision, e: AuthEvent, explanation: string, t
 
 
 /**
- * El Investigador explica cada alerta o bloqueo en lenguaje claro:
+ * Después de que el Investigador decide con reglas, el paso explicador redacta cada alerta o bloqueo en lenguaje claro:
  * 1. busca en la base de conocimiento de Meko el patrón que corresponde,
  * 2. le pide al modelo una explicación corta con las señales y el patrón,
  * 3. deja la traza en Meko: conversación (entrada, salida y razonamiento), tokens y, si bloqueó, un reporte.

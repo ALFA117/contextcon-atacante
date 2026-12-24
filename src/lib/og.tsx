@@ -8,8 +8,8 @@ import type { Lang } from "./i18n";
 
 export const OG_SIZE = { width: 1200, height: 630 };
 const T = {
-  es: { h1: "Agentes antifraude que recuerdan al atacante.", alone: "robados con agentes solos", meko: "robados con memoria en Meko" },
-  en: { h1: "Fraud agents that remember the attacker.", alone: "stolen with agents alone", meko: "stolen with memory in Meko" },
+  es: { h1: "Agentes antifraude que recuerdan al atacante.", alone: "MXN robados con agentes solos", meko: "MXN robados con memoria en Meko" },
+  en: { h1: "Fraud-detection agents that remember the attacker.", alone: "MXN stolen with agents alone", meko: "MXN stolen with memory in Meko" },
 };
 const W = 1072;
 const H = 170;
@@ -45,14 +45,14 @@ export async function ogImage(lang: Lang) {
         <div style={{ fontSize: 62, fontWeight: 700, letterSpacing: -2, lineHeight: 1.08, maxWidth: 860 }}>{t.h1}</div>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img alt="" width={W} height={H} src={`data:image/svg+xml;base64,${Buffer.from(svg).toString("base64")}`} />
-        <div style={{ display: "flex", gap: 72 }}>
+        <div style={{ display: "flex", gap: 40 }}>
           {[
             ["$84,500", t.alone, "#c42a1a", "transparent"],
             ["$0", t.meko, "#15170f", "#d6f25c"],
           ].map(([money, label, color, bg]) => (
             <div key={money} style={{ display: "flex", alignItems: "baseline", gap: 14 }}>
               <span style={{ fontSize: 54, fontWeight: 700, letterSpacing: -2, color, background: bg, borderRadius: 10, padding: bg === "transparent" ? 0 : "0 12px" }}>{money}</span>
-              <span style={{ fontSize: 24, color: "#51554a" }}>{label}</span>
+              <span style={{ fontSize: 22, color: "#51554a" }}>{label}</span>
             </div>
           ))}
         </div>

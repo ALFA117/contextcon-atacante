@@ -10,7 +10,7 @@ let n = 0;
 const sig = (kind: SignalKind, h: number, over: Partial<Signal> = {}): Signal => ({ id: `s${n++}`, kind, severity: 1, agent: "vigilante-login", seq: n, ts: at(h), userId: "u1", entities: ["user:u1"], text: "", ...over });
 
 describe("reglas del Investigador", () => {
-  it("no culpa a la víctima por un intento fallido de un extraño", () => {
+  it("no culpa a la víctima por un intento fallido desde el extranjero", () => {
     const stranger = sig("foreign_fail", 59, { entities: ["ip:185.220.1.9", "subnet:185.220.1", "user:u1"] });
     expect(score([], [stranger], event()).score).toBe(0);
     expect(score([], [stranger], event({ ip: "185.220.1.77" })).score).toBe(1); // desde esa subred sí cuenta

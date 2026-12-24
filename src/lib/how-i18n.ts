@@ -17,7 +17,7 @@ const es = {
     eventsSub: "Inicios de sesión, cambios y retiros",
     watchers: "3 vigilantes",
     watcherNames: ["Inicios de sesión", "Dispositivos", "Comportamiento"],
-    watchersSub: "Cada uno recuerda 2 horas",
+    watchersSub: "Cada uno ve una ventana de 2 horas",
     memory: "Memoria en Meko",
     memorySub: "Señales de todos, sin límite de tiempo",
     investigator: "Investigador",
@@ -30,7 +30,7 @@ const es = {
   stepsTitle: "Cuatro pasos",
   steps: [
     { t: "Llegan los eventos", d: "Cada inicio de sesión, cambio de contraseña o retiro entra a los agentes en orden, como pasaría en un banco o una billetera.", fact: ({ events }: HowStats) => `En la corrida: ${events} eventos sintéticos de 50 cuentas en 3 días, con 5 ataques sembrados.` },
-    { t: "Tres vigilantes miran, cada uno su parte", d: "Uno mira los inicios de sesión, otro los aparatos y otro el comportamiento. Cada uno solo recuerda 2 horas, como un agente con contexto limitado. Solo lo que parece riesgo se vuelve señal y va a Meko; los eventos normales no se guardan.", fact: ({ writes }: HowStats) => `En la corrida: ${writes} señales guardadas con memory_add.` },
+    { t: "Tres vigilantes miran, cada uno su parte", d: "Uno mira los inicios de sesión, otro los aparatos y otro el comportamiento. Cada uno solo conecta lo que pasó en sus últimas 2 horas, como un agente con contexto limitado; los de inicios de sesión y aparatos guardan además un perfil por cuenta (último acceso y aparatos conocidos). Solo lo que parece riesgo se vuelve señal y va a Meko; los eventos normales no se guardan.", fact: ({ writes }: HowStats) => `En la corrida: ${writes} señales guardadas con memory_add.` },
     { t: "El Investigador junta la memoria", d: "Cuando un evento trae una señal, o mueve dinero o la seguridad de la cuenta, busca en Meko lo que los tres vieron antes, aunque haya pasado más de 2 horas. Así aparecen dos patrones que ningún vigilante ve solo: la campaña lenta (una subred que falla en 5 o más cuentas) y la granja (un aparato nuevo en 3 o más cuentas). Un índice local se salta las búsquedas que no pueden sumar ni un punto.", fact: ({ reads }: HowStats) => `En la corrida: ${reads} búsquedas con memory_search.` },
     { t: "Decide con reglas y explica después", d: "Cada señal suma puntos. Con 3 hay una alerta y con 4, un bloqueo: se congela la cuenta o, si el intento falló, se bloquea la IP o la subred. Las reglas deciden; un modelo de lenguaje solo redacta la explicación, que queda guardada en Meko junto con la traza.", fact: ({ model, explained: n }: HowStats) => `En la corrida: ${model} explicó ${n} decisiones.` },
   ],
@@ -41,9 +41,9 @@ const es = {
   loginWhat: (i: number, u: string, city: string, dev: string) =>
     i === 0 ? `La cuenta ${u} entra desde ${city} con el aparato ${dev}, que nunca había usado.` : `El mismo ${dev} entra a la cuenta ${u} desde ${city}.`,
   logins: [
-    { alone: "Aparato nuevo, 1 punto. Lo recuerda 2 horas.", meko: "Aparato nuevo, 1 punto. Queda guardado en Meko." },
+    { alone: "Aparato nuevo, 1 punto. Solo lo cruza con otras cuentas durante 2 horas.", meko: "Aparato nuevo, 1 punto. Queda guardado en Meko." },
     { alone: "Lo ve en 2 cuentas: todavía no es sospechoso.", meko: "Lo ve en 2 cuentas: todavía no es sospechoso." },
-    { alone: "La primera entrada ya pasó de las 2 horas y la olvidó. 1 punto: permitido.", meko: "Meko recuerda las 3 cuentas: granja de dispositivos. 4 puntos: cuenta congelada." },
+    { alone: "La primera entrada ya pasó de las 2 horas y ya no la cruza. 1 punto: permitido.", meko: "Meko recuerda las 3 cuentas: granja de dispositivos. 4 puntos: cuenta congelada." },
   ],
   payout: {
     what: (u: string, amount: string) => `El atacante intenta retirar ${amount} de la cuenta ${u}.`,
@@ -82,7 +82,7 @@ const en: HowDict = {
     eventsSub: "Logins, changes and withdrawals",
     watchers: "3 watchers",
     watcherNames: ["Logins", "Devices", "Behavior"],
-    watchersSub: "Each one remembers 2 hours",
+    watchersSub: "Each one sees a 2-hour window",
     memory: "Memory in Meko",
     memorySub: "Everyone's signals, with no time limit",
     investigator: "Investigator",
@@ -95,7 +95,7 @@ const en: HowDict = {
   stepsTitle: "Four steps",
   steps: [
     { t: "Events come in", d: "Every login, password change or withdrawal reaches the agents in order, as it would at a bank or a wallet.", fact: ({ events }) => `In the run: ${events} synthetic events from 50 accounts over 3 days, with 5 seeded attacks.` },
-    { t: "Three watchers look, each at its own part", d: "One watches logins, one devices and one behavior. Each only remembers 2 hours, like an agent with a limited context. Only what looks risky becomes a signal in Meko; normal events are never stored.", fact: ({ writes }) => `In the run: ${writes} signals saved with memory_add.` },
+    { t: "Three watchers look, each at its own part", d: "One watches logins, one devices and one behavior. Each only connects events from its last 2 hours, like an agent with a limited context; the login and device watchers also keep a per-account profile (last login, known devices). Only what looks risky becomes a signal in Meko; normal events are never stored.", fact: ({ writes }) => `In the run: ${writes} signals saved with memory_add.` },
     { t: "The Investigator joins the memory", d: "When an event brings a signal, or moves money or account security, it searches Meko for what the three saw before, even more than 2 hours ago. That is how two patterns show up that no watcher sees alone: the slow campaign (one subnet failing on 5 or more accounts) and the farm (one new device on 3 or more accounts). A local index skips the searches that cannot add a point.", fact: ({ reads }) => `In the run: ${reads} searches with memory_search.` },
     { t: "It decides with rules and explains afterwards", d: "Each signal adds points: 3 raise an alert and 4 trigger a block, which freezes the account or, if the attempt failed, shuts out the IP or subnet. The rules decide; a language model only writes the explanation, which is saved in Meko with the trace.", fact: ({ model, explained: n }) => `In the run: ${model} explained ${n} decisions.` },
   ],
@@ -106,9 +106,9 @@ const en: HowDict = {
   loginWhat: (i, u, city, dev) =>
     i === 0 ? `Account ${u} logs in from ${city} with device ${dev}, which it had never used.` : `The same ${dev} logs in to account ${u} from ${city}.`,
   logins: [
-    { alone: "New device, 1 point. Remembered for 2 hours.", meko: "New device, 1 point. Saved in Meko." },
+    { alone: "New device, 1 point. Cross-checked with other accounts for 2 hours only.", meko: "New device, 1 point. Saved in Meko." },
     { alone: "Seen on 2 accounts: not suspicious yet.", meko: "Seen on 2 accounts: not suspicious yet." },
-    { alone: "The first login is more than 2 hours old and is forgotten. 1 point: allowed.", meko: "Meko remembers all 3 accounts: device farm. 4 points: account frozen." },
+    { alone: "The first login is more than 2 hours old and is no longer linked. 1 point: allowed.", meko: "Meko remembers all 3 accounts: device farm. 4 points: account frozen." },
   ],
   payout: {
     what: (u, amount) => `The attacker tries to withdraw ${amount} from account ${u}.`,

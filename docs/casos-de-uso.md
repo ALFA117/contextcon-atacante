@@ -11,7 +11,7 @@ El ciclo de mejoras toma el primer caso que no esté en OK, lo prueba, lo arregl
 | 3 | Jurado | Pulsa «Reproducir» | Los dos tableros avanzan, se ven bloqueos y robos, la velocidad cambia | OK | 17-dic: a 15× avanzó a 537 eventos en 3 s y pausa bien |
 | 4 | Jurado | Pulsa «Ver el final» | Ve el total de cada sistema y un aviso que se cierra solo | OK | 17-dic |
 | 5 | Jurado | Cambia de corrida (42, 7, 1337) | Cambian los datos, el texto dice si es Meko o local, nada se mezcla | OK | 17-dic: selector nuevo, con pruebas |
-| 6 | Jurado | Abre una decisión | Entiende por qué se bloqueó: explicación, pistas con puntos y qué vino de la memoria | OK | 17-dic: en las corridas locales dice que no hay texto del Investigador |
+| 6 | Jurado | Abre una decisión | Entiende por qué se bloqueó: explicación, pistas con puntos y qué vino de la memoria | OK | 17-dic: en las corridas locales dice que no hay texto del paso explicador |
 | 7 | Jurado técnico | Abre «Ver la traza guardada en Meko» | Ve id de traza y hash del reporte, y puede comprobarlos | OK | 17-dic: id de traza y hash visibles |
 | 8 | Cualquiera | Abre un enlace directo como `/#evento-1653` | Llega a la repetición en ese evento con su decisión abierta | OK | 17-dic: arreglado; en las semillas 7 y 1337 ya no se escribe un enlace que abría otro evento de la 42 |
 | 9 | Cualquiera | Comparte el enlace en WhatsApp o X | Sale la imagen con el elefante, el título y las cifras | OK | 17-dic: etiquetas og completas en / y /en; falta probar el envío real en WhatsApp (Edgar) |

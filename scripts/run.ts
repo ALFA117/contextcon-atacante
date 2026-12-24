@@ -156,7 +156,7 @@ async function main() {
     : new LocalSharedMemory();
   const withMemory = await runStream(ds, shared, { limit });
 
-  // El Investigador explica cada alerta y bloqueo, y deja la traza en Meko.
+  // El paso explicador redacta cada alerta y bloqueo (ya decididos por las reglas) y deja la traza en Meko.
   let explained = "";
   let explainTotals: Explainer["totals"] | null = null;
   const explanations: Record<number, string> = {};

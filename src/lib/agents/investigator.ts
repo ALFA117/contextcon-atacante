@@ -10,7 +10,7 @@ export const ACCOUNT_EVIDENCE_MS = 24 * 3600_000;
 /** ¿Esta señal dice algo sobre el evento actual? */
 function applies(s: Signal, e: AuthEvent): boolean {
   const [, ip, net] = entitiesOf(e);
-  // Que un extraño falle la contraseña de una cuenta no vuelve sospechoso a su dueño: solo cuenta contra ese origen.
+  // Que alguien falle desde el extranjero el inicio de sesión de una cuenta no vuelve sospechoso a su dueño: solo cuenta contra ese origen.
   if (s.kind === "foreign_fail") return s.entities.includes(ip) || s.entities.includes(net);
   return Date.parse(e.ts) - Date.parse(s.ts) <= ACCOUNT_EVIDENCE_MS;
 }

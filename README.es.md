@@ -6,7 +6,7 @@ ContextCon · Reto 3, *Remember the Attacker* · [Read this in English](README.m
 
 ### ▶ [Demo en vivo](https://mou-memory.vercel.app): pulsa «Ver el final» y abre cualquier decisión
 
-[![Portada de Mou Memory: $84,500 robados con agentes solos contra $0 con memoria compartida en Meko](docs/capturas/portada-es.png)](https://mou-memory.vercel.app)
+[![Portada de Mou Memory: $84,500 MXN robados con agentes solos contra $0 con memoria compartida en Meko](docs/capturas/portada-es.png)](https://mou-memory.vercel.app)
 
 | Corrida real en Meko, semilla 42 (1,998 eventos, 5 ataques ocultos) | Agentes solos | Compartiendo memoria en Meko |
 |---|---|---|
@@ -36,13 +36,13 @@ flowchart LR
   P -- context_search, la semana siguiente --> I
 ```
 
-- Cada vigilante solo recuerda por su cuenta **2 horas**, como un agente con contexto limitado.
+- Cada vigilante, por su cuenta, solo conecta lo que pasó en sus últimas **2 horas**, como un agente con contexto limitado. Los vigilantes de inicios de sesión y de aparatos también guardan un perfil pequeño por cuenta (último acceso; aparatos conocidos). Los mismos vigilantes corren con y sin memoria compartida.
 - Solo lo que parece riesgo se vuelve señal en Meko: 75 señales de 71 de los 1,998 eventos. Los eventos normales nunca se guardan, y al segundo datapack solo llegan los patrones confirmados por un bloqueo.
 - Los vigilantes escriben y el Investigador lee por todos. Es una decisión de diseño: la memoria se junta en un solo lugar y la corrida completa cuesta 105 búsquedas. Un índice dentro del proceso con las cuentas, IPs, subredes y aparatos que ya tienen señales (solo las llaves; las señales se leen de Meko) se salta las búsquedas que no pueden sumar ni un punto. Sin él, la misma corrida repetida en local hace 210, con las mismas alertas, bloqueos y dinero ([presupuesto de contexto](#presupuesto-de-contexto)).
 - Cada señal tiene puntos y cuenta una vez por tipo. Con 3 puntos hay alerta y con 4, bloqueo. La ALERT es el nivel intermedio, donde iría una verificación adicional (*step-up*): hoy marca el evento para que lo revise un analista y lo deja pasar; todavía no le pide nada al usuario.
 - Dos patrones solo existen juntando horas de historia de varios agentes: la **campaña lenta** (una subred que falla en 5+ cuentas) y la **granja** (un aparato nuevo en 3+ cuentas).
-- **El Investigador olvida a la víctima, no al atacante.** Una señal deja de contar a las 24 horas, salvo la evidencia del atacante, que no caduca: el intento fallido de un extraño (solo cuenta contra la IP y la subred de donde vino) y la historia que forma los patrones de campaña lenta y de granja. Meko conserva todas las señales; la regla solo se aplica al puntuar. En las semillas 101 a 300 bajó las alertas falsas de 5.2 a 2.6 por corrida y las corridas que congelan a un cliente honesto, de 11 a 4, con los mismos ataques frenados (detalle en [FIX_NOTES](#fix_notes)).
-- Las reglas deciden. Un modelo de lenguaje (gpt-oss-20b en Groq) solo explica después las alertas y los bloqueos.
+- **El Investigador olvida a la víctima, no al atacante.** Una señal deja de contar a las 24 horas, salvo la evidencia del atacante, que no caduca: el intento fallido desde el extranjero (solo cuenta contra la IP y la subred de donde vino) y la historia que forma los patrones de campaña lenta y de granja. Meko conserva todas las señales; la regla solo se aplica al puntuar. En las semillas 101 a 300 bajó las alertas falsas de 5.2 a 2.6 por corrida y las corridas que congelan a un cliente honesto, de 11 a 4, con los mismos ataques frenados (detalle en [FIX_NOTES](#fix_notes)).
+- Los 4 agentes (3 vigilantes y el Investigador) deciden con reglas. Después, un paso explicador, un modelo de lenguaje (gpt-oss-20b en Groq), redacta el texto de cada alerta y bloqueo; nunca cambia una decisión.
 
 Cinco decisiones paso a paso (tres bloqueos, una alerta y un evento permitido), con su traza en Meko cuando la tienen, en inglés: [docs/decision-walkthroughs.md](docs/decision-walkthroughs.md).
 
@@ -108,7 +108,7 @@ Cuánto tendría que leer un agente en la semilla 42, medido en local con `pnpm 
 
 El Investigador nunca lee eventos pasados: decide con las pocas señales que comparten la cuenta, la IP, la subred o el aparato del evento. La fila de lo recordado usa la memoria local exacta; para las mismas 12 alertas y bloqueos, Meko devolvió 4.17 señales de promedio y 8 como máximo. En el conjunto de las 105 búsquedas, el promedio es de 3.1 señales (≈ 54 tokens); la más grande, 20 señales (≈ 299 tokens), es la del viajero a Madrid en #1856, que sigue permitido.
 
-Sin el índice de [Cómo funciona](#cómo-funciona), la semilla 42 hace 210 búsquedas en vez de 105: 84 de las búsquedas de más no encuentran nada y 21 solo traen el intento fallido de un extraño en esa cuenta, que nunca cuenta contra su dueño (ALLOW, 0 puntos). Repetidas en local, las semillas 7 y 1337 pasan de 112 a 211 búsquedas y de 103 a 238. En las tres no cambian las alertas, los bloqueos, los eventos impedidos ni el dinero.
+Sin el índice de [Cómo funciona](#cómo-funciona), la semilla 42 hace 210 búsquedas en vez de 105: 84 de las búsquedas de más no encuentran nada y 21 solo traen el intento fallido desde el extranjero en esa cuenta, que nunca cuenta contra su dueño (ALLOW, 0 puntos). Repetidas en local, las semillas 7 y 1337 pasan de 112 a 211 búsquedas y de 103 a 238. En las tres no cambian las alertas, los bloqueos, los eventos impedidos ni el dinero.
 
 ### Meko contra una memoria local exacta
 `pnpm run:compare 42` repite la semilla 42 sin llaves, con una memoria local que devuelve todas las señales guardadas. Sigue el mismo flujo que la corrida en Meko (las mismas 75 señales, 11 bloqueos y 218 eventos impedidos), pero da 2 alertas falsas en vez de 1. La de más es la #1771, un retiro legítimo de $3,400 de u031: la memoria local recuerda dos señales de unas 8 horas antes, el cambio de contraseña de u031 (#1393) y el retiro de 48 minutos después (#1416, la única alerta falsa de la corrida en Meko), y llega a 3 puntos. En la corrida en Meko, `memory_search` devolvió como mucho una de las dos.
@@ -162,7 +162,7 @@ La primera versión guardaba cada patrón como un párrafo largo y `context_sear
 | **Conversaciones** (`conversation_create`, `conversation_add_message`) | Una traza por cada alerta y cada bloqueo: entrada, explicación, razonamiento y plan |
 | **Artefactos** (`artifact_put`) | Un reporte JSON por cada bloqueo |
 | **Tokens** (`track_token_usage`) | El costo de cada explicación del modelo |
-| **Segundo datapack y memoria colectiva** (`datapack_create`, `memory_promote`, `context_search`) | Los patrones confirmados que sobreviven de una semana a otra. Se reconocen por el mismo aparato, subred o IP, no por un comportamiento parecido |
+| **Segundo datapack y memoria colectiva** (`memory_promote`, `context_search`; los dos datapacks se crearon en la consola de Meko) | Los patrones confirmados que sobreviven de una semana a otra. Se reconocen por el mismo aparato, subred o IP, no por un comportamiento parecido |
 | **Self-learning** (`selflearning_status`, `selflearning_verify`) | Encontró dos búsquedas débiles; después de agregar un hecho corto por patrón pasaron de low a high (0.86 y 0.94) |
 
 En la corrida oficial: 12 decisiones explicadas con 10,930 tokens, 7 búsquedas en la base de conocimiento, 12 trazas y 11 reportes guardados en Meko.
@@ -175,11 +175,11 @@ Según las descripciones de las herramientas de Meko ([docs/meko-tools.json](doc
 - **Guía de fraude:** trozos en la tabla `datapacks.knowledge_bases`, con búsqueda vectorial y de texto completo.
 - **Patrones:** promovidos de mem0 a la base de conocimiento del datapack de patrones, la memoria colectiva.
 - **Reportes:** guardados en la base de datos (los archivos de menos de 1 MB van dentro de ella) y recuperados por su huella SHA-256.
-- **Trazas:** cada explicación es un *span* dentro de la traza de su conversación.
+- **Trazas:** cada explicación es un *span* dentro de la traza de su conversación. Tal como se grabó, el span se llama `investigador.explicar` y los mensajes llevan `agent_id: contextcon:investigador`, pero el texto lo redacta el paso explicador después de que deciden las reglas del Investigador.
 - **Uso de tokens:** una fila de generación por explicación bajo la misma traza (Langfuse); ninguna herramienta del MCP lo devuelve.
-- **Dos datapacks:** dos entornos de base de datos aislados, uno para las señales crudas y otro para los patrones confirmados.
+- **Dos datapacks:** uno para las señales crudas y otro para los patrones confirmados, aislados de forma lógica entre sí.
 
-El MCP no expone SQL, así que nunca consultamos Postgres directamente.
+En Meko Cloud, los datapacks viven en un universo compartido de YugabyteDB (una base de datos distribuida compatible con Postgres), aislados de forma lógica entre sí. Meko también ofrece AMP, una base Postgres dentro de un datapack para las aplicaciones que necesitan conectarse con SQL; según su documentación, las memorias, los archivos y el conocimiento se quedan en las herramientas del datapack, no en AMP. Esta corrida no usa AMP: las reglas solo necesitan la búsqueda en la memoria (y en la semana 2, `context_search` para los patrones confirmados) y el paso explicador solo necesita la guía, así que todo pasa por las herramientas MCP del datapack.
 
 ## Correrlo
 Necesitas Node 22.13 o más nuevo en una línea LTS (22, 24 o 26; la CI usa 24, ver `.nvmrc`) y pnpm 10 o más nuevo: el repo fija pnpm 12.23.0 en `packageManager` y pnpm cambia solo a esa versión. ¿No tienes pnpm? Corre `corepack enable` (Node 22 o 24) o `npm i -g pnpm`. **No hacen falta llaves** para la demo, las pruebas ni los experimentos locales:
@@ -215,7 +215,7 @@ El archivo es un arreglo JSON de eventos, o el objeto `{ "events": [...] }` que 
 Si el archivo tiene errores, el comando lista hasta 10 por evento y campo, dice cuántos más hay y no corre nada. `--limit N` lee solo los primeros N eventos. Los resultados van a `results/events-<nombre>-local.md` y `.json`, que git ignora; nunca se escribe en `public/`.
 
 ### En tu propia cuenta de Meko
-Crea dos datapacks (señales y patrones) y luego:
+Crea dos datapacks en la consola de Meko (señales y patrones) y luego:
 ```bash
 cp .env.example .env.local     # llave de Meko, los ids de los dos datapacks y una llave de Groq
 pnpm meko:smoke                # prueba la conexión (1 búsqueda)
@@ -241,6 +241,7 @@ pnpm verify:meko               # lo lee todo de vuelta desde Meko
 - Todos los eventos son sintéticos. No lo hemos probado con accesos reales; un equipo antifraude puede correr las mismas reglas con los suyos usando [`--events`](#con-tus-propios-eventos).
 - El flujo todavía no trae solicitudes de restablecimiento de contraseña ni transacciones de prueba pequeñas; `password_change` es un cambio hecho con la sesión iniciada, no un restablecimiento.
 - Los patrones de las reglas corresponden a los tipos de ataque que sembramos; otro tipo de ataque puede pasar inadvertido.
+- La campaña lenta solo cuenta intentos fallidos desde fuera del país de casa; una campaña con proxies nacionales necesitaría otra señal.
 - La campaña lenta siempre vuelve con el aparato de la granja, y ese vínculo es lo que frena su retiro; el bloqueo de la subred no cubre la IP mexicana desde la que vuelve.
 - Las explicaciones del modelo se publican sin editar y a veces se equivocan, por eso cada tarjeta también muestra las señales y los puntos.
 
