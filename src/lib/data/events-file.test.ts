@@ -10,6 +10,20 @@ const example = () => JSON.parse(readFileSync("examples/eventos-ejemplo.json", "
 const ok = { ts: "2027-01-11T08:00:00Z", userId: "c1", type: "login_ok", ip: "189.1.1.1", country: "MX", city: "CDMX", lat: 19.43, lon: -99.13, deviceId: "dev-a" };
 
 describe("lector de eventos propios (pnpm run:compare --events)", () => {
+  it("de punta a punta: un retiro 30 min después de un cambio da alerta; otro 3 h después ya no suma esa señal", async () => {
+    const rows = [
+      { ...ok, ts: "2027-01-11T08:00:00Z", type: "password_change" },
+      { ...ok, ts: "2027-01-11T08:30:00Z", type: "payout", amount: 1000 },
+      { ...ok, ts: "2027-01-11T11:00:00Z", type: "payout", amount: 1000 },
+    ];
+    const { decisions } = await runStream(toDataset(parseEvents(rows).events), new LocalSharedMemory());
+    expect(decisions.map((d) => [d.seq, d.action, d.score, d.reasons.map((r) => r.kind).sort()])).toEqual([
+      [0, "ALLOW", 1, ["account_change"]],
+      [1, "ALERT", 3, ["account_change", "payout_after_change"]],
+      [2, "ALLOW", 1, ["account_change"]],
+    ]);
+  });
+
   it("el archivo de `pnpm data:gen` se lee tal cual y da la misma tabla que la semilla", async () => {
     const ds = generateDataset({ seed: 42 });
     const file = parseEvents(JSON.parse(JSON.stringify(ds, null, 2)));

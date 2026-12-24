@@ -30,7 +30,7 @@
     "farmAccountsEntered": 3,
     "slowAttempts": 4,
     "stolen": 4500,
-    "falseAlerts": 8,
+    "falseAlerts": 3,
     "falseBlocks": 0,
     "memoryReads": 103
   },
@@ -39,7 +39,7 @@
     "farmAccountsEntered": 1,
     "slowAttempts": 0,
     "stolen": 0,
-    "falseAlerts": 8,
+    "falseAlerts": 3,
     "falseBlocks": 0,
     "memoryReads": 93
   },

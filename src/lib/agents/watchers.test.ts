@@ -123,4 +123,12 @@ describe("vigilante de comportamiento", () => {
     later.observe(ev(0, { type: "password_change", userId: "u2" }));
     expect(kinds(later, ev(61, { type: "payout", userId: "u2", amount: 9000 }))).toEqual([]);
   });
+
+  it("cada retiro dentro de la hora recibe su propia señal (el Investigador ya no reusa la de otro retiro)", () => {
+    const w = new BehaviorWatcher();
+    w.observe(ev(0, { type: "password_change" }));
+    expect(kinds(w, ev(20, { type: "payout", amount: 1000 }))).toEqual(["payout_after_change"]);
+    expect(kinds(w, ev(50, { type: "payout", amount: 1000 }))).toEqual(["payout_after_change"]);
+    expect(kinds(w, ev(70, { type: "payout", amount: 1000 }))).toEqual([]);
+  });
 });

@@ -25,9 +25,15 @@ describe("semilla 42: lo que publica el README", () => {
     expect([iso.stolen, iso.blockedInTime, iso.caught]).toEqual([84_500, 2, 3]);
     expect([sha.stolen, sha.blockedInTime, sha.caught, sha.falseBlocks, sha.legitUsersFrozen]).toEqual([0, 5, 5, 0, 0]);
     expect([sha.memoryReads, sha.memoryWrites]).toEqual([105, 75]);
-    // En local salen 2 alertas falsas (#1416 y #1771); en Meko, 1, porque memory_search no devolvió las dos señales
-    // viejas de u031 que suman #1771 (lo mide `pnpm run:recall`). Si una regla cambia esto, hay que revisar el README.
-    expect(sha.falseAlerts).toBe(2);
+    // 1 alerta falsa (#1416), igual que en Meko. Si una regla cambia esto, hay que revisar el README.
+    expect(sha.falseAlerts).toBe(1);
+  });
+
+  it("en local salen las mismas 12 alertas y bloqueos que en la corrida oficial en Meko: evento, acción, puntos y pistas", async () => {
+    const official = read<{ decisions: Decision[] }>("results/seed42-meko.json");
+    const flagged = (list: Decision[]) => list.filter((d) => d.action !== "ALLOW").map((d) => [d.seq, d.action, d.score, d.reasons.map((r) => [r.kind, r.points, r.fromSeq]).sort()]);
+    expect(flagged(official.decisions)).toHaveLength(12);
+    expect(flagged((await shared).decisions)).toEqual(flagged(official.decisions));
   });
 
   it("la repetición local sigue el mismo flujo que la corrida oficial en Meko: mismas señales, bloqueos y eventos impedidos", async () => {

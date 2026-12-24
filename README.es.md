@@ -41,7 +41,7 @@ flowchart LR
 - Los vigilantes escriben y el Investigador lee por todos. Es una decisión de diseño: la memoria se junta en un solo lugar y la corrida completa cuesta 105 búsquedas. Un índice dentro del proceso con las cuentas, IPs, subredes y aparatos que ya tienen señales (solo las llaves; las señales se leen de Meko) se salta las búsquedas que no pueden sumar ni un punto. Sin él, la misma corrida repetida en local hace 210, con las mismas alertas, bloqueos y dinero ([presupuesto de contexto](#presupuesto-de-contexto)).
 - Cada señal tiene puntos y cuenta una vez por tipo. Con 3 puntos hay alerta y con 4, bloqueo. La ALERT es el nivel intermedio, donde iría una verificación adicional (*step-up*): hoy marca el evento para que lo revise un analista y lo deja pasar; todavía no le pide nada al usuario.
 - Dos patrones solo existen juntando horas de historia de varios agentes: la **campaña lenta** (una subred que falla en 5+ cuentas) y la **granja** (un aparato nuevo en 3+ cuentas).
-- **El Investigador olvida a la víctima, no al atacante.** Una señal deja de contar a las 24 horas, salvo la evidencia del atacante, que no caduca: el intento fallido desde el extranjero (solo cuenta contra la IP y la subred de donde vino) y la historia que forma los patrones de campaña lenta y de granja. Meko conserva todas las señales; la regla solo se aplica al puntuar. En las semillas 101 a 300 bajó las alertas falsas de 5.2 a 2.6 por corrida y las corridas que congelan a un cliente honesto, de 11 a 4, con los mismos ataques frenados (detalle en [FIX_NOTES](#fix_notes)).
+- **El Investigador olvida a la víctima, no al atacante.** Una señal deja de contar a las 24 horas, salvo la evidencia del atacante, que no caduca: el intento fallido desde el extranjero (solo cuenta contra la IP y la subred de donde vino) y la historia que forma los patrones de campaña lenta y de granja. La señal de retiro poco después de un cambio solo cuenta en ese mismo retiro. Meko conserva todas las señales; la regla solo se aplica al puntuar. En las semillas 101 a 300 bajó las alertas falsas de 5.2 a 2.6 por corrida y las corridas que congelan a un cliente honesto, de 11 a 4, con los mismos ataques frenados; con el arreglo de la regla de una hora quedan en 1.8 y 3 (detalle en [FIX_NOTES](#fix_notes)).
 - Los 4 agentes (3 vigilantes y el Investigador) deciden con reglas. Después, un paso explicador, un modelo de lenguaje (gpt-oss-20b en Groq), redacta el texto de cada alerta y bloqueo; nunca cambia una decisión.
 
 Cinco decisiones paso a paso (tres bloqueos, una alerta y un evento permitido), con su traza en Meko cuando la tienen, en inglés: [docs/decision-walkthroughs.md](docs/decision-walkthroughs.md).
@@ -74,7 +74,7 @@ Cada evento trae una etiqueta oculta, `attackId` (a qué ataque pertenece, si a 
 
 En la semilla 1337 la granja alcanza a sacar $4,500 (#720) justo después de su tercer acceso. Su primera cuenta (u012) seguía en su periodo de aprendizaje de 6 accesos, así que el aparato solo cuenta como nuevo en 3 cuentas en su cuarto acceso (#763), que es cuando la memoria ya la puede reconocer. Detalle de cada corrida en [`results/seed42-meko.md`](results/seed42-meko.md), [`seed7-meko.md`](results/seed7-meko.md) y [`seed1337-meko.md`](results/seed1337-meko.md).
 
-La corrida 42 se grabó el 14-dic con las reglas actuales, las que olvidan a la víctima y no al atacante (commit `7e4b87e`). Las corridas 7 y 1337 se grabaron en Meko el día anterior, con las reglas de antes de ese commit (ver [FIX_NOTES](#fix_notes)); repetidas en local con las actuales frenan los mismos ataques y pierden el mismo dinero, con 1 y 8 alertas falsas y 0 bloqueos falsos. No se repitieron en Meko por el límite de búsquedas del plan gratis. El archivo de resultados de la semilla 7 cuenta 0 clientes honestos congelados porque la campaña lenta probó una vez la contraseña de u020 (#54), así que la medición trata a u020 como víctima.
+La corrida 42 se grabó el 14-dic con las reglas que olvidan a la víctima y no al atacante (commit `7e4b87e`); con el arreglo posterior de la regla de una hora da las mismas 12 alertas y bloqueos. Las corridas 7 y 1337 se grabaron en Meko el día anterior, con las reglas de antes de ese commit (ver [FIX_NOTES](#fix_notes)); repetidas en local con las actuales frenan los mismos ataques y pierden el mismo dinero, con 1 y 3 alertas falsas y 0 bloqueos falsos. No se repitieron en Meko por el límite de búsquedas del plan gratis. El archivo de resultados de la semilla 7 cuenta 0 clientes honestos congelados porque la campaña lenta probó una vez la contraseña de u020 (#54), así que la medición trata a u020 como víctima.
 
 En la demo en vivo puedes cambiar entre las semillas 42, 7 y 1337. La 42 es la corrida real en Meko, con explicaciones y trazas; la 7 y la 1337 son repeticiones locales con las reglas actuales, y la página lo dice.
 
@@ -111,24 +111,24 @@ El Investigador nunca lee eventos pasados: decide con las pocas señales que com
 Sin el índice de [Cómo funciona](#cómo-funciona), la semilla 42 hace 210 búsquedas en vez de 105: 84 de las búsquedas de más no encuentran nada y 21 solo traen el intento fallido desde el extranjero en esa cuenta, que nunca cuenta contra su dueño (ALLOW, 0 puntos). Repetidas en local, las semillas 7 y 1337 pasan de 112 a 211 búsquedas y de 103 a 238. En las tres no cambian las alertas, los bloqueos, los eventos impedidos ni el dinero.
 
 ### Meko contra una memoria local exacta
-`pnpm run:compare 42` repite la semilla 42 sin llaves, con una memoria local que devuelve todas las señales guardadas. Sigue el mismo flujo que la corrida en Meko (las mismas 75 señales, 11 bloqueos y 218 eventos impedidos), pero da 2 alertas falsas en vez de 1. La de más es la #1771, un retiro legítimo de $3,400 de u031: la memoria local recuerda dos señales de unas 8 horas antes, el cambio de contraseña de u031 (#1393) y el retiro de 48 minutos después (#1416, la única alerta falsa de la corrida en Meko), y llega a 3 puntos. En la corrida en Meko, `memory_search` devolvió como mucho una de las dos.
+`pnpm run:compare 42` repite la semilla 42 sin llaves, con una memoria local que devuelve todas las señales guardadas. Da las mismas 12 alertas y bloqueos que la corrida en Meko, con el mismo evento, acción, puntos y pistas (una prueba lo comprueba), y sigue su mismo flujo: las mismas 75 señales, 11 bloqueos, 1 alerta falsa y 218 eventos impedidos.
 
-`pnpm run:recall` mide esa diferencia a partir de la corrida grabada, sin llaves ([results/recall-seed42.json](results/recall-seed42.json)):
+`pnpm run:recall` mide cuánto recuperó Meko a partir de la corrida grabada, sin llaves ([results/recall-seed42.json](results/recall-seed42.json)):
 - En 11 de las 12 alertas y bloqueos de la corrida en Meko, Meko devolvió tantas señales como la memoria exacta (50 contra 51). En #1653 faltó #347, un cambio de cuenta de u003 de 47.7 h antes que no sumaba puntos.
 - Los dos lados hicieron 105 búsquedas, pero Meko tomó 103 decisiones contra 105: de las 34 búsquedas que dependían solo de la memoria, 2 volvieron sin una señal útil.
-- Nuestra búsqueda pide hasta 40 memorias, y Meko descarta las coincidencias con similitud coseno cruda menor a 0.2. Cualquiera de los dos límites explica la diferencia; con lo grabado no se puede saber cuál.
+- Nuestra búsqueda pide hasta 40 memorias, y Meko descarta las coincidencias con similitud coseno cruda menor a 0.2. Cualquiera de los dos límites explica lo que faltó en Meko; con lo grabado no se puede saber cuál.
 
 Las 200 semillas de abajo usan la memoria local exacta, así que suponen una recuperación perfecta.
 
 ### 200 semillas más, con un control
-`pnpm run:robustness` repite el experimento en las semillas 301 a 500, que no se usaron para ajustar las reglas. Usa memoria compartida **local** con las mismas reglas, no Meko.
+`pnpm run:robustness` repite el experimento en las semillas 301 a 500, que no se usaron para ajustar las reglas (el arreglo de la regla de una hora salió de leer el código, no de estos resultados, y también se comprobó en las semillas 101 a 300 y 501 a 700). Usa memoria compartida **local** con las mismas reglas, no Meko.
 
 | Promedio por corrida | Solos, 2 h | Solos, los 3 días | Memoria compartida, 2 h |
 |---|---|---|---|
 | Ataques frenados a tiempo (de 5) | 2.0 | 4.0 | **4.9** |
 | Dinero robado | $85,097 | $45,127 | **$470** |
-| Alertas falsas | 0.1 | 0.1 | 2.2 |
-| Corridas que congelan a un cliente honesto | 0 | 0 | 6 de 200 |
+| Alertas falsas | 0.1 | 0.1 | 1.4 |
+| Corridas que congelan a un cliente honesto | 0 | 0 | 4 de 200 |
 
 La columna de en medio es el control: **recordar más no basta.** Aun con los 3 días, los agentes solos nunca frenan el phishing, porque cada uno tiene una pista distinta. Compartir cuesta más alertas que revisar.
 
@@ -197,7 +197,7 @@ pnpm run:robustness    # 200 semillas (301 a 500); «pnpm run:robustness 101 300
 pnpm run:week2 7       # la banda vuelve, en local
 pnpm data:gen          # opcional, para mirar los eventos: escribe data/events-seed{42,7,1337}.json, el formato de --events
 ```
-Lo que imprime `pnpm run:compare 42`: frenados a tiempo 2 → 5, robado $84,500 → $0, alertas falsas 0 → 2. La corrida en Meko tiene 1 alerta falsa; [aquí está por qué](#meko-contra-una-memoria-local-exacta).
+Lo que imprime `pnpm run:compare 42`: frenados a tiempo 2 → 5, robado $84,500 → $0, alertas falsas 0 → 1, igual que la corrida en Meko ([detalle](#meko-contra-una-memoria-local-exacta)).
 
 **Lighthouse 12** (sitio en vivo, 18 y 19 de diciembre de 2026): 100 en accesibilidad, buenas prácticas y SEO en todas las corridas; rendimiento de 96 a 100 en celular (4G lenta simulada) y de 99 a 100 en escritorio, según la corrida.
 
@@ -251,7 +251,8 @@ pnpm verify:meko               # lo lee todo de vuelta desde Meko
 - Accesos reales en lugar de eventos sintéticos.
 
 ## FIX_NOTES
-- **Las reglas culpaban a la víctima:** si un extraño fallaba la contraseña de una cuenta, el dueño quedaba como sospechoso. Ahora ese intento solo cuenta contra su origen, y las demás señales dejan de pesar a las 24 h; la historia que forma los patrones de campaña lenta y de granja no caduca. En las semillas 101 a 300, las alertas falsas bajaron de 5.2 a 2.6 por corrida y las corridas que congelan a un cliente honesto, de 11 a 4; los ataques frenados y el dinero robado no cambiaron. El «después» está en [`results/robustness-101-300.json`](results/robustness-101-300.json) (`pnpm run:robustness 101 300`); el «antes» solo se reproduce con el `investigator.ts` del commit `7e4b87e~1`.
+- **Las reglas culpaban a la víctima:** si un extraño fallaba la contraseña de una cuenta, el dueño quedaba como sospechoso. Ahora ese intento solo cuenta contra su origen, y las demás señales dejan de pesar a las 24 h; la historia que forma los patrones de campaña lenta y de granja no caduca. En las semillas 101 a 300, las alertas falsas bajaron de 5.2 a 2.6 por corrida y las corridas que congelan a un cliente honesto, de 11 a 4; los ataques frenados y el dinero robado no cambiaron. El «antes» (5.2 y 11) se reproduce con el `investigator.ts` del commit `7e4b87e~1` y el «después» (2.6 y 4), con el de justo antes del arreglo de la regla de una hora; [`results/robustness-101-300.json`](results/robustness-101-300.json) (`pnpm run:robustness 101 300`) ya trae los dos arreglos (1.8 y 3).
+- **La regla de una hora duraba un día:** el vigilante de comportamiento marca un retiro hecho menos de una hora después de un cambio sensible, pero el Investigador volvía a sumar esa señal durante 24 h en los eventos siguientes de la misma cuenta, como otros retiros. Ahora solo cuenta en su propio retiro; un retiro posterior dentro de esa hora recibe su propia señal. No es un ajuste de umbrales: es lo que la regla ya decía, y salió de leer el código. La corrida oficial 42 se grabó antes de este arreglo y no cambia, porque ninguna de sus decisiones usaba la señal de otro retiro: ahora `pnpm run:compare 42` da sus mismas 12 alertas y bloqueos (antes daba una alerta falsa de más, la #1771). En las semillas 301 a 500 las alertas falsas bajan de 2.2 a 1.4 por corrida, los bloqueos falsos de 0.13 a 0.085 y las corridas que congelan a un cliente honesto, de 6 a 4, con el mismo dinero robado ($470) y un phishing más frenado a tiempo (4.92 → 4.925): en la semilla 429 ya no se congela por error a su víctima antes de que llegue el atacante. En semillas que nunca se usaron (501 a 700, `pnpm run:robustness 501 700`), las alertas falsas bajan de 3.09 a 1.99, los bloqueos falsos de 0.15 a 0.09 y las corridas que congelan a un cliente honesto, de 7 a 5; los ataques frenados a tiempo (4.915) y el dinero robado ($548) no cambian. Las corridas 7 y 1337 en Meko se grabaron antes de este arreglo.
 - **Un corte de red tiraba la corrida:** el cliente de Meko ahora se reconecta y reintenta hasta 3 veces, con límite de 30 s.
 - **Sin pruebas de la parte de Meko:** hay un Meko simulado con las mismas formas de respuesta que el real, y pruebas de memoria, datapack de patrones y errores.
 - **Las trazas no se guardaban:** `conversation_add_message` iba sin `agent_id` y Meko la rechazaba dentro de una respuesta normal (`{ error }`), así que el contador decía 13 y había 0. Ahora el cliente lanza ante cualquier `{ error }`, y `pnpm run:explain` lee las trazas de vuelta y exige que coincidan con el panel.

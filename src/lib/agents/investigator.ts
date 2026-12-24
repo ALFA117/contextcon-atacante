@@ -12,6 +12,9 @@ function applies(s: Signal, e: AuthEvent): boolean {
   const [, ip, net] = entitiesOf(e);
   // Que alguien falle desde el extranjero el inicio de sesión de una cuenta no vuelve sospechoso a su dueño: solo cuenta contra ese origen.
   if (s.kind === "foreign_fail") return s.entities.includes(ip) || s.entities.includes(net);
+  // «Retiró menos de una hora después de un cambio» describe ese retiro y nada más. Un retiro posterior dentro de esa
+  // hora recibe su propia señal del vigilante; si se reusara 24 h, la regla de 1 hora se volvería de un día.
+  if (s.kind === "payout_after_change") return s.seq === e.seq;
   return Date.parse(e.ts) - Date.parse(s.ts) <= ACCOUNT_EVIDENCE_MS;
 }
 

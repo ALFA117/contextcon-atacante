@@ -39,7 +39,8 @@ flowchart LR
 - The watchers write and the Investigator reads for all of them. That is a design choice: memory comes together in one place, and the whole run costs 105 searches. An in-process index of which accounts, IPs, subnets and devices already have signals (keys only; the signals themselves are read from Meko) skips the searches that cannot add a point. Without it, a local replay of the same run takes 210, with the same alerts, blocks and money ([context budget](#context-budget)).
 - Each signal has points and counts once per kind. 3 points raise an alert and 4 block. ALERT is the middle tier, where a step-up check belongs: today it flags the event for an analyst and lets it through; it does not challenge the user yet.
 - Two patterns only exist by joining hours of history from several agents: the **slow campaign** (one subnet failing on 5+ accounts) and the **device farm** (one new device on 3+ accounts).
-- **The Investigator forgets victims, not attackers.** A signal stops counting after 24 hours, except attacker evidence, which never expires: a failed login from abroad (it counts only against the IP and subnet it came from) and the history behind the slow-campaign and device-farm patterns. Meko keeps every signal; the rule applies only when scoring. On seeds 101 to 300 it cut false alerts from 5.2 to 2.6 per run and runs that froze an honest customer from 11 to 4, with the same attacks stopped ([results/robustness-101-300.json](results/robustness-101-300.json); the "before" uses `investigator.ts` from commit `7e4b87e~1`).
+- **The Investigator forgets victims, not attackers.** A signal stops counting after 24 hours, except attacker evidence, which never expires: a failed login from abroad (it counts only against the IP and subnet it came from) and the history behind the slow-campaign and device-farm patterns. Meko keeps every signal; the rule applies only when scoring. On seeds 101 to 300 it cut false alerts from 5.2 to 2.6 per run and runs that froze an honest customer from 11 to 4, with the same attacks stopped; with the one-hour rule fix below they are at 1.8 and 3 ([results/robustness-101-300.json](results/robustness-101-300.json); the 5.2 and 11 use `investigator.ts` from commit `7e4b87e~1`, and the 2.6 and 4 the one from just before the one-hour fix).
+- **A one-hour rule now lasts one hour.** The behavior watcher flags a withdrawal made less than an hour after a sensitive change, but the Investigator used to add that signal for 24 hours to the account's later events, such as other withdrawals. Now it counts only on its own withdrawal; a later one inside that hour gets its own signal. This is what the rule already said, not a threshold tweak, and it came from reading the code. The official seed-42 run was recorded before this fix and does not change, since none of its decisions used another withdrawal's signal: `pnpm run:compare 42` now gives its same 12 alerts and blocks (it used to add one false alert, #1771). On seeds 301 to 500, false alerts drop from 2.2 to 1.4 per run, false blocks from 0.13 to 0.085 and runs that froze an honest customer from 6 to 4, with the same money stolen ($470) and one more phishing takeover stopped in time (4.92 → 4.925): in seed 429 its victim is no longer frozen by mistake before the attacker arrives. On seeds never used before (501 to 700, `pnpm run:robustness 501 700`), false alerts drop from 3.09 to 1.99, false blocks from 0.15 to 0.09 and runs that froze an honest customer from 7 to 5; attacks stopped in time (4.915) and money stolen ($548) stay the same. The Meko runs for seeds 7 and 1337 were recorded before this fix.
 - The 4 agents (3 watchers and the Investigator) decide with rules. Afterwards, an explainer step, a language model (gpt-oss-20b on Groq), writes the text for each alert and block; it never changes a decision.
 
 Five decisions step by step (three blocks, one alert and one allow), with their Meko trace ids where they have one: [docs/decision-walkthroughs.md](docs/decision-walkthroughs.md).
@@ -72,7 +73,7 @@ Each event carries a hidden label, `attackId` (which attack, if any), that is us
 
 In seed 1337 the farm takes $4,500 (#720) right after its third login. Its first account (u012) was still in its 6-login learning period, so the device only counts as new on 3 accounts at its fourth login (#763), the first moment memory can recognize it. Each run in detail (in Spanish): [`results/seed42-meko.md`](results/seed42-meko.md), [`seed7-meko.md`](results/seed7-meko.md) and [`seed1337-meko.md`](results/seed1337-meko.md).
 
-Seed 42 was recorded on Dec 14 with the current rules, the ones that forget victims, not attackers (commit `7e4b87e`). Seeds 7 and 1337 were recorded on Meko the day before, with the rules from before that commit; replayed locally with the current ones they stop the same attacks and lose the same money, with 1 and 8 false alerts and no false blocks. We did not repeat them on Meko because of the free plan's search limit. The seed-7 result file counts 0 honest customers frozen because the slow campaign once tried u020's password (#54), so the scorer treats u020 as a victim.
+Seed 42 was recorded on Dec 14 with the rules that forget victims, not attackers (commit `7e4b87e`); the later one-hour fix gives it the same 12 alerts and blocks. Seeds 7 and 1337 were recorded on Meko the day before, with the rules from before that commit; replayed locally with the current ones they stop the same attacks and lose the same money, with 1 and 3 false alerts and no false blocks. We did not repeat them on Meko because of the free plan's search limit. The seed-7 result file counts 0 honest customers frozen because the slow campaign once tried u020's password (#54), so the scorer treats u020 as a victim.
 
 The live demo lets you switch between seeds 42, 7 and 1337. Seed 42 is the real Meko run, with explanations and traces; 7 and 1337 are local replays with the current rules, labeled as such on the page.
 
@@ -109,24 +110,24 @@ The Investigator never reads past events: it decides with the few signals that s
 Without the index from [How it works](#how-it-works), seed 42 takes 210 searches instead of 105: 84 of the extra searches find nothing, and 21 only bring back a failed login from abroad on that account, which never counts against its owner (ALLOW, 0 points). Replayed locally, seeds 7 and 1337 go from 112 to 211 searches and from 103 to 238. In all three, alerts, blocks, prevented events and money stay the same.
 
 ### Meko vs. an exact local memory
-`pnpm run:compare 42` replays seed 42 without keys, with a local memory that returns every stored signal. It follows the same flow as the Meko run (the same 75 signals, 11 blocks and 218 prevented events) but gives 2 false alerts instead of 1. The extra one is #1771, a legitimate $3,400 payout by u031: the local memory recalls two signals from about 8 hours earlier, u031's password change (#1393) and the payout 48 minutes after it (#1416, the Meko run's one false alert), and reaches 3 points. In the Meko run, `memory_search` returned at most one of the two.
+`pnpm run:compare 42` replays seed 42 without keys, with a local memory that returns every stored signal. It gives the same 12 alerts and blocks as the Meko run, with the same event, action, points and evidence (a test checks it), and follows the same flow: the same 75 signals, 11 blocks, 1 false alert and 218 prevented events.
 
-`pnpm run:recall` measures that gap from the recorded run, without keys ([results/recall-seed42.json](results/recall-seed42.json)):
+`pnpm run:recall` measures how much Meko recalled, from the recorded run, without keys ([results/recall-seed42.json](results/recall-seed42.json)):
 - In 11 of the 12 alerts and blocks of the Meko run, Meko returned as many signals as the exact memory (50 against 51). At #1653 it missed #347, an account change by u003 from 47.7 h earlier that added no points.
 - Both sides made 105 searches, but Meko made 103 decisions against 105: of the 34 searches that depended only on memory, 2 came back without a useful signal.
-- Our search asks for up to 40 memories, and Meko drops matches below 0.2 raw cosine similarity. Either limit can explain the gap; the recorded run cannot tell which.
+- Our search asks for up to 40 memories, and Meko drops matches below 0.2 raw cosine similarity. Either limit can explain what Meko missed; the recorded run cannot tell which.
 
 The 200 seeds below use the exact local memory, so they assume perfect recall.
 
 ### 200 more seeds, with a control
-`pnpm run:robustness` repeats the experiment on seeds 301 to 500, which were never used to tune the rules. It uses **local** shared memory with the same rules, not Meko.
+`pnpm run:robustness` repeats the experiment on seeds 301 to 500, which were never used to tune the rules (the one-hour fix came from reading the code, not from these results, and was also checked on seeds 101–300 and 501–700). It uses **local** shared memory with the same rules, not Meko.
 
 | Average per run | Alone, 2 h | Alone, all 3 days | Shared memory, 2 h |
 |---|---|---|---|
 | Attacks stopped in time (of 5) | 2.0 | 4.0 | **4.9** |
 | Money stolen | $85,097 | $45,127 | **$470** |
-| False alerts | 0.1 | 0.1 | 2.2 |
-| Runs that froze an honest customer | 0 | 0 | 6 of 200 |
+| False alerts | 0.1 | 0.1 | 1.4 |
+| Runs that froze an honest customer | 0 | 0 | 4 of 200 |
 
 The middle column is the control: **remembering longer is not enough.** Even with all 3 days, agents alone never stop the phishing takeover, because each one holds a different piece. Sharing costs more alerts to review.
 
@@ -195,7 +196,7 @@ pnpm run:robustness    # 200 seeds (301 to 500); "pnpm run:robustness 101 300" f
 pnpm run:week2 7       # the gang returns, locally
 pnpm data:gen          # optional, to look at the events: writes data/events-seed{42,7,1337}.json, the --events format
 ```
-Expected from `pnpm run:compare 42` (the table prints in Spanish): stopped in time 2 → 5, stolen $84,500 → $0, false alerts 0 → 2. The Meko run has 1 false alert; [here is why](#meko-vs-an-exact-local-memory).
+Expected from `pnpm run:compare 42` (the table prints in Spanish): stopped in time 2 → 5, stolen $84,500 → $0, false alerts 0 → 1, the same as the Meko run ([details](#meko-vs-an-exact-local-memory)).
 
 **Lighthouse 12** (live site, Dec 18–19, 2026): 100 in accessibility, best practices and SEO on every run; performance 96–100 on phone (simulated slow 4G) and 99–100 on desktop, depending on the run.
 

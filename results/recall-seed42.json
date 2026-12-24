@@ -129,30 +129,7 @@
       ]
     }
   ],
-  "localOnly": [
-    {
-      "seq": 1771,
-      "action": "ALERT",
-      "score": 3,
-      "userId": "u031",
-      "recalled": 2,
-      "needed": [
-        {
-          "seq": 1393,
-          "kind": "account_change",
-          "userId": "u031",
-          "hoursBefore": 8.6
-        },
-        {
-          "seq": 1416,
-          "kind": "payout_after_change",
-          "userId": "u031",
-          "hoursBefore": 7.8
-        }
-      ],
-      "maxReturnedOfNeeded": 1
-    }
-  ],
+  "localOnly": [],
   "officialOnly": [],
   "biggestLocalRecall": {
     "seq": 1856,

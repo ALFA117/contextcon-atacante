@@ -28,6 +28,15 @@ describe("reglas del Investigador", () => {
     expect(r.score).toBeGreaterThanOrEqual(BLOCK_AT);
   });
 
+  it("el retiro tras un cambio solo pesa en su propio retiro, no en otro horas después", () => {
+    const change = sig("account_change", 50, { seq: 10 });
+    const quick = sig("payout_after_change", 51, { seq: 20, severity: 2 });
+    expect(score([quick], [change], event({ seq: 20, ts: at(51) })).score).toBe(3);
+    const later = score([], [change, quick], event({ seq: 30, ts: at(59) }));
+    expect(later.score).toBe(1);
+    expect(later.reasons.map((r) => r.kind)).toEqual(["account_change"]);
+  });
+
   it("repetir la misma señal no infla el puntaje", () => {
     expect(score([], [sig("account_change", 58), sig("account_change", 59)], event()).score).toBe(1);
   });

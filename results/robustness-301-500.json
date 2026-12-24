@@ -44,20 +44,20 @@
     },
     "shared": {
       "label": "Shared memory, 2 h each",
-      "detected": 4.995,
-      "stoppedInTime": 4.92,
+      "detected": 5,
+      "stoppedInTime": 4.925,
       "stolenMean": 470,
       "stolenBySeed": [0,7900,0,0,0,0,0,7700,0,0,0,0,0,0,7600,0,0,0,0,0,0,5200,0,4600,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4700,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4600,0,0,0,0,0,0,0,0,0,0,0,7200,0,0,0,0,0,0,0,0,0,0,0,0,0,4800,0,6000,0,4800,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5500,0,0,0,0,0,5700,0,8800,0,8900],
       "stolenMax": 8900,
       "runsWithZeroStolen": 185,
-      "falseAlerts": 2.22,
-      "falseBlocks": 0.13,
-      "runsFreezingLegitUser": 6,
+      "falseAlerts": 1.4,
+      "falseBlocks": 0.085,
+      "runsFreezingLegitUser": 4,
       "stoppedByAttack": {
         "credential_stuffing": 200,
         "impossible_travel": 200,
         "device_farm": 185,
-        "full_ato": 199,
+        "full_ato": 200,
         "low_and_slow": 200
       }
     }
