@@ -35,7 +35,8 @@ function dataset(rows: Row[]): Dataset {
 }
 
 /** Corrida armada a mano: decisiones, qué bloqueo impidió cada evento y cuentas congeladas. */
-function run(ds: Dataset, decisions: [seq: number, action: Action][], preventedBy: Record<number, number> = {}, frozen: string[] = []): RunResult {
+/** `frozen`: cuentas congeladas; con una lista se toman como congeladas en el evento 0, con un objeto, en el evento indicado. */
+function run(ds: Dataset, decisions: [seq: number, action: Action][], preventedBy: Record<number, number> = {}, frozen: string[] | Record<string, number> = []): RunResult {
   const decision = ([seq, action]: [number, Action]): Decision => {
     const e = ds.events[seq];
     return { seq, eventId: e.id, userId: e.userId, eventType: e.type, action, score: action === "BLOCK" ? 4 : action === "ALERT" ? 3 : 1, reasons: [], memoryHits: 0 };
@@ -47,7 +48,7 @@ function run(ds: Dataset, decisions: [seq: number, action: Action][], preventedB
     seed: 0,
     decisions: decisions.map(decision),
     signals: [],
-    frozenAt: new Map(frozen.map((u) => [u, 0])),
+    frozenAt: new Map(Array.isArray(frozen) ? frozen.map((u) => [u, 0]) : Object.entries(frozen)),
     prevented: new Set(by.keys()),
     preventedBy: by,
     memory: { writes: 0, reads: 0, hits: 0 },
@@ -98,6 +99,18 @@ describe("métricas por ataque", () => {
 });
 
 describe("costo de compartir", () => {
+  it("el dueño de una cuenta a la que el atacante solo le falló la contraseña sigue siendo un cliente honesto", () => {
+    const ds = dataset([["t", "login_fail", "A"], ["t", "login_ok", null], ["v", "login_ok", "A"], ["v", "payout", "A"]]);
+    const m = measure(ds, run(ds, [[1, "BLOCK"]], { 1: 1 }, ["t"]));
+    expect([m.falseBlocks, m.legitUsersFrozen]).toEqual([1, 1]);
+  });
+
+  it("congelar una cuenta por error antes de que llegue el atacante es congelar a un cliente honesto; después, ya no", () => {
+    const ds = dataset([["v", "login_ok", null], ["v", "login_ok", "A"], ["v", "payout", "A"]]);
+    expect(measure(ds, run(ds, [[0, "BLOCK"]], { 0: 0, 1: 0, 2: 0 }, { v: 0 })).legitUsersFrozen).toBe(1);
+    expect(measure(ds, run(ds, [[2, "BLOCK"]], { 2: 2 }, { v: 2 })).legitUsersFrozen).toBe(0);
+  });
+
   it("alertas y bloqueos falsos salen de decisiones sobre eventos legítimos; un cliente honesto congelado sí se cuenta", () => {
     const ds = dataset([["v", "login_ok", "A"], ["x", "payout", null], ["y", "login_ok", null], ["v", "payout", "A"]]);
     const m = measure(ds, run(ds, [[0, "ALERT"], [1, "ALERT"], [2, "BLOCK"]], { 2: 2 }, ["y"]));

@@ -253,7 +253,7 @@ const es = {
     axis: "Dinero robado en cada corrida",
     plot: (who: string, mean: string) => `${who}: 200 corridas, ${mean} robados en promedio`,
     rule: "Recordar más no basta: aun con los 3 días completos, los agentes solos nunca detienen el phishing, porque las pistas las tiene cada uno por separado.",
-    cost: (zero: number, n: number, max: string, frozen: number) => `En ${zero} de ${n} corridas con memoria compartida no se robó nada; en la peor se fueron ${max}. Compartir también cuesta: hay más alertas para revisar, y en ${frozen} de ${n} corridas se congeló a un cliente honesto.`,
+    cost: (zero: number, n: number, max: string, frozen: number) => `En ${zero} de ${n} corridas con memoria compartida no se robó nada; en la peor se fueron ${max}. Compartir también cuesta: hay más alertas para revisar, y en ${frozen} de ${n} corridas se congeló a un cliente honesto, antes de que el atacante entrara a su cuenta o sin que entrara nunca.`,
     source: (from: number, to: number) => `Semillas ${from} a ${to}, con eventos sintéticos. La memoria compartida de esta prueba es local, con las mismas reglas; no usa Meko.`,
   },
   explanation: {} as Record<number, string>,
@@ -516,7 +516,7 @@ const en: Dict = {
     axis: "Money stolen in each run",
     plot: (who, mean) => `${who}: 200 runs, ${mean} stolen on average`,
     rule: "Remembering longer is not enough: even with all 3 days, agents working alone never stop the phishing attack, because each one holds a different piece.",
-    cost: (zero, n, max, frozen) => `In ${zero} of ${n} runs with shared memory nothing was stolen; in the worst one, ${max} was. Sharing has a price too: there are more alerts to review, and in ${frozen} of ${n} runs an honest customer was frozen.`,
+    cost: (zero, n, max, frozen) => `In ${zero} of ${n} runs with shared memory nothing was stolen; in the worst one, ${max} was. Sharing has a price too: there are more alerts to review, and in ${frozen} of ${n} runs an honest customer was frozen, before the attacker got into their account or without it ever getting in.`,
     source: (from, to) => `Seeds ${from} to ${to}, with synthetic events. Shared memory in this test is local, with the same rules; it does not use Meko.`,
   },
   // Traducción fiel de lo que generó el paso explicador (gpt-oss-20b) en español; se avisa en la tarjeta.

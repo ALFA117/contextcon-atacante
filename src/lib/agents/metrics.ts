@@ -45,7 +45,11 @@ export interface Metrics {
 }
 
 export function measure(ds: Truth, run: RunResult): Metrics {
-  const victims = new Set(ds.events.filter((e) => e.attackId).map((e) => e.userId));
+  // Una cuenta es víctima desde el primer evento en que el atacante hizo algo más que fallar la contraseña (entrar,
+  // cambiar datos o retirar). Congelarla antes, o congelar a alguien a quien un extraño solo le falló la contraseña,
+  // es congelar a un cliente honesto.
+  const attackerSince = new Map<string, number>();
+  for (const e of ds.events) if (e.attackId && e.type !== "login_fail" && !attackerSince.has(e.userId)) attackerSince.set(e.userId, e.seq);
   // La etiqueta sale del evento, nunca de la decisión: el Investigador no la conoce.
   const label = (seq: number) => {
     const e = ds.events[seq];
@@ -93,7 +97,7 @@ export function measure(ds: Truth, run: RunResult): Metrics {
     stolen: attacks.reduce((s, a) => s + a.stolen, 0),
     falseAlerts: legit.filter((d) => d.action === "ALERT").length,
     falseBlocks: legit.filter((d) => d.action === "BLOCK").length,
-    legitUsersFrozen: [...run.frozenAt.keys()].filter((u) => !victims.has(u)).length,
+    legitUsersFrozen: [...run.frozenAt].filter(([u, at]) => at < (attackerSince.get(u) ?? Infinity)).length,
     decisions: run.decisions.length,
     memoryWrites: run.memory.writes,
     memoryReads: run.memory.reads,

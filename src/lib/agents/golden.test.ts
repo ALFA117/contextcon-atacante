@@ -56,3 +56,17 @@ describe("semilla 42: lo que publica el README", () => {
     expect(col("attackStepsAhead")).toEqual([12, 2, 1, 2, 1]);
   });
 });
+
+describe("semilla 7 grabada en Meko (con las reglas de antes)", () => {
+  it("con la definición actual de víctima, el único cliente honesto congelado es u020 (el archivo grabado decía 0)", () => {
+    const seven = generateDataset({ seed: 7 });
+    const run = read<{ decisions: Decision[]; shared: { legitUsersFrozen: number } }>("results/seed7-meko.json");
+    // Igual que el flujo: un bloqueo congela la cuenta, salvo en un intento fallido (ahí bloquea el origen).
+    const frozenAt = new Map<string, number>();
+    for (const d of run.decisions) if (d.action === "BLOCK" && d.eventType !== "login_fail" && !frozenAt.has(d.userId)) frozenAt.set(d.userId, d.seq);
+    const m = measure(seven, { decisions: run.decisions, frozenAt, prevented: new Set(), preventedBy: new Map(), memory: { writes: 0, reads: 0, hits: 0 }, signals: [], mode: "shared", label: "", seed: 7, ms: 0 });
+    expect(m.legitUsersFrozen).toBe(1);
+    expect(frozenAt.get("u020")).toBe(1671);
+    expect(seven.events.filter((e) => e.userId === "u020" && e.attackId).map((e) => e.type)).toEqual(["login_fail"]);
+  });
+});

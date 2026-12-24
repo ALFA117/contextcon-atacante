@@ -52,7 +52,7 @@
       "runsWithZeroStolen": 183,
       "falseAlerts": 1.795,
       "falseBlocks": 0.065,
-      "runsFreezingLegitUser": 3,
+      "runsFreezingLegitUser": 12,
       "stoppedByAttack": {
         "credential_stuffing": 200,
         "impossible_travel": 199,
