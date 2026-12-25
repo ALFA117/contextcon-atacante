@@ -24,7 +24,7 @@ export function RobustnessBlock({ lang = "es" }: { lang?: Lang }) {
       <p className="lead mt-4 max-w-[60ch]">{t.sub}</p>
       <div className="mt-12 flex flex-col gap-10 lg:gap-8">
         {rows.map((r) => (
-          <div key={r.label} className="grid gap-x-10 gap-y-4 lg:grid-cols-[180px_1fr_440px] lg:items-center">
+          <div key={r.label} className="grid gap-x-10 gap-y-4 lg:grid-cols-[180px_1fr_500px] lg:items-center">
             <h3 className="h3">{r.label}</h3>
             <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-16 w-full overflow-visible" role="img" aria-label={t.plot(r.label, money(r.d.stolenMean))}>
               <line x1="0" x2={W} y1={H} y2={H} stroke="var(--line-strong)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
@@ -35,7 +35,7 @@ export function RobustnessBlock({ lang = "es" }: { lang?: Lang }) {
               <span>$0</span>
               <span>$90,000</span>
             </div>
-            <dl className="grid grid-cols-2 gap-4 sm:grid-cols-[1.35fr_1fr_1fr_1fr]">
+            <dl className="grid grid-cols-2 gap-4 sm:grid-cols-[1.3fr_1.1fr_1fr_1.1fr]">
               {[
                 [t.stolen, money(r.d.stolenMean), r.text],
                 [t.stopped, r.d.stoppedInTime.toFixed(1), ""],
@@ -50,7 +50,7 @@ export function RobustnessBlock({ lang = "es" }: { lang?: Lang }) {
             </dl>
           </div>
         ))}
-        <div className="small -mt-6 hidden gap-x-10 lg:grid lg:grid-cols-[180px_1fr_440px]" aria-hidden>
+        <div className="small -mt-6 hidden gap-x-10 lg:grid lg:grid-cols-[180px_1fr_500px]" aria-hidden>
           <div className="col-start-2 flex justify-between">
             <span>$0</span>
             <span>{t.axis}</span>
