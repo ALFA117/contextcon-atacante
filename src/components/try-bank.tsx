@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight, CircleDollarSign, Lock, Minus, Plus, TriangleAlert, X } from "lucide-react";
 import { BLOCK_AT } from "@/lib/agents/constants";
 import { money } from "@/lib/format";
@@ -38,6 +38,8 @@ export function TryBank({ lang, initial }: { lang: Lang; initial: TryResult[] })
   const result = useRef<HTMLHeadingElement>(null);
   const reveal = useRef(false); // el último toque fue en un plan o en una opción: hay que ver el resultado
   const focusRow = useRef<number | null>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const listTop = useRef<number | null>(null); // dónde estaba la lista justo antes del cambio
 
   useEffect(() => {
     const io = new IntersectionObserver(
@@ -51,6 +53,15 @@ export function TryBank({ lang, initial }: { lang: Lang; initial: TryResult[] })
     io.observe(root.current!);
     return () => io.disconnect();
   }, []);
+
+  // Safari no compensa cuando crece lo de arriba (el resultado y su explicación): la lista se iría cientos de pixeles abajo del
+  // dedo. Se regresa a donde estaba. Los demás navegadores ya lo hacen solos.
+  useLayoutEffect(() => {
+    if (listTop.current === null) return;
+    const moved = list.current!.getBoundingClientRect().top - listTop.current;
+    listTop.current = null;
+    if (Math.abs(moved) > 1) window.scrollBy({ top: moved, behavior: "instant" });
+  }, [view]);
 
   // Al quitar una jugada su botón desaparece: el foco pasa a la que queda en su lugar, y si no queda ninguna, a «Agregar».
   useEffect(() => {
@@ -76,6 +87,8 @@ export function TryBank({ lang, initial }: { lang: Lang; initial: TryResult[] })
     try {
       const runs = await (await engine()).tryWaits({ moves: next.moves, origin: next.origin });
       if (want.current !== next) return;
+      const top = list.current!.getBoundingClientRect().top;
+      if (!reveal.current && top < innerHeight && !CSS.supports("overflow-anchor", "auto")) listTop.current = top;
       setView({ ...next, runs });
       setStatus("idle");
     } catch {
@@ -218,7 +231,7 @@ export function TryBank({ lang, initial }: { lang: Lang; initial: TryResult[] })
         </div>
 
         <div className="grid gap-x-10 gap-y-8 border-t border-line p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_300px]">
-          <div>
+          <div ref={list}>
             <div className="flex items-end gap-3 sm:pr-14">
               <h3 className="h3 flex-1">{t.moves.title(view.moves.length, MAX_MOVES)}</h3>
               <span className="small hidden w-32 font-semibold sm:block" aria-hidden>
