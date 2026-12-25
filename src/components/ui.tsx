@@ -1,12 +1,15 @@
 "use client";
 
-import type { ButtonHTMLAttributes, KeyboardEvent, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { LoaderCircle, RefreshCw, TriangleAlert, X } from "lucide-react";
 
 import { buttonClass, type Variant } from "./button-class";
 
 export { buttonClass };
+export { arrowRadio } from "./arrow-radio";
+export { Segmented } from "./motion/segmented";
+export { Switch } from "./motion/elastic-switch";
 
 export function Button({
   variant = "secondary",
@@ -20,38 +23,6 @@ export function Button({
   return (
     <button disabled={disabled || loading} aria-busy={loading || undefined} className={`${buttonClass(variant)} ${className}`} {...rest}>
       {loading ? <LoaderCircle aria-hidden className="size-5 animate-spin" strokeWidth={2} /> : icon}
-      {children}
-    </button>
-  );
-}
-
-/** Interruptor de opciones: neutro a propósito, para no competir con el botón primario. */
-export function Segmented<T extends string | number | boolean>({ label, value, options, onChange, className = "", describedBy }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; className?: string; describedBy?: string }) {
-  return (
-    <div role="radiogroup" aria-label={label} aria-describedby={describedBy} onKeyDown={arrowRadio} className={`inline-flex rounded-control bg-surface p-1 ${className}`}>
-      {options.map((o) => (
-        <button
-          key={String(o.value)}
-          role="radio"
-          aria-checked={value === o.value}
-          tabIndex={value === o.value ? 0 : -1}
-          onClick={() => onChange(o.value)}
-          className={`min-h-11 min-w-11 grow cursor-pointer whitespace-nowrap rounded-[6px] px-3 text-[16px] transition-colors sm:px-4 ${value === o.value ? "bg-paper font-semibold text-ink shadow-[0_1px_2px_rgb(20_32_27/.16)]" : "font-medium text-ink-2 hover:text-ink"}`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** Interruptor de encendido y apagado, con el mismo peso visual que el de opciones. */
-export function Switch({ checked, onChange, children }: { checked: boolean; onChange: (v: boolean) => void; children: ReactNode }) {
-  return (
-    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="inline-flex min-h-11 cursor-pointer items-center gap-3 rounded-control text-left font-medium text-ink">
-      <span aria-hidden className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${checked ? "bg-brand" : "bg-line-strong"}`}>
-        <span className={`absolute left-1 top-1 size-4 rounded-full bg-paper transition-transform ${checked ? "translate-x-4" : ""}`} />
-      </span>
       {children}
     </button>
   );
@@ -132,15 +103,4 @@ export function Toast({ show, children, onClose, closeLabel = "Cerrar aviso" }: 
       )}
     </AnimatePresence>
   );
-}
-
-/** Flechas en un grupo de opciones: pasan a la opción vecina y la activan, como un grupo de radio nativo. */
-export function arrowRadio(e: KeyboardEvent<HTMLElement>) {
-  const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-  if (!step) return;
-  e.preventDefault();
-  const items = [...e.currentTarget.querySelectorAll<HTMLElement>("[role=radio]")];
-  const next = items[(items.indexOf(document.activeElement as HTMLElement) + step + items.length) % items.length];
-  next.focus();
-  next.click();
 }

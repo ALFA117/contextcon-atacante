@@ -7,6 +7,8 @@ export interface FieldData {
   rows: number;
   window: number;
   points: [x: number, row: number, kind: 0 | 1][];
+  /** Cuentas (row) de las que se retiró dinero con los agentes solos. */
+  robbed: number[];
   threads: { kind: ThreadKind; seq: number; block: [number, number]; path: [number, number][] }[];
 }
 
@@ -26,5 +28,8 @@ export function fieldData(d: PanelData): FieldData {
     const seqs = [...new Set(d.shared.signals.filter((s) => s[1] === link[kind] && s[4].includes(entity)).map((s) => s[0]))];
     threads.push({ kind, seq: hits[0].seq, block: at(e), path: seqs.map((s) => at(d.events[s])) });
   }
-  return { rows: users.length, window: Math.round((WINDOW_MS / span) * 10000), points: d.events.map((e) => [...at(e), e[9] ? 1 : 0]), threads };
+  // La misma cuenta que suma lo robado en el panel: retiros del atacante que los agentes solos no previnieron.
+  const prevented = new Set(d.isolated.prevented);
+  const robbed = [...new Set(d.events.filter((e) => e[3] === "payout" && e[9] && !prevented.has(e[0])).map((e) => users.indexOf(e[2])))];
+  return { robbed, rows: users.length, window: Math.round((WINDOW_MS / span) * 10000), points: d.events.map((e) => [...at(e), e[9] ? 1 : 0]), threads };
 }

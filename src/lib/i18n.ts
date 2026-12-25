@@ -11,7 +11,7 @@ const es = {
   skip: "Saltar al contenido",
   nav: { main: "Principal", replay: "Repetición", attacks: "Ataques", decisions: "Decisiones", code: "GitHub", codeLabel: "Código en GitHub" },
   hero: {
-    h1: "Agentes antifraude que recuerdan al atacante.",
+    h1: ["Agentes antifraude que ", "recuerdan", " al\u00a0atacante."],
     lead: "El ladrón prueba despacio, en muchas cuentas y con pasos que parecen normales. Cuatro agentes comparten una memoria en Meko y lo frenan a tiempo.",
     facts: "3 días simulados, 50 cuentas y 5 ataques escondidos. Meko, de Yugabyte, es una plataforma de memoria y contexto para agentes de IA.",
     cta: "Ver la repetición",
@@ -284,7 +284,7 @@ const en: Dict = {
   skip: "Skip to content",
   nav: { main: "Main", replay: "Replay", attacks: "Attacks", decisions: "Decisions", code: "GitHub", codeLabel: "Code on GitHub" },
   hero: {
-    h1: "Fraud-detection agents that remember the attacker.",
+    h1: ["Fraud-detection agents that ", "remember", " the\u00a0attacker."],
     lead: "The thief moves slowly, across many accounts, with steps that look normal. Four agents share one memory in Meko and stop it in time.",
     facts: "3 simulated days, 50 accounts and 5 hidden attacks. Meko, by Yugabyte, is a memory and context platform for AI agents.",
     cta: "Watch the replay",

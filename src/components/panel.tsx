@@ -12,7 +12,8 @@ import { cardSeq, DecisionCard, type Card } from "./panel-decision";
 import { Side } from "./panel-side";
 import { Timeline } from "./panel-timeline";
 import { SignalGraph } from "./signal-graph";
-import { Footer, PanelSkeleton } from "./panel-footer";
+import { SkeletonSweep } from "./motion/skeleton-sweep";
+import { Footer, PanelSkeleton, SkeletonShape } from "./panel-footer";
 import { money, type PanelData } from "./panel-data";
 import { SW, isPanelData, seqFromHash, stateAt, view, when } from "./panel-state";
 import { Button, Digits, EmptyState, ErrorState, Segmented, Switch, Toast } from "./ui";
@@ -63,6 +64,8 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
   const base = DICT[lang];
   const [data, setData] = useState<PanelData | null>(null);
   const t = useMemo(() => forRun(base, data?.source.meko ?? true), [base, data]);
+  // La última pasada del esqueleto: solo si la carga tardó y la sección está a la vista. Desde caché, el contenido entra directo.
+  const [sweep, setSweep] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [cursor, setCursor] = useState(-1);
@@ -94,6 +97,7 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
     // Volver al que ya está a la vista no se descarga otra vez: sin red fallaría aunque los datos ya estén aquí.
     if (loaded.current === want) return;
     let alive = true;
+    const asked = performance.now();
     fetch(RUNS[want].url)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(base.error.status(r.status)))))
       .then((d: PanelData) => {
@@ -107,6 +111,8 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
           setSelected(null);
           if (location.hash.startsWith("#evento-")) history.replaceState(null, "", location.pathname);
         }
+        const box = document.getElementById("repeticion")?.getBoundingClientRect();
+        if (first && performance.now() - asked > 120 && box && box.top < innerHeight && box.bottom > 0) setSweep(true);
         loaded.current = want;
         setData(d);
         setRun(want);
@@ -309,7 +315,14 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
   return (
     <>
       {/* 1. Repetición: la acción principal y los dos sistemas lado a lado */}
-      <section id="repeticion" aria-labelledby="rep-title" className="section border-t border-line bg-surface">
+      <section id="repeticion" aria-labelledby="rep-title" className="section relative border-t border-line bg-surface">
+        {sweep && (
+          <SkeletonSweep>
+            <div className="section">
+              <SkeletonShape t={t} />
+            </div>
+          </SkeletonSweep>
+        )}
         <div className="wrap">
           <h2 id="rep-title" className="h2">
             {t.player.title}
@@ -367,7 +380,7 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
                 <Segmented label={t.player.speed} value={speed} onChange={setSpeed} options={SPEEDS.map((s, i) => ({ value: i, label: s.label }))} />
               </div>
             </div>
-            <div className="mt-3">
+            <div className="mt-8">
               <Timeline data={data} cursor={cursor} onSeek={seek} onDrag={drag} t={t} />
             </div>
             <div className="small flex flex-wrap items-start justify-between gap-x-8 gap-y-2">
@@ -459,7 +472,7 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
                             }
                           }}
                           aria-pressed={on}
-                          className={`flex min-h-[60px] w-full cursor-pointer items-center gap-3 rounded-control px-3 text-left leading-tight transition-colors max-lg:pr-5 ${on ? "bg-paper shadow-[inset_0_0_0_2px_var(--brand)]" : "max-lg:bg-paper hover:bg-ink/6"}`}
+                          className={`press flex min-h-[60px] w-full cursor-pointer items-center gap-3 rounded-control px-3 text-left leading-tight max-lg:pr-5 ${on ? "bg-paper shadow-[inset_0_0_0_2px_var(--brand)]" : "max-lg:bg-paper hover:bg-ink/6"}`}
                         >
                           <ActionIcon t={t} action={it.action} attacker={e[9] !== null} />
                           <span>
@@ -475,7 +488,7 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
                 </ul>
               )}
               {card && (
-                <motion.div key={`${card.kind}-${cardSeq(card)}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2, ease: "easeOut" }} className="panel min-w-0 p-5 sm:p-9">
+                <motion.div key={`${card.kind}-${cardSeq(card)}`} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }} className="panel min-w-0 p-5 sm:p-9">
                   <DecisionCard t={t} data={data} card={card} />
                   {card.kind === "flagged" && (
                     <div id="grafo" className="mt-8 border-t border-line pt-8">

@@ -140,7 +140,7 @@ for (const L of LANGS) {
       const bar = page.getByRole("navigation").getByRole("link", { name: L.nav, exact: true });
       if (info.project.name === "escritorio") await expect(bar).toBeVisible();
       const link = page.locator("#inicio").getByRole("link", { name: L.nav, exact: true });
-      await expect(link).toBeInViewport({ ratio: 1 });
+      await expect(link).toBeInViewport({ ratio: 0.99 }); // completo, salvo el redondeo de fracciones de píxel de Safari
       await link.click();
       await expect(section(page).locator("h2")).toBeInViewport();
     });
@@ -172,6 +172,36 @@ for (const L of LANGS) {
       await s.getByRole("radio", { name: "1 h", exact: true }).evaluate((el) => el.scrollIntoView({ block: "end", behavior: "instant" }));
       await pick(page, "1 h");
       await seen();
+    });
+
+    test("al agregar una jugada la lista no se va de debajo del dedo, tampoco en Safari", async ({ page }) => {
+      // Los demás navegadores compensan solos: aquí se les quita eso para probar lo mismo que ve Safari.
+      await page.addInitScript(() => {
+        const real = CSS.supports.bind(CSS) as (...a: string[]) => boolean;
+        CSS.supports = ((...a: string[]) => !a[0].includes("overflow-anchor") && real(...a)) as typeof CSS.supports;
+      });
+      await open(page, L.path);
+      await page.addStyleTag({ content: "* { overflow-anchor: none !important }" });
+      const s = section(page);
+      await pick(page, L.own);
+      const title = s.locator("#intenta-agregar").locator("xpath=../preceding-sibling::div[1]");
+      const top = () => title.evaluate((e) => e.getBoundingClientRect().top);
+      const button = s.getByRole("button", { name: L.login, exact: true });
+      await expect(s.locator("ol > li")).toHaveCount(0);
+      // Elegir el plan acerca el resultado con un desplazamiento suave: se espera a que la página esté quieta.
+      const still = async () => {
+        const y = await page.evaluate(() => scrollY);
+        await page.waitForTimeout(250);
+        return y === (await page.evaluate(() => scrollY));
+      };
+      await expect.poll(still).toBe(true);
+      await button.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+      await expect.poll(still).toBe(true);
+      const before = await top();
+      await button.click();
+      await expect(s.locator("ol > li")).toHaveCount(1);
+      expect(Math.abs((await top()) - before)).toBeLessThan(2);
+      await expect(s.locator("[data-summary]")).toBeInViewport({ ratio: 1 });
     });
 
     test("al armar las jugadas, el resultado acompaña a la lista y cada cambio se anuncia", async ({ page }) => {
