@@ -59,8 +59,9 @@ export function parseEvents(raw: unknown, { homeCountry = HOME_COUNTRY } = {}): 
     const bad = (field: string, what: string) => errors.push(`${where}: ${field} ${x[field] === undefined ? "falta" : `no vale (${JSON.stringify(x[field])})`}; debe ser ${what}.`);
     const text = (field: string): string => {
       const v = x[field];
-      if (typeof v === "string" && v.trim() !== "") return v;
-      bad(field, "un texto no vacío");
+      // Sin caracteres de control: el resultado se imprime en la terminal y un archivo ajeno podría colar secuencias de escape.
+      if (typeof v === "string" && v.trim() !== "" && !/[\u0000-\u001f\u007f-\u009f]/.test(v)) return v;
+      bad(field, "un texto no vacío y sin caracteres de control");
       return "";
     };
     const number = (field: string, lo: number, hi: number, what: string): number => {

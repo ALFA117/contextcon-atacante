@@ -1,10 +1,13 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { cacheLife } from "next/cache";
 import type { PanelData } from "@/components/panel-data";
 
 // Todo sale de la corrida publicada (semilla 42 en Meko), leída al compilar.
 export async function loadRun() {
   "use cache";
+  // Los datos son fijos hasta el siguiente despliegue: no hace falta regenerar la página cada 15 minutos.
+  cacheLife("max");
   return JSON.parse(await readFile(join(process.cwd(), "public/panel-data.json"), "utf8")) as PanelData;
 }
 

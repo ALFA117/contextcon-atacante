@@ -79,6 +79,11 @@ describe("lector de eventos propios (pnpm run:compare --events)", () => {
     expect(() => parseEvents(Array.from({ length: 12 }, () => ({ ...ok, lon: 200 })))).toThrow(/y 2 errores más/);
   });
 
+  it("rechaza textos con caracteres de control, para que un archivo ajeno no meta secuencias de escape en la terminal", () => {
+    expect(() => parseEvents([{ ...ok, city: "\u001b[31mRojo\u001b[0m" }])).toThrow(/city no vale .*sin caracteres de control/);
+    expect(() => parseEvents([{ ...ok, userId: "u001\u0007" }])).toThrow(/userId no vale/);
+  });
+
   it("avisa lo que las reglas no pueden usar bien: IP que no es IPv4 y ningún evento del país de casa", () => {
     expect(parseEvents([{ ...ok, ip: "2001:db8::1" }]).warnings).toEqual(["1 eventos con una IP que no es IPv4: la regla de subred (/24) no los agrupa."]);
     expect(parseEvents([ok], { homeCountry: "ES" }).warnings).toEqual(["Ningún evento es de ES: todos cuentan como extranjeros. Revisa --home o el campo country."]);

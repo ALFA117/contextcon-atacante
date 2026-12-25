@@ -71,7 +71,6 @@ const es = {
     counts: (b: number, a: number) => `${b} ${b === 1 ? "bloqueo" : "bloqueos"}, ${a} ${a === 1 ? "alerta" : "alertas"}`,
     waiting: "Pulsa «Reproducir» para verlo paso a paso, o «Ver el final».",
     end: (m: string) => `Al final: ${m} robados`,
-    attackerEvent: "Evento del atacante",
     block: "Bloqueo",
     alert: "Alerta",
     stopped: "Detenido",
@@ -154,7 +153,6 @@ const es = {
   graph: {
     title: "Qué conectó la memoria",
     aria: "Grafo de señales en la memoria compartida",
-    empty: "Todavía no hay nada que conectar.",
     cols: { subnet: "Subred", ip: "IP", device: "Aparato", user: "Cuenta" },
     plain: "Datos de este evento",
     remembered: "Otras cuentas que Meko recordó",
@@ -342,7 +340,6 @@ const en: Dict = {
     counts: (b, a) => `${b} ${b === 1 ? "block" : "blocks"}, ${a} ${a === 1 ? "alert" : "alerts"}`,
     waiting: "Press Play to watch it step by step, or Jump to the end.",
     end: (m) => `By the end: ${m} stolen`,
-    attackerEvent: "Attacker event",
     block: "Block",
     alert: "Alert",
     stopped: "Stopped",
@@ -424,7 +421,6 @@ const en: Dict = {
   graph: {
     title: "What memory connected",
     aria: "Graph of signals in shared memory",
-    empty: "Nothing to connect yet.",
     cols: { subnet: "Subnet", ip: "IP", device: "Device", user: "Account" },
     plain: "Data from this event",
     remembered: "Other accounts Meko remembered",

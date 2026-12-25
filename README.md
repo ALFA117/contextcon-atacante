@@ -4,7 +4,7 @@
 **Fraud-detection agents that share one memory in Meko, so a patient attacker can't hide between their context windows.**
 ContextCon · Challenge 3, *Remember the Attacker* · [Leer en español](README.es.md)
 
-### ▶ [Live demo](https://mou-memory.vercel.app/en): press "Jump to the end", then open any decision
+### ▶ [Live demo](https://mou-memory.vercel.app/en): the replay opens on the final result; open any decision
 
 [![Mou Memory home page: $84,500 MXN stolen with agents alone versus $0 with shared memory in Meko](docs/capturas/portada-en.png)](https://mou-memory.vercel.app/en)
 

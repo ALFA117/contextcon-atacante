@@ -4,7 +4,7 @@
 **Agentes antifraude que comparten una memoria en Meko, para que un atacante paciente no se esconda entre sus ventanas de contexto.**
 ContextCon · Reto 3, *Remember the Attacker* · [Read this in English](README.md)
 
-### ▶ [Demo en vivo](https://mou-memory.vercel.app): pulsa «Ver el final» y abre cualquier decisión
+### ▶ [Demo en vivo](https://mou-memory.vercel.app): la repetición abre con el resultado final; abre cualquier decisión
 
 [![Portada de Mou Memory: $84,500 MXN robados con agentes solos contra $0 con memoria compartida en Meko](docs/capturas/portada-es.png)](https://mou-memory.vercel.app)
 
@@ -260,7 +260,7 @@ pnpm verify:meko               # lo lee todo de vuelta desde Meko
 - **Las trazas no se guardaban:** `conversation_add_message` iba sin `agent_id` y Meko la rechazaba dentro de una respuesta normal (`{ error }`), así que el contador decía 13 y había 0. Ahora el cliente lanza ante cualquier `{ error }`, y `pnpm run:explain` lee las trazas de vuelta y exige que coincidan con el panel.
 - **La guía no llegaba al modelo:** la búsqueda devolvía el texto en `chunk_text` y se leía otro campo. Se corrigió y se volvieron a generar las 13 explicaciones de esa corrida; las decisiones y las cifras de dinero no cambiaron. Después, con las reglas nuevas, la corrida oficial se repitió en Meko y tiene 12 decisiones explicadas.
 - **Costaba leerlo:** se quitaron bordes gruesos, colores de fondo y negritas en todo; ahora hay un logo, una sola familia de letra con tamaños claros y tres niveles de botón.
-- **Flujo largo:** el botón «Ver el final» y la decisión seleccionada por defecto dejan ver todo en un clic.
+- **Flujo largo:** la repetición abre ya en su final y con una decisión seleccionada, así que todo se ve sin pulsar nada; «Reproducir desde el inicio» la cuenta paso a paso.
 - **Celular:** el grafo se muestra como lista porque el dibujo no cabía legible; todo lo táctil mide 44 px o más y nada mide menos de 12 px.
 - **Modo oscuro:** sigue la preferencia del sistema (lima sobre negro), con pruebas de contraste en CI.
 

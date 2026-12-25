@@ -131,7 +131,7 @@ async function main() {
     ...(localOnly.length ? ["Alertas o bloqueos que solo hubo en local:"] : []),
     ...localOnly.map((d) => `  #${d.seq} ${d.action} (${d.score} puntos, ${d.userId}): sin cualquiera de estas señales no llega a ${ALERT_AT} puntos, así que Meko devolvió como mucho ${d.maxReturnedOfNeeded} de ${d.needed.length}: ${list(d.needed)}.`),
     ...(officialOnly.length ? [`Decisiones de Meko que la versión local no repite: ${officialOnly.map((s) => `#${s}`).join(", ")}.`] : []),
-    `La consulta local más grande devolvió ${result.biggestLocalRecall.signals} señales (#${result.biggestLocalRecall.seq}), de ${result.search.memoriesInRun} en la corrida.`,
+    `La consulta local más grande devolvió ${result.biggestLocalRecall.signals} señales contando la del propio evento (#${result.biggestLocalRecall.seq}), de ${result.search.memoriesInRun} en la corrida.`,
     result.note,
     `→ ${OUT}`,
   ];

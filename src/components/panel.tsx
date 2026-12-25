@@ -96,7 +96,8 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
         if (s !== null) openSeq(d, s);
         else setCursor(d.events.length - 1);
       })
-      .catch((e: Error) => alive && setError(e.message === "Failed to fetch" ? base.error.offline : e.message));
+      // Sin red, fetch lanza TypeError con un texto distinto en cada navegador («Failed to fetch», «Load failed»…).
+      .catch((e: Error) => alive && setError(e instanceof TypeError ? base.error.offline : e.message));
     return () => {
       alive = false;
     };
@@ -210,8 +211,11 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
     return () => window.removeEventListener("keydown", onKey);
   }, [toggle]);
 
+  // Las secciones de después (semana 2, 200 corridas, «Revísalo») no dependen de la corrida:
+  // se pintan también mientras carga o si falla, así quedan en el HTML del servidor.
   if (error)
     return (
+      <>
       <ErrorState
         cause={t.error.cause(error)}
         fix={t.error.fix}
@@ -221,8 +225,16 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
           setAttempt((a) => a + 1);
         }}
       />
+      {after}
+      </>
     );
-  if (!data || !iso || !sha || !allowed) return <PanelSkeleton t={t} />;
+  if (!data || !iso || !sha || !allowed)
+    return (
+      <>
+        <PanelSkeleton t={t} />
+        {after}
+      </>
+    );
 
   // Antes de darle play, ataques y decisiones muestran la corrida completa para que la página nunca se vea vacía.
   const shown = cursor < 0 ? total - 1 : cursor;
