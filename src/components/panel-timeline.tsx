@@ -1,16 +1,24 @@
 "use client";
 
+import { useRef } from "react";
 import { type Dict } from "@/lib/i18n";
 import { type PanelData } from "./panel-data";
 import { when } from "./panel-state";
 
-export function Timeline({ data, cursor, onSeek, t }: { data: PanelData; cursor: number; onSeek: (c: number) => void; t: Dict }) {
+export function Timeline({ data, cursor, onSeek, onDrag, t }: { data: PanelData; cursor: number; onSeek: (c: number) => void; onDrag: (on: boolean) => void; t: Dict }) {
   const n = data.events.length;
   const at = Math.max(cursor, 0);
   const pct = (seq: number) => `${(seq / (n - 1)) * 100}%`;
   const seekFrom = (clientX: number, el: HTMLElement) => {
     const r = el.getBoundingClientRect();
     onSeek(Math.max(0, Math.min(n - 1, Math.round(((clientX - r.left) / r.width) * (n - 1)))));
+  };
+  // Con el dedo no se mueve al apoyarlo, porque puede ser el inicio de un desplazamiento de la página: solo al deslizar a lo
+  // ancho o al soltar sin haberse movido (un toque). Si el navegador toma el gesto para bajar la página, manda pointercancel.
+  const touch = useRef<{ x: number; y: number; on: boolean } | null>(null);
+  const stop = () => {
+    touch.current = null;
+    onDrag(false);
   };
   return (
     <div
@@ -21,14 +29,30 @@ export function Timeline({ data, cursor, onSeek, t }: { data: PanelData; cursor:
       aria-valuemax={n - 1}
       aria-valuenow={at}
       aria-valuetext={cursor < 0 ? t.player.notStarted : t.player.eventAria(at, when(data.events[at], t.locale))}
-      className="relative h-16 cursor-pointer touch-none"
+      className="relative h-16 cursor-pointer touch-pan-y"
       onPointerDown={(ev) => {
+        if (ev.button !== 0) return; // el clic derecho abre el menú y podría no avisar cuando se suelta
         ev.currentTarget.setPointerCapture(ev.pointerId);
-        seekFrom(ev.clientX, ev.currentTarget);
+        onDrag(true);
+        if (ev.pointerType === "touch") touch.current = { x: ev.clientX, y: ev.clientY, on: false };
+        else seekFrom(ev.clientX, ev.currentTarget);
       }}
       onPointerMove={(ev) => {
-        if (ev.buttons) seekFrom(ev.clientX, ev.currentTarget);
+        if (!ev.buttons) return;
+        const f = touch.current;
+        if (f && !f.on) {
+          const [dx, dy] = [Math.abs(ev.clientX - f.x), Math.abs(ev.clientY - f.y)];
+          if (dx < 8 || dx <= dy) return;
+          f.on = true;
+        }
+        seekFrom(ev.clientX, ev.currentTarget);
       }}
+      onPointerUp={(ev) => {
+        const f = touch.current;
+        if (f && !f.on && Math.hypot(ev.clientX - f.x, ev.clientY - f.y) < 8) seekFrom(ev.clientX, ev.currentTarget);
+        stop();
+      }}
+      onPointerCancel={stop}
       onKeyDown={(ev) => {
         const step = ev.shiftKey ? 100 : 10;
         // Teclas estándar de un control deslizante: flechas, Re Pág / Av Pág (saltos grandes), Inicio y Fin.

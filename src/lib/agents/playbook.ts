@@ -33,6 +33,7 @@ export function confirmPatterns(ds: Dataset, run: Pick<RunResult, "decisions">, 
     const byKind = { device_farm: device, slow_campaign: subnet, ip_bruteforce: ip };
     for (const r of d.reasons) {
       if (!(r.kind in byKind)) continue;
+      if (r.kind === "device_farm" && r.points < 3) continue; // una posible tableta familiar no se aprende como granja
       const kind = r.kind as Pattern["kind"];
       const entity = byKind[kind];
       if (found.has(entity)) continue;
@@ -43,13 +44,17 @@ export function confirmPatterns(ds: Dataset, run: Pick<RunResult, "decisions">, 
 }
 
 // La marca [patron ...] permite leer el patrón aunque Meko devuelva solo el texto de la memoria promovida.
+// La entidad trae un dato del atacante (el nombre de su aparato): sin escapar, podría cerrar la marca o escribir una falsa.
+const escapeEntity = (e: Entity) => e.replace(/[%|[\]]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
+const unescapeEntity = (e: string) => e.replace(/%(25|7C|5B|5D)/g, (_, h: string) => String.fromCharCode(parseInt(h, 16)));
 const patternText = (p: Omit<Pattern, "text">, detail: string) =>
-  `Patrón de ataque confirmado: ${LABEL[p.kind]} con ${p.entity.replace(":", " ")}. ${detail} Confirmado en ${p.week}, decisión #${p.seq}. [patron ${p.kind}|${p.entity}|${p.week}|${p.seq}]`;
+  `Patrón de ataque confirmado: ${LABEL[p.kind]} con ${p.entity.replace(":", " ")}. ${detail} Confirmado en ${p.week}, decisión #${p.seq}. [patron ${p.kind}|${escapeEntity(p.entity)}|${p.week}|${p.seq}]`;
 
+/** Lee la marca de una memoria. Vale solo la última: la escribe este código al final, después del detalle, que cita datos ajenos. */
 export function parsePatterns(raw: string): Pattern[] {
-  return [...raw.matchAll(/\[patron (device_farm|slow_campaign|ip_bruteforce)\|([^|\]]+)\|([^|\]]+)\|(\d+)\]/g)].map((m) => ({
+  return [...raw.matchAll(/\[patron (device_farm|slow_campaign|ip_bruteforce)\|([^|\]]+)\|([^|\]]+)\|(\d+)\]/g)].slice(-1).map((m) => ({
     kind: m[1] as Pattern["kind"],
-    entity: m[2],
+    entity: unescapeEntity(m[2]),
     week: m[3],
     seq: Number(m[4]),
     text: raw,
@@ -81,6 +86,10 @@ export class LocalPlaybook implements Playbook {
 const factText = (p: Pattern) => `${recallQuery(p.entity)}: es ${{ device_farm: "el aparato de una granja de dispositivos", slow_campaign: "la subred de una campaña lenta de contraseñas", ip_bruteforce: "la IP de un relleno de credenciales" }[p.kind]}.`;
 const recallQuery = (entity: Entity) => `Patrón de ataque confirmado con ${entity.replace(":", " ")}`;
 
+const MAX_MISSES = 3;
+/** El texto como queda dentro de JSON.stringify: con comillas o barras, el original no aparece tal cual. */
+const inJson = (s: string) => JSON.stringify(s).slice(1, -1);
+
 /**
  * Playbook en Meko, en su propio datapack.
  * - learn(): por cada patrón guarda la evidencia completa y la promueve a memoria colectiva; además deja un hecho corto para recordarlo.
@@ -88,7 +97,8 @@ const recallQuery = (entity: Entity) => `Patrón de ataque confirmado con ${enti
  * - match(): la primera vez que aparece una, la busca con context_search. Si Meko no la devuelve, no cuenta.
  */
 export class MekoPlaybook implements Playbook {
-  private recalled = new Map<Entity, boolean>();
+  private recalled = new Set<Entity>();
+  private missed = new Map<Entity, number>();
   private s = { searches: 0, matches: 0 };
 
   private constructor(
@@ -120,7 +130,7 @@ export class MekoPlaybook implements Playbook {
     let added = 0;
     for (const p of patterns) {
       if (!collective.has(p.entity)) toPromote.push(...(await add(p, p.text)));
-      if (!facts.includes(factText(p))) {
+      if (!facts.includes(inJson(factText(p)))) {
         await add(p, factText(p));
         added++;
       }
@@ -138,7 +148,8 @@ export class MekoPlaybook implements Playbook {
   async match(e: AuthEvent) {
     const entity = entitiesOf(e).find((x) => this.watch.has(x));
     if (!entity) return null;
-    if (!this.recalled.has(entity)) {
+    // Un fallo no se guarda como respuesta: se vuelve a preguntar, con un tope para no gastar búsquedas sin fin.
+    if (!this.recalled.has(entity) && (this.missed.get(entity) ?? 0) < MAX_MISSES) {
       this.s.searches++;
       const res = await this.meko.call<{ results?: { memory?: unknown; knowledge_base?: unknown } }>("context_search", {
         datapack_id: this.datapackId,
@@ -149,9 +160,10 @@ export class MekoPlaybook implements Playbook {
       });
       // Solo memoria y base de conocimiento: el texto de la consulta no puede confirmarse a sí mismo.
       const found = JSON.stringify([res.results?.memory, res.results?.knowledge_base]);
-      this.recalled.set(entity, found.includes(entity.slice(entity.indexOf(":") + 1)));
+      if (found.includes(inJson(entity.slice(entity.indexOf(":") + 1)))) this.recalled.add(entity);
+      else this.missed.set(entity, (this.missed.get(entity) ?? 0) + 1);
     }
-    if (!this.recalled.get(entity)) return null;
+    if (!this.recalled.has(entity)) return null;
     this.s.matches++;
     return this.watch.get(entity)!;
   }

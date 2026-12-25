@@ -1,8 +1,12 @@
+// The three watchers: logins, devices and account behavior. Each one keeps its own 2-hour window and turns what looks risky
+// into signals; the login and device watchers also keep a small profile of each account (last login; known devices and home
+// connection). They never decide and never see each other's window: all they share is the signals stored through memory.ts.
 import type { AuthEvent } from "../data/types";
-import { HOME_COUNTRY, WINDOW_MS } from "./constants";
+import { FAMILY_MAX, HOME_COUNTRY, HOME_DAYS, WINDOW_MS } from "./constants";
 import type { AgentName, Signal, SignalKind } from "./types";
 
 const t = (e: AuthEvent) => Date.parse(e.ts);
+const dayOf = (ms: number) => Math.floor(ms / (24 * 3600_000));
 const subnet = (ip: string) => ip.split(".").slice(0, 3).join(".");
 const isSensitive = (e: AuthEvent) => e.type === "mfa_change" || e.type === "email_change" || e.type === "password_change";
 
@@ -37,6 +41,7 @@ export class LoginWatcher implements Watcher {
   private fails: { ip: string; user: string; ms: number }[] = [];
   private badIps = new Map<string, number>(); // ip -> ms en que se marcó
   private lastLogin = new Map<string, AuthEvent>(); // perfil del usuario (último acceso)
+  private usual = new Map<string, Set<string>>(); // usuario -> «aparato|subred» con los que ya entró
 
   constructor(
     private readonly windowMs = WINDOW_MS,
@@ -56,8 +61,17 @@ export class LoginWatcher implements Watcher {
       out.push(signal(this.name, e, "ip_known_bad", 3, [ipE, netE, userE], `La IP ${e.ip} ya hizo fuerza bruta hace poco y ahora aparece en la cuenta ${e.userId} (${e.type}).`));
     }
 
+    // Una cuenta que ya entró antes, ahora con un aparato que nunca usó y desde la IP de al lado: así entra quien falla desde
+    // una IP y salta a la vecina. Se avisa aquí porque el aviso de aparato nuevo calla en los primeros accesos de una cuenta.
+    const mine = this.usual.get(e.userId);
+    if (e.type === "login_ok" && mine && !this.badIps.has(e.ip) && ![...mine].some((k) => k.startsWith(`${e.deviceId}|`)) && [...this.badIps.keys()].some((ip) => subnet(ip) === subnet(e.ip))) {
+      out.push(signal(this.name, e, "ip_known_bad", 3, [ipE, netE, userE], `La cuenta ${e.userId} entró con un aparato que no había usado, desde ${e.ip}, vecina de una IP que hizo fuerza bruta hace poco.`));
+    }
+
     if (e.type === "login_fail") {
-      this.fails.push({ ip: e.ip, user: e.userId, ms });
+      // Equivocarse de contraseña con el aparato y la red de siempre no es relleno de credenciales: si contara, 6 empleados
+      // distraídos dejarían fuera a toda su oficina. Se piden las dos cosas porque el nombre del aparato se puede copiar.
+      if (!this.usual.get(e.userId)?.has(`${e.deviceId}|${subnet(e.ip)}`)) this.fails.push({ ip: e.ip, user: e.userId, ms });
       const recent = this.fails.filter((f) => f.ip === e.ip && ms - f.ms <= 10 * 60_000);
       const users = new Set(recent.map((f) => f.user));
       if (users.size >= 5 && !this.badIps.has(e.ip)) {
@@ -81,6 +95,7 @@ export class LoginWatcher implements Watcher {
       if (e.country !== this.home) {
         out.push(signal(this.name, e, "foreign_login", 1, [userE, ipE, netE], `Inicio de sesión de ${e.userId} desde ${e.city} (${e.country}), IP ${e.ip}.`));
       }
+      this.usual.set(e.userId, (this.usual.get(e.userId) ?? new Set<string>()).add(`${e.deviceId}|${subnet(e.ip)}`));
       this.lastLogin.set(e.userId, e);
     }
     return out;
@@ -92,9 +107,22 @@ export class DeviceWatcher implements Watcher {
   readonly name = "vigilante-dispositivos" as const;
   private known = new Map<string, Set<string>>(); // usuario -> aparatos conocidos (perfil)
   private logins = new Map<string, number>(); // usuario -> accesos vistos (en los primeros 6 se aprenden sus aparatos)
-  private seen: { device: string; user: string; ms: number }[] = [];
+  private habitual = new Map<string, Set<string>>(); // usuario -> aparatos de sus primeros 6 accesos
+  private ips = new Map<string, Map<string, Map<string, Set<number>>>>(); // usuario -> IP -> aparato habitual -> días en que entró
+  private seen: { device: string; user: string; ip: string; homeIp: boolean; ms: number }[] = [];
 
   constructor(private readonly windowMs = WINDOW_MS) {}
+
+  /**
+   * ¿La IP es la conexión de casa de la cuenta? Solo si entró desde ahí en HOME_DAYS días distintos con un aparato habitual
+   * que no comparte. Una visita por un proxy con un aparato desechable no la vuelve su casa, ni siquiera en los primeros
+   * accesos de la cuenta, y un grupo de cuentas mula que solo comparte aparatos tampoco tiene una.
+   * Es perfil de la propia cuenta: lo único que se cruza con otras (si el aparato es compartido) sale de la ventana de 2 horas.
+   */
+  private isHome(user: string, ip: string, device: string): boolean {
+    const own = this.ips.get(user)?.get(ip);
+    return !!own && [...own].some(([d, days]) => d !== device && days.size >= HOME_DAYS);
+  }
 
   observe(e: AuthEvent): Signal[] {
     const out: Signal[] = [];
@@ -107,17 +135,39 @@ export class DeviceWatcher implements Watcher {
     const n = (this.logins.get(e.userId) ?? 0) + 1;
     this.logins.set(e.userId, n);
     const learning = n <= 6;
+    const homeIp = !learning && this.isHome(e.userId, e.ip, e.deviceId); // antes de sumar este acceso
+    const habitual = this.habitual.get(e.userId) ?? new Set<string>();
+    this.habitual.set(e.userId, habitual);
+    if (learning) habitual.add(e.deviceId);
+    if (habitual.has(e.deviceId)) {
+      const myIps = this.ips.get(e.userId) ?? new Map<string, Map<string, Set<number>>>();
+      this.ips.set(e.userId, myIps);
+      const byDevice = myIps.get(e.ip) ?? new Map<string, Set<number>>();
+      myIps.set(e.ip, byDevice);
+      byDevice.set(e.deviceId, (byDevice.get(e.deviceId) ?? new Set<number>()).add(dayOf(ms)));
+    }
     if (learning) {
       mine.add(e.deviceId); // periodo de aprendizaje: sus aparatos habituales
     } else if (!mine.has(e.deviceId)) {
       mine.add(e.deviceId);
-      out.push(signal(this.name, e, "new_device", 1, [userE, devE], `La cuenta ${e.userId} entró con un aparato nuevo (${e.deviceId}) desde ${e.city}, IP ${e.ip}.`));
+      out.push({ ...signal(this.name, e, "new_device", 1, [userE, devE], `La cuenta ${e.userId} entró con un aparato nuevo (${e.deviceId}) desde ${e.city}, IP ${e.ip}.`), ip: e.ip, homeIp });
     }
     this.seen = this.seen.filter((s) => ms - s.ms <= this.windowMs);
-    this.seen.push({ device: e.deviceId, user: e.userId, ms });
-    const users = new Set(this.seen.filter((s) => s.device === e.deviceId).map((s) => s.user));
-    if (users.size >= 3) {
-      out.push(signal(this.name, e, "device_shared", 3, [devE, userE], `El aparato ${e.deviceId} entró a ${users.size} cuentas distintas en menos de 2 horas.`));
+    this.seen.push({ device: e.deviceId, user: e.userId, ip: e.ip, homeIp, ms });
+    const same = this.seen.filter((s) => s.device === e.deviceId);
+    const recent = new Set(same.map((s) => s.user));
+    // Compartido en la ventana: ese día no cuenta como prueba de casa para ninguna de sus cuentas.
+    if (recent.size > 1) for (const s of same) this.ips.get(s.user)?.get(s.ip)?.get(s.device)?.delete(dayOf(s.ms));
+    if (recent.size >= 3) {
+      // Todas desde una misma IP que es la casa de cada cuenta (isHome) parece una tableta familiar: 2 puntos y no 3,
+      // así que con el aparato nuevo (+1) llega a alerta (3) y no a bloqueo (4). La IP viaja en la señal: el Investigador
+      // solo respeta los 2 puntos si el evento que evalúa también llega desde ahí.
+      const home = recent.size <= FAMILY_MAX && new Set(same.map((s) => s.ip)).size === 1 && same.every((s) => s.homeIp);
+      out.push(
+        home
+          ? { ...signal(this.name, e, "device_shared", 2, [devE, userE], `El aparato ${e.deviceId} entró a ${recent.size} cuentas distintas en menos de 2 horas, todas desde la IP ${e.ip}, que cada una ya usaba: puede ser un aparato de la familia.`), ip: e.ip }
+          : signal(this.name, e, "device_shared", 3, [devE, userE], `El aparato ${e.deviceId} entró a ${recent.size} cuentas distintas en menos de 2 horas.`),
+      );
     }
     return out;
   }

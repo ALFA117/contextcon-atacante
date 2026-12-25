@@ -8,7 +8,15 @@ export const when = (e: Ev, locale: string) => new Date(e[1]).toLocaleString(loc
 
 export function seqFromHash(d: PanelData): number | null {
   const m = /^#evento-(\d+)$/.exec(typeof location === "undefined" ? "" : location.hash);
-  return m ? Math.min(d.events.length - 1, Number(m[1])) : null;
+  // Un evento que no existe no abre ninguno: la página carga normal, en vez de mostrar otro como si fuera el pedido.
+  return m && Number(m[1]) < d.events.length ? Number(m[1]) : null;
+}
+
+/** ¿El archivo descargado es una corrida? Con otra forma, la página fallaría entera al pintarla; así se muestra el aviso de error. */
+export function isPanelData(d: unknown): d is PanelData {
+  const x = d as Partial<PanelData> | null;
+  const run = (r?: PanelRun) => Array.isArray(r?.decisions) && Array.isArray(r?.prevented);
+  return !!x && Array.isArray(x.events) && x.events.length > 0 && Array.isArray(x.attacks) && !!x.source && run(x.shared) && run(x.isolated);
 }
 
 export interface RunView {

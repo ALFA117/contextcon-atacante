@@ -1,38 +1,18 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { ArrowDown, ArrowRight, Ban, Check, Database, Eye, Search, TriangleAlert } from "lucide-react";
 import Link from "next/link";
-import type { PanelData } from "@/components/panel-data";
+import { Outcome } from "@/components/outcome";
 import { SiteNav } from "@/components/site-nav";
 import { buttonClass } from "@/components/button-class";
 import { money } from "@/lib/format";
 import { HOW, type HowStats } from "@/lib/how-i18n";
 import { DICT, type Lang } from "@/lib/i18n";
+import { farmCase, loadRun } from "@/lib/run-data";
 
 const SW = 2;
 
-// Todo sale de la corrida publicada (semilla 42 en Meko), leída al compilar.
-async function load() {
-  "use cache";
-  return JSON.parse(await readFile(join(process.cwd(), "public/panel-data.json"), "utf8")) as PanelData;
-}
-
-/* El caso de la granja: las entradas del aparato hasta el bloqueo y el retiro que se evitó. */
-function farmCase(d: PanelData) {
-  const block = d.shared.decisions.find((x) => x.action === "BLOCK" && x.reasons.some((r) => r.kind === "device_farm"))!;
-  const blocked = d.events[block.seq];
-  const device = blocked[7];
-  const logins = d.events.filter((e) => e[7] === device && e[3] === "login_ok" && e[0] <= block.seq);
-  const payout = d.events.find((e) => e[0] > block.seq && e[2] === blocked[2] && e[3] === "payout")!;
-  const attack = blocked[9];
-  const prevented = new Set(d.isolated.prevented);
-  const aloneStolen = d.events.filter((e) => e[9] === attack && e[3] === "payout" && !prevented.has(e[0])).reduce((a, e) => a + e[8], 0);
-  return { device, logins, payout, aloneStolen };
-}
-
 export async function HowPage({ lang }: { lang: Lang }) {
   const h = HOW[lang];
-  const d = await load();
+  const d = await loadRun();
   const c = farmCase(d);
   const stats: HowStats = {
     events: d.events.length.toLocaleString("en-US"),
@@ -87,7 +67,7 @@ export async function HowPage({ lang }: { lang: Lang }) {
           </div>
         </section>
 
-        <section aria-labelledby="caso-titulo" className="section bg-surface">
+        <section id="caso" aria-labelledby="caso-titulo" className="section bg-surface">
           <div className="wrap">
             <h2 id="caso-titulo" className="h2 max-w-[26ch]">
               {h.caseTitle}
@@ -166,22 +146,6 @@ export async function HowPage({ lang }: { lang: Lang }) {
           </div>
         </section>
       </main>
-    </div>
-  );
-}
-
-function Outcome({ label, tone, icon, children }: { label: string; tone: "plain" | "bad" | "memo"; icon: "eye" | "pass" | "money" | "block"; children: React.ReactNode }) {
-  const Icon = { eye: Eye, pass: Check, money: TriangleAlert, block: Ban }[icon];
-  const box = { plain: "", bad: "bg-bad-soft text-bad", memo: "bg-brand-soft text-on-soft" }[tone];
-  return (
-    <div className={`flex flex-col gap-1 ${tone === "plain" ? "" : `rounded-control px-3 py-2 ${box}`}`}>
-      <span className="small font-semibold lg:sr-only" style={tone === "plain" ? undefined : { color: "inherit" }}>
-        {label}
-      </span>
-      <span className="flex gap-2">
-        <Icon className="mt-[3px] size-5 shrink-0" strokeWidth={SW} aria-hidden />
-        <span className={tone === "plain" ? "" : "font-semibold"}>{children}</span>
-      </span>
     </div>
   );
 }

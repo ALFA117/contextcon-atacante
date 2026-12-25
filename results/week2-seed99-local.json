@@ -30,18 +30,18 @@
     "farmAccountsEntered": 2,
     "slowAttempts": 4,
     "stolen": 0,
-    "falseAlerts": 4,
-    "falseBlocks": 1,
-    "memoryReads": 116
+    "falseAlerts": 2,
+    "falseBlocks": 0,
+    "memoryReads": 117
   },
   "remember": {
     "farmFirstBlock": 1,
     "farmAccountsEntered": 0,
     "slowAttempts": 0,
     "stolen": 0,
-    "falseAlerts": 4,
-    "falseBlocks": 1,
-    "memoryReads": 107
+    "falseAlerts": 2,
+    "falseBlocks": 0,
+    "memoryReads": 108
   },
   "decisions": [
     {

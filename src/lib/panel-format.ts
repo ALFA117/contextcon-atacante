@@ -72,7 +72,7 @@ const attackOutcome = (a: AttackOutcome): PanelAttackOutcome => ({
   stolen: a.stolen,
 });
 
-/** Una corrida para el panel. `explanations` son los textos del Investigador por evento (solo los de esta corrida). */
+/** Una corrida para el panel. `explanations` son los textos del paso explicador por evento (solo los de esta corrida). */
 export function toPanelRun(run: RunResult, m: Metrics, explanations: Record<number, string> = {}): PanelRun {
   const decisions: PanelDecision[] = [];
   const allowed: Allowed[] = [];

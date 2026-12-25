@@ -60,6 +60,14 @@ describe("agentes sobre Meko (contrato simulado)", () => {
     expect(meko.calls.filter(([n]) => n === "memory_search").length).toBe(viaMeko.memory.reads);
   });
 
+  it("la IP y si era de casa viajan con la señal de aparato nuevo a Meko y vuelven al recordarla", async () => {
+    const memory = await MekoMemory.open(new FakeMeko(), "prueba");
+    const s = { id: "s1-5-new_device", kind: "new_device" as const, severity: 1 as const, agent: "vigilante-dispositivos" as const, seq: 5, ts: "2027-01-04T12:00:00.000Z", userId: "u1", entities: ["user:u1", "device:dev-123"], text: "La cuenta u1 entró con un aparato nuevo (dev-123) desde CDMX, IP 189.4.4.4.", ip: "189.4.4.4", homeIp: true };
+    await memory.write(s);
+    const [back] = await memory.recall(["user:u1", "ip:9.9.9.9", "subnet:9.9.9", "device:dev-123"], 6);
+    expect(back).toMatchObject({ ip: "189.4.4.4", homeIp: true });
+  });
+
   it("guarda los patrones en su propio datapack, sin duplicarlos, y los recuerda", async () => {
     const meko = new FakeMeko();
     const patterns = confirmPatterns(week1, await runStream(week1, new LocalSharedMemory()), "semana 1");

@@ -30,7 +30,7 @@ describe("corridas del selector", () => {
     const s7 = load("public/runs/seed-7.json");
     const s1337 = load("public/runs/seed-1337.json");
     expect([s7.seed, s7.source.meko, s7.shared.metrics.blockedInTime, s7.shared.metrics.stolen, s7.shared.metrics.falseAlerts]).toEqual([7, false, 5, 0, 1]);
-    expect([s1337.seed, s1337.source.meko, s1337.shared.metrics.blockedInTime, s1337.shared.metrics.stolen, s1337.shared.metrics.falseAlerts]).toEqual([1337, false, 4, 4500, 8]);
+    expect([s1337.seed, s1337.source.meko, s1337.shared.metrics.blockedInTime, s1337.shared.metrics.stolen, s1337.shared.metrics.falseAlerts]).toEqual([1337, false, 4, 4500, 3]);
     expect(s7.isolated.metrics.blockedInTime).toBe(2);
   });
 

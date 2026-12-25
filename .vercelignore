@@ -6,3 +6,12 @@
 /data
 /results/*-local*
 video/
+*.pem
+*.log
+/test-results
+/playwright-report
+/coverage
+*.tsbuildinfo
+/results/*-[0-9][0-9]*.*
+!/results/robustness-*.json
+!/results/meko-evidence-*.json

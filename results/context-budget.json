@@ -69,7 +69,7 @@
         "withIndex": {
           "searches": 105,
           "decisions": 105,
-          "alerts": 2,
+          "alerts": 1,
           "blocks": 11,
           "prevented": 218,
           "stolen": 0
@@ -77,7 +77,7 @@
         "withoutIndex": {
           "searches": 210,
           "decisions": 126,
-          "alerts": 2,
+          "alerts": 1,
           "blocks": 11,
           "prevented": 218,
           "stolen": 0
@@ -129,7 +129,7 @@
         "withIndex": {
           "searches": 103,
           "decisions": 103,
-          "alerts": 8,
+          "alerts": 3,
           "blocks": 10,
           "prevented": 210,
           "stolen": 4500
@@ -137,7 +137,7 @@
         "withoutIndex": {
           "searches": 238,
           "decisions": 128,
-          "alerts": 8,
+          "alerts": 3,
           "blocks": 10,
           "prevented": 210,
           "stolen": 4500

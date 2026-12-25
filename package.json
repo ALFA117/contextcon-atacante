@@ -9,6 +9,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "meko:smoke": "tsx --env-file=.env.local scripts/meko-smoke.mts",
+    "meko:evidence": "tsx --env-file=.env.local scripts/meko-evidence.ts",
     "data:gen": "tsx scripts/generate-data.ts",
     "run:compare": "tsx --env-file-if-exists=.env.local scripts/run.ts",
     "run:explain": "tsx --env-file=.env.local scripts/explain-official.ts",

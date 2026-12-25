@@ -77,6 +77,13 @@ describe("vigilante de inicios de sesión", () => {
 });
 
 describe("vigilante de dispositivos", () => {
+  /** Una semana de accesos normales de una cuenta: su propio aparato, siempre desde su IP. */
+  const live = (w: DeviceWatcher, userId: string, ip: string) => {
+    for (let d = 8; d > 1; d--) w.observe(ev(-d * 24 * H, { userId, deviceId: `dev-${userId}`, ip }));
+  };
+  /** Puntos del aviso de aparato compartido cuando u3 entra con él. */
+  const sharedBy = (w: DeviceWatcher, min: number, deviceId: string, ip: string) => w.observe(ev(min, { userId: "u3", deviceId, ip })).find((s) => s.kind === "device_shared")?.severity;
+
   it("aprende los aparatos de los primeros 6 accesos; desde el 7.º, uno desconocido es nuevo", () => {
     const w = new DeviceWatcher();
     for (let i = 0; i < 6; i++) expect(kinds(w, ev(i * H, { deviceId: `dev-${i}` }))).toEqual([]);
@@ -87,9 +94,82 @@ describe("vigilante de dispositivos", () => {
 
   it("aparato compartido: 3 cuentas dentro de 2 horas; con 2 no", () => {
     const w = new DeviceWatcher();
-    expect(kinds(w, ev(0, { userId: "u1", deviceId: "dev-x" }))).toEqual([]);
-    expect(kinds(w, ev(30, { userId: "u2", deviceId: "dev-x" }))).toEqual([]);
-    expect(w.observe(ev(2 * H - 1, { userId: "u3", deviceId: "dev-x" }))).toMatchObject([{ kind: "device_shared", severity: 3 }]);
+    expect(kinds(w, ev(0, { userId: "u1", deviceId: "dev-x", ip: "189.1.1.1" }))).toEqual([]);
+    expect(kinds(w, ev(30, { userId: "u2", deviceId: "dev-x", ip: "189.2.2.2" }))).toEqual([]);
+    expect(w.observe(ev(2 * H - 1, { userId: "u3", deviceId: "dev-x", ip: "189.3.3.3" }))).toMatchObject([{ kind: "device_shared", severity: 3 }]);
+  });
+
+  it("aparato compartido desde la IP de casa de las tres cuentas (una tableta familiar): 2 puntos, no 3", () => {
+    const w = new DeviceWatcher();
+    for (const u of ["u1", "u2", "u3"]) live(w, u, "189.4.4.4"); // su casa
+    w.observe(ev(0, { userId: "u1", deviceId: "dev-x", ip: "189.4.4.4" }));
+    w.observe(ev(20, { userId: "u2", deviceId: "dev-x", ip: "189.4.4.4" }));
+    const signals = w.observe(ev(40, { userId: "u3", deviceId: "dev-x", ip: "189.4.4.4" }));
+    const s = signals.find((x) => x.kind === "device_shared")!;
+    expect(s).toMatchObject({ severity: 2, ip: "189.4.4.4" });
+    expect(s.text).toContain("familia");
+  });
+
+  it("desde una sola IP que ninguna cuenta había usado (un proxy de la banda): 3 puntos", () => {
+    const w = new DeviceWatcher();
+    ["u1", "u2", "u3"].forEach((u, i) => live(w, u, `189.4.4.${i}`));
+    w.observe(ev(0, { userId: "u1", deviceId: "dev-x", ip: "187.190.44.21" }));
+    w.observe(ev(20, { userId: "u2", deviceId: "dev-x", ip: "187.190.44.21" }));
+    expect(sharedBy(w, 40, "dev-x", "187.190.44.21")).toBe(3);
+  });
+
+  it("entrar antes por el proxy con aparatos desechables no lo vuelve la casa de las víctimas, ni entrando dos veces", () => {
+    const w = new DeviceWatcher();
+    ["u1", "u2", "u3"].forEach((u, i) => live(w, u, `189.4.4.${i}`));
+    for (const min of [-900, -840]) for (const u of ["u1", "u2", "u3"]) w.observe(ev(min, { userId: u, deviceId: `dev-desechable-${u}`, ip: "187.190.44.21" }));
+    const [s] = w.observe(ev(0, { userId: "u1", deviceId: "dev-x", ip: "187.190.44.21" }));
+    expect(s).toMatchObject({ kind: "new_device", homeIp: false });
+    w.observe(ev(20, { userId: "u2", deviceId: "dev-x", ip: "187.190.44.21" }));
+    expect(sharedBy(w, 40, "dev-x", "187.190.44.21")).toBe(3);
+  });
+
+  it("tampoco si la visita con el aparato desechable cae en los primeros 6 accesos de la víctima", () => {
+    const w = new DeviceWatcher();
+    ["u1", "u2", "u3"].forEach((u, i) => {
+      for (let d = 12; d > 7; d--) w.observe(ev(-d * 24 * H, { userId: u, deviceId: `dev-${u}`, ip: `189.4.4.${i}` }));
+      w.observe(ev(-7 * 24 * H, { userId: u, deviceId: `dev-desechable-${u}`, ip: "187.190.44.21" })); // su sexto acceso
+    });
+    w.observe(ev(0, { userId: "u1", deviceId: "dev-x", ip: "187.190.44.21" }));
+    w.observe(ev(20, { userId: "u2", deviceId: "dev-x", ip: "187.190.44.21" }));
+    expect(sharedBy(w, 40, "dev-x", "187.190.44.21")).toBe(3);
+  });
+
+  it("hasta 5 cuentas puede ser una familia; con la sexta el mismo aparato ya es una granja, aunque todas estén en su casa", () => {
+    const w = new DeviceWatcher();
+    const users = ["u1", "u2", "u4", "u5", "u3", "u6"];
+    for (const u of users) live(w, u, "189.4.4.4");
+    const points = users.map((userId, i) => w.observe(ev(i * 10, { userId, deviceId: "dev-x", ip: "189.4.4.4" })).find((s) => s.kind === "device_shared")?.severity);
+    expect(points).toEqual([undefined, undefined, 2, 2, 2, 3]);
+  });
+
+  it("cuentas mula que solo comparten aparatos no tienen casa, aunque lleven muchos días entrando desde la misma IP", () => {
+    const w = new DeviceWatcher();
+    for (let day = 0; day < 10; day++)
+      for (const device of ["dev-x", "dev-y"]) {
+        (day % 2 ? ["u1", "u2"] : ["u2", "u1"]).forEach((u, i) => w.observe(ev(day * 24 * H + i * 10, { userId: u, deviceId: device, ip: "187.190.44.21" })));
+        expect(sharedBy(w, day * 24 * H + 30, device, "187.190.44.21")).toBe(3);
+      }
+  });
+
+  it("cuentas nuevas (mulas) en un mismo aparato y una sola IP: siguen en 3, no bajan a 2", () => {
+    const w = new DeviceWatcher();
+    w.observe(ev(0, { userId: "m1", deviceId: "dev-x", ip: "187.190.44.21" }));
+    w.observe(ev(10, { userId: "m2", deviceId: "dev-x", ip: "187.190.44.21" }));
+    expect(w.observe(ev(20, { userId: "m3", deviceId: "dev-x", ip: "187.190.44.21" }))).toMatchObject([{ kind: "device_shared", severity: 3 }]);
+  });
+
+  it("el aparato nuevo guarda la IP aparte: no es una entidad con la que se busque en la memoria", () => {
+    const w = new DeviceWatcher();
+    for (let i = 6; i > 0; i--) w.observe(ev(-i * 24 * H, { userId: "u1", deviceId: "dev-a" }));
+    const [s] = w.observe(ev(7 * 60, { userId: "u1", deviceId: "dev-nuevo", ip: "189.7.7.7" }));
+    expect(s).toMatchObject({ kind: "new_device", ip: "189.7.7.7", homeIp: false, entities: ["user:u1", "device:dev-nuevo"] });
+    const [home] = w.observe(ev(8 * 60, { userId: "u1", deviceId: "dev-otro" })); // desde la IP de siempre
+    expect(home).toMatchObject({ kind: "new_device", ip: "189.1.1.1", homeIp: true });
   });
 
   it("la memoria propia del vigilante dura 2 horas: lo de antes ya no cuenta, salvo con una ventana más larga", () => {
@@ -122,5 +202,13 @@ describe("vigilante de comportamiento", () => {
     const later = new BehaviorWatcher();
     later.observe(ev(0, { type: "password_change", userId: "u2" }));
     expect(kinds(later, ev(61, { type: "payout", userId: "u2", amount: 9000 }))).toEqual([]);
+  });
+
+  it("cada retiro dentro de la hora recibe su propia señal (el Investigador ya no reusa la de otro retiro)", () => {
+    const w = new BehaviorWatcher();
+    w.observe(ev(0, { type: "password_change" }));
+    expect(kinds(w, ev(20, { type: "payout", amount: 1000 }))).toEqual(["payout_after_change"]);
+    expect(kinds(w, ev(50, { type: "payout", amount: 1000 }))).toEqual(["payout_after_change"]);
+    expect(kinds(w, ev(70, { type: "payout", amount: 1000 }))).toEqual([]);
   });
 });

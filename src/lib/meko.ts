@@ -1,3 +1,5 @@
+// Typed client for Meko's MCP server. It reconnects and retries network failures (up to 3 attempts, 30 s each) and throws on
+// the errors Meko returns inside a normal response ({ error }), so a write that was rejected never goes unnoticed.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
@@ -12,8 +14,12 @@ export const MEKO_AGENT_ID = "contextcon:atacante";
 
 /** Meko devuelve algunos fallos como respuesta normal ({ error, detail }): sin esto se pierden en silencio. */
 export function assertOk(name: string, out: unknown) {
-  const error = (out as { error?: unknown } | null)?.error;
-  if (typeof error === "string" && error) throw new Error(`Meko ${name}: ${error} ${(out as { detail?: string }).detail ?? ""}`);
+  if (typeof out !== "object" || out === null) return;
+  const { error, status, detail } = out as { error?: unknown; status?: unknown; detail?: unknown };
+  const failed = error !== undefined && error !== null && error !== false && error !== "";
+  if (!failed && status !== "error") return;
+  const say = (v: unknown) => (typeof v === "string" ? v : v === undefined ? "" : JSON.stringify(v));
+  throw new Error(`Meko ${name}: ${failed ? say(error) : "status error"} ${say(detail)}`);
 }
 
 /**

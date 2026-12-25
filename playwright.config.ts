@@ -14,6 +14,15 @@ export default defineConfig({
   projects: [
     { name: "escritorio", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
     { name: "celular", use: { ...devices["Pixel 7"] } },
+    // Safari y Firefox pesan otra descarga: se piden con NAVEGADORES=todos y la CI los corre en su propio trabajo.
+    ...(process.env.NAVEGADORES === "todos"
+      ? [
+          { name: "safari", use: { ...devices["Desktop Safari"], viewport: { width: 1440, height: 900 } } },
+          { name: "iphone", use: { ...devices["iPhone 15"] } },
+          // Sin axe: el Firefox de Playwright se cierra durante ese análisis. La accesibilidad se mide en los otros cuatro.
+          { name: "firefox", grepInvert: /\(axe\)/, use: { ...devices["Desktop Firefox"], viewport: { width: 1440, height: 900 } } },
+        ]
+      : []),
   ],
   webServer: { command: `pnpm start -p ${PORT}`, port: PORT, reuseExistingServer: !process.env.CI, timeout: 60_000 },
 });

@@ -4,9 +4,11 @@ import { measure } from "./agents/metrics";
 import { runStream, type RunResult } from "./agents/pipeline";
 import type { TraceMeta } from "./agents/trace";
 import type { Decision, Entity, Signal } from "./agents/types";
+import { CLI } from "./cli-i18n";
 import { generateDataset } from "./data/generator";
 import type { AuthEvent, Dataset } from "./data/types";
 import { money } from "./format";
+import type { Lang } from "./i18n";
 
 // ¿Cuánto contexto hace falta? Mide en local, sin Meko ni Groq, el tamaño de lo que leen los agentes en la semilla 42:
 // el flujo completo, la ventana propia de cada vigilante, las señales compartidas, lo que el Investigador recupera por
@@ -152,27 +154,26 @@ export async function contextBudget({ official, traces }: ContextBudgetInput) {
 export type ContextBudget = Awaited<ReturnType<typeof contextBudget>>;
 
 /** El resumen que imprime `pnpm run:context`. */
-export function contextSummary(b: ContextBudget): string[] {
+export function contextSummary(b: ContextBudget, lang: Lang): string[] {
+  const t = CLI[lang].context;
   const n = (x: number) => x.toLocaleString("en-US");
   const r = b.recall;
   return [
-    `Presupuesto de contexto · semilla ${b.seed} · en local, sin Meko ni Groq (tokens ≈ caracteres / 4)`,
+    t.title(b.seed),
     "",
-    `Flujo completo (${n(b.flow.events)} eventos en ${b.flow.hours} horas, sin la etiqueta attackId): ≈ ${n(b.flow.csv.tokens)} tokens en CSV y ≈ ${n(b.flow.json.tokens)} en JSON.`,
-    `Ventana propia de cada vigilante (${b.watcherWindow.hours} h): como mucho ${b.watcherWindow.maxEvents} eventos, ≈ ${n(b.watcherWindow.csv.tokens)} tokens en CSV.`,
-    `Señales compartidas en la memoria: ${b.signals.count}, ≈ ${n(b.signals.text.tokens)} tokens de texto.`,
-    `Recuperado por cada alerta o bloqueo explicado (${r.explained.decisions}): ${r.explained.meko.meanSignals} señales de promedio y ${r.explained.meko.maxSignals} como máximo en Meko; en local, ${r.explained.local.meanSignals} y ${r.explained.local.maxSignals}, ≈ ${r.explained.local.meanTokens} tokens de promedio y ≈ ${r.explained.local.maxTokens} como máximo.`,
-    `Recuperado por consulta en local (${r.allQueries.queries}): ${r.allQueries.meanSignals} señales de promedio y ${r.allQueries.maxSignals} como máximo (#${r.allQueries.maxSeq}), ≈ ${r.allQueries.meanTokens} tokens de promedio y ≈ ${r.allQueries.maxTokens} como máximo.`,
-    `Explicación de cada decisión (tokens reales de Groq): ${n(b.explanation.meanTokens)} de promedio, ${n(b.explanation.totalTokens)} en total (${n(b.explanation.inputTokens)} de entrada y ${n(b.explanation.outputTokens)} de salida).`,
+    t.flow(n(b.flow.events), b.flow.hours, n(b.flow.csv.tokens), n(b.flow.json.tokens)),
+    t.window(b.watcherWindow.hours, b.watcherWindow.maxEvents, n(b.watcherWindow.csv.tokens)),
+    t.signals(b.signals.count, n(b.signals.text.tokens)),
+    t.explained(r.explained.decisions, r.explained.meko, r.explained.local),
+    t.perQuery(r.allQueries),
+    t.explanation(n(b.explanation.meanTokens), n(b.explanation.totalTokens), n(b.explanation.inputTokens), n(b.explanation.outputTokens)),
     "",
-    "Índice local de entidades con señales (solo las llaves; el contenido se lee de la memoria):",
+    t.index,
     ...b.index.seeds.map(
       (x) =>
-        `  semilla ${x.seed}: ${x.withIndex.searches} búsquedas con el índice y ${x.withoutIndex.searches} sin él. ` +
-        (x.sameDecisions
-          ? `Mismas alertas (${x.withIndex.alerts}), bloqueos (${x.withIndex.blocks}), eventos impedidos (${x.withIndex.prevented}) y dinero robado (${money(x.withIndex.stolen)})`
-          : "Cambian decisiones") +
-        `; de las ${x.extraSearches.count} búsquedas de más, ${x.extraSearches.foundNothing} no encuentran nada y ${x.extraSearches.gaveDecision} dan una decisión${x.extraDecisions.allAllowWithZeroPoints ? " ALLOW de 0 puntos" : " nueva"}.`,
+        t.seed(x.seed, x.withIndex.searches, x.withoutIndex.searches) +
+        (x.sameDecisions ? t.same(x.withIndex.alerts, x.withIndex.blocks, x.withIndex.prevented, money(x.withIndex.stolen)) : t.changed) +
+        t.extra(x.extraSearches.count, x.extraSearches.foundNothing, x.extraSearches.gaveDecision, x.extraDecisions.allAllowWithZeroPoints),
     ),
   ];
 }

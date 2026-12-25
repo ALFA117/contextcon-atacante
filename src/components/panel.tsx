@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
-import { Check, Lock, Pause, Play, ShieldCheck, TriangleAlert } from "lucide-react";
+import { Check, Lock, Pause, Play, ShieldCheck, ShieldX, TriangleAlert, Undo2 } from "lucide-react";
+import { HOME } from "@/lib/home-i18n";
 import { DICT, forRun, type Dict, type Lang } from "@/lib/i18n";
 import { Swatch } from "./accounts-board";
 import { allowedOf, verdictOf } from "./decision-data";
@@ -13,7 +14,7 @@ import { Timeline } from "./panel-timeline";
 import { SignalGraph } from "./signal-graph";
 import { Footer, PanelSkeleton } from "./panel-footer";
 import { money, type PanelData } from "./panel-data";
-import { SW, seqFromHash, stateAt, view, when } from "./panel-state";
+import { SW, isPanelData, seqFromHash, stateAt, view, when } from "./panel-state";
 import { Button, Digits, EmptyState, ErrorState, Segmented, Switch, Toast } from "./ui";
 
 /* Corridas que se pueden repetir: la 42 es la corrida real en Meko; la 7 y la 1337, repeticiones locales con las mismas reglas. */
@@ -30,7 +31,7 @@ const SPEEDS = [
 ];
 
 /** Secciones que se pintan cuando llega la corrida: al cargar, el navegador todavía no puede desplazarse a ellas. */
-const LATE_SECTIONS = /^#(repeticion|ataques|decisiones|semana-2|semillas)$/;
+const LATE_SECTIONS = /^#(repeticion|ataques|decisiones|semana-2|semillas|intenta|revisa)$/;
 
 type Action = "BLOCK" | "ALERT" | "ALLOW";
 
@@ -70,40 +71,71 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
   const [selected, setSelected] = useState<number | null>(null);
   const [showAllowed, setShowAllowed] = useState(false);
   const [toast, setToast] = useState(false);
+  // `run` es el escenario a la vista; `want`, el que se pidió. Solo se cambia cuando sus datos ya llegaron: si la descarga
+  // tarda o falla, se sigue viendo el anterior con su botón, y no los datos de uno bajo el número de otro.
   const [run, setRun] = useState(0);
+  const [want, setWant] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
+  const loaded = useRef<number | null>(null);
+  // Lo que decidió el analista en esta visita: solo en memoria del navegador, se pierde al recargar.
+  const [review, setReview] = useState<Record<string, "confirmed" | "released">>({});
+  const a = HOME[lang].analyst;
 
   // Abrir un evento desde un enlace: la repetición va ahí y se elige su tarjeta; si es una permitida, se muestran las permitidas.
   const openSeq = useCallback((d: PanelData, s: number) => {
     setPlaying(false);
+    setToast(false);
     setCursor(s);
     setSelected(s);
     if (!d.shared.decisions.some((x) => x.seq === s) && allowedOf(d).items.some((a) => a.seq === s)) setShowAllowed(true);
   }, []);
 
   useEffect(() => {
+    // Volver al que ya está a la vista no se descarga otra vez: sin red fallaría aunque los datos ya estén aquí.
+    if (loaded.current === want) return;
     let alive = true;
-    fetch(RUNS[run].url)
+    fetch(RUNS[want].url)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(base.error.status(r.status)))))
       .then((d: PanelData) => {
         if (!alive) return;
+        if (!isPanelData(d)) throw new Error(base.error.badShape);
+        // En la primera carga la selección la pone el enlace #evento-N; después, un escenario nuevo empieza limpio.
+        const first = loaded.current === null;
+        if (!first) {
+          setPlaying(false);
+          setToast(false);
+          setSelected(null);
+          if (location.hash.startsWith("#evento-")) history.replaceState(null, "", location.pathname);
+        }
+        loaded.current = want;
         setData(d);
-        const s = run === 0 ? seqFromHash(d) : null;
+        setRun(want);
+        const s = first && want === 0 ? seqFromHash(d) : null;
+        // La repetición arranca en el estado final: los dos tableros ya muestran cómo termina.
         if (s !== null) openSeq(d, s);
+        else setCursor(d.events.length - 1);
       })
-      .catch((e: Error) => alive && setError(e.message === "Failed to fetch" ? base.error.offline : e.message));
+      // Sin red, fetch lanza TypeError con un texto distinto en cada navegador («Failed to fetch», «Load failed»…), y un wifi
+      // que pide iniciar sesión responde con una página web, no con la corrida (SyntaxError; en Safari es un DOMException con
+      // ese nombre, y por eso se compara el nombre y no la clase).
+      .catch((e: Error) => {
+        if (!alive) return;
+        const why = e instanceof TypeError ? base.error.offline : e.name === "SyntaxError" ? base.error.notJson : e.message;
+        if (loaded.current === null) setError(why);
+        else setNotice(why);
+      });
     return () => {
       alive = false;
     };
-  }, [attempt, base, run, openSeq]);
+  }, [attempt, base, want, openSeq]);
 
   const pickRun = (i: number) => {
-    if (i === run) return;
-    setPlaying(false);
-    setCursor(-1);
-    setSelected(null);
-    if (location.hash.startsWith("#evento-")) history.replaceState(null, "", location.pathname);
-    setRun(i);
+    setNotice(null);
+    setWant(i);
+    // Pedir otra vez el que falló: `want` no cambia, así que lo que reintenta es `attempt`.
+    if (i === want && i !== run) setAttempt((n) => n + 1);
   };
+  const loadingRun = want !== run && !notice;
 
   const iso = useMemo(() => (data ? view(data, data.isolated) : null), [data]);
   const sha = useMemo(() => (data ? view(data, data.shared) : null), [data]);
@@ -155,12 +187,15 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
   }, [data, openSeq]);
 
   const acc = useRef(0);
+  const dragging = useRef(false);
   useEffect(() => {
     if (!playing || !data) return;
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
-      acc.current += ((now - last) / 1000) * SPEEDS[speed].perSec;
+      // Con la pestaña oculta el navegador detiene los cuadros: al volver se sigue donde iba, sin saltarse lo que faltaba ver.
+      // Mientras se arrastra la línea de tiempo manda el dedo: la repetición espera.
+      if (!dragging.current) acc.current += (Math.min(now - last, 250) / 1000) * SPEEDS[speed].perSec;
       last = now;
       const step = Math.floor(acc.current);
       if (step > 0) {
@@ -186,8 +221,17 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
     return () => clearTimeout(t);
   }, [toast]);
 
+  const seek = (c: number) => {
+    setToast(false);
+    setCursor(c);
+  };
+  const drag = useCallback((on: boolean) => {
+    dragging.current = on;
+  }, []);
+
   const toggle = useCallback(() => {
     if (done) setCursor(-1);
+    setToast(false);
     setPlaying((p) => !p);
   }, [done]);
 
@@ -204,19 +248,33 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
     return () => window.removeEventListener("keydown", onKey);
   }, [toggle]);
 
+  // Las secciones de después (semana 2, 200 corridas, «Intenta robar», «Revísalo») no dependen de la corrida:
+  // se pintan también mientras carga o si falla, así quedan en el HTML del servidor.
   if (error)
     return (
-      <ErrorState
-        cause={t.error.cause(error)}
-        fix={t.error.fix}
-        labels={t.error}
-        onRetry={() => {
-          setError(null);
-          setAttempt((a) => a + 1);
-        }}
-      />
+      <>
+      {/* Con su id, para que «Repetición» en la barra siga llevando a algún lado. */}
+      <section id="repeticion" aria-label={t.player.title}>
+        <ErrorState
+          cause={t.error.cause(error)}
+          fix={t.error.fix}
+          labels={t.error}
+          onRetry={() => {
+            setError(null);
+            setAttempt((a) => a + 1);
+          }}
+        />
+      </section>
+      {after}
+      </>
     );
-  if (!data || !iso || !sha || !allowed) return <PanelSkeleton t={t} />;
+  if (!data || !iso || !sha || !allowed)
+    return (
+      <>
+        <PanelSkeleton t={t} />
+        {after}
+      </>
+    );
 
   // Antes de darle play, ataques y decisiones muestran la corrida completa para que la página nunca se vea vacía.
   const shown = cursor < 0 ? total - 1 : cursor;
@@ -246,7 +304,7 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
   if (!card && lastAllowed) card = { kind: "allowed", a: lastAllowed, rebuilt: allowed.rebuilt };
   const firstItem = Math.min(sha.run.decisions[0]?.seq ?? Infinity, showAllowed ? (allowed.items[0]?.seq ?? Infinity) : Infinity);
   // En pantallas bajas o angostas los dos tableros no caben con los controles: lo robado se repite junto a la línea de tiempo.
-  const tally = cursor < 0 ? { label: t.player.atEnd, iso: endIso, sha: endSha } : { label: t.player.soFar, iso: isoState.stolen, sha: shaState.stolen };
+  const tally = cursor < 0 || done ? { label: t.player.atEnd, iso: endIso, sha: endSha } : { label: t.player.soFar, iso: isoState.stolen, sha: shaState.stolen };
 
   return (
     <>
@@ -262,13 +320,21 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
               <span className="font-semibold" aria-hidden>
                 {t.player.run}
               </span>
-              <Segmented label={t.player.run} value={run} onChange={pickRun} options={RUNS.map((r, i) => ({ value: i, label: t.player.runLabel(r.seed) }))} />
-              <p className="small min-w-[16rem] flex-1" aria-live="polite">
-                {data.source.meko ? t.player.runMeko(data.shared.decisions.length, data.shared.metrics.decisions) : t.player.runLocal}
+              <Segmented label={t.player.run} value={run} onChange={pickRun} options={RUNS.map((r, i) => ({ value: i, label: t.player.runLabel(i + 1) }))} />
+              <p className="small min-w-[16rem] flex-1" aria-live="polite" aria-busy={loadingRun || undefined}>
+                {loadingRun ? `${t.player.loadingRun(want + 1)}…` : data.source.meko ? t.player.runMeko(data.events.length.toLocaleString("en-US"), data.shared.metrics.decisions, data.shared.decisions.length) : t.player.runLocal(data.seed)}
               </p>
             </div>
+            {notice && (
+              <div role="alert" className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <p className="small min-w-[14rem] flex-1 text-ink">
+                  <b className="font-semibold text-bad">{t.error.runTitle(want + 1)}</b> {t.error.runKeep(notice, run + 1)}
+                </p>
+                <Button onClick={() => pickRun(want)}>{t.error.retry}</Button>
+              </div>
+            )}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
-              <Button variant="primary" onClick={toggle} className="min-w-[150px] max-sm:w-full" icon={playing ? <Pause className="size-5" fill="currentColor" strokeWidth={0} aria-hidden /> : <Play className="size-5" fill="currentColor" strokeWidth={0} aria-hidden />}>
+              <Button variant="primary" onClick={toggle} className="min-w-[150px] max-sm:w-full max-[359px]:px-3" icon={playing ? <Pause className="size-5 shrink-0" fill="currentColor" strokeWidth={0} aria-hidden /> : <Play className="size-5 shrink-0" fill="currentColor" strokeWidth={0} aria-hidden />}>
                 {playing ? t.player.pause : done ? t.player.again : t.player.play}
               </Button>
               <Button
@@ -286,6 +352,7 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
                 variant="ghost"
                 onClick={() => {
                   setPlaying(false);
+                  setToast(false);
                   setCursor(-1);
                   setSelected(null);
                 }}
@@ -301,7 +368,7 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
               </div>
             </div>
             <div className="mt-3">
-              <Timeline data={data} cursor={cursor} onSeek={(c) => setCursor(c)} t={t} />
+              <Timeline data={data} cursor={cursor} onSeek={seek} onDrag={drag} t={t} />
             </div>
             <div className="small flex flex-wrap items-start justify-between gap-x-8 gap-y-2">
               {/* A menos de 360 px estos dos renglones cambian de alto con los dígitos: se reserva el máximo para que nada salte. */}
@@ -347,7 +414,7 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
           <h2 id="dec-title" className="h2">
             {t.decisions.title}
           </h2>
-          <p className="lead mt-4 max-w-[56ch]">{t.decisions.sub}</p>
+          <p className="lead mt-4 max-w-[62ch]">{a.who}</p>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2">
             <Switch
               checked={showAllowed}
@@ -416,20 +483,29 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
                       <div className="mt-5">
                         <SignalGraph t={t.graph} data={data} d={card.d} />
                       </div>
-                      <ul className="small mt-5 hidden flex-wrap gap-x-8 gap-y-2 sm:flex">
-                        <li className="flex items-center gap-2.5">
-                          <span className="h-[3px] w-5 rounded-full bg-ink" aria-hidden /> {t.graph.plain}
-                        </li>
-                        <li className="flex items-center gap-2.5">
-                          <span className="h-[3px] w-5 rounded-full bg-brand" aria-hidden /> {t.graph.remembered}
-                        </li>
-                      </ul>
                     </div>
+                  )}
+                  {card.kind === "flagged" && (
+                    <AnalystReview
+                      a={a}
+                      action={card.d.action}
+                      state={review[`${data.seed}-${card.d.seq}`]}
+                      onChange={(v) => setReview((r) => {
+                        const key = `${data.seed}-${card.d.seq}`;
+                        const next = { ...r };
+                        if (v) next[key] = v;
+                        else delete next[key];
+                        return next;
+                      })}
+                    />
                   )}
                 </motion.div>
               )}
             </div>
           )}
+          <p className="small mt-8 max-w-[70ch]">
+            {a.own} <code className="font-mono text-[14px] text-ink">pnpm run:compare --events {lang === "es" ? "archivo.json" : "file.json"}</code>
+          </p>
         </div>
       </section>
 
@@ -446,5 +522,51 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
         </p>
       </Toast>
     </>
+  );
+}
+
+/** Confirmar o liberar una alerta o un bloqueo, como haría el analista. No se guarda: es solo para mostrar el flujo. */
+function AnalystReview({ a, action, state, onChange }: { a: (typeof HOME)["es"]["analyst"]; action: Action; state?: "confirmed" | "released"; onChange: (v: "confirmed" | "released" | null) => void }) {
+  // Los botones se cambian por otros: tras cada clic el foco pasa al botón nuevo para no perderse en <body>.
+  const box = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!moved.current) return;
+    moved.current = false;
+    box.current?.querySelector<HTMLButtonElement>("button")?.focus();
+  }, [state]);
+  const pick = (v: "confirmed" | "released" | null) => {
+    moved.current = true;
+    onChange(v);
+  };
+  const text = state === "confirmed" ? a.confirmed : state === "released" ? (action === "BLOCK" ? a.releasedBlock : a.released) : "";
+  return (
+    <div ref={box} className="mt-8 flex flex-col gap-3 border-t border-line pt-6">
+      {/* Región viva siempre montada: el lector anuncia el cambio aunque el aviso visible aparezca nuevo. */}
+      <p role="status" className="sr-only">
+        {text}
+      </p>
+      {state ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <p aria-hidden className={`flex items-center gap-2 font-semibold ${state === "confirmed" ? "text-bad" : "text-ink"}`}>
+            {state === "confirmed" ? <ShieldX className="size-5" strokeWidth={SW} aria-hidden /> : <ShieldCheck className="size-5" strokeWidth={SW} aria-hidden />}
+            {text}
+          </p>
+          <Button variant="ghost" icon={<Undo2 className="size-5" strokeWidth={SW} aria-hidden />} onClick={() => pick(null)}>
+            {a.undo}
+          </Button>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-3">
+          <Button variant="primary" icon={<ShieldX className="size-5" strokeWidth={SW} aria-hidden />} onClick={() => pick("confirmed")}>
+            {a.confirm}
+          </Button>
+          <Button icon={<ShieldCheck className="size-5" strokeWidth={SW} aria-hidden />} onClick={() => pick("released")}>
+            {a.release}
+          </Button>
+        </div>
+      )}
+      <p className="small">{a.local}</p>
+    </div>
   );
 }

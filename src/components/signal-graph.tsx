@@ -6,7 +6,7 @@ const W = 720;
 const Y = 78; // renglón del evento
 const GAP = 30;
 
-/* Una decisión a la vez: arriba, los datos del evento; en verde, las otras cuentas que la memoria le recordó. */
+/* Una decisión a la vez: arriba, los datos del evento; con línea punteada, las otras cuentas que la memoria le recordó. */
 export function SignalGraph({ t, data, d }: { t: Dict["graph"]; data: PanelData; d: PanelDecision }) {
   const e = data.events[d.seq];
   const net = e[6].split(".").slice(0, 3).join(".");
@@ -53,7 +53,7 @@ export function SignalGraph({ t, data, d }: { t: Dict["graph"]; data: PanelData;
         const mid = from + (X.user - from) * 0.45;
         return (
           <g key={u}>
-            <path d={`M${from},${Y} C${from + 8},${y} ${mid - 40},${y} ${mid + 20},${y} L${X.user},${y}`} fill="none" strokeWidth={1.75} className="stroke-brand" />
+            <path d={`M${from},${Y} C${from + 8},${y} ${mid - 40},${y} ${mid + 20},${y} L${X.user},${y}`} fill="none" strokeWidth={1.75} strokeDasharray="6 4" className="stroke-brand" />
             <circle cx={X.user} cy={y} r={5.5} className="fill-brand" />
             <text x={X.user + 16} y={y + 5} className="fill-brand text-[15px] font-semibold">
               {u}
@@ -74,6 +74,16 @@ export function SignalGraph({ t, data, d }: { t: Dict["graph"]; data: PanelData;
         </g>
       ))}
     </svg>
+    <ul className="small mt-5 hidden flex-wrap gap-x-8 gap-y-2 sm:flex">
+      <li className="flex items-center gap-2.5">
+        <span className="h-[3px] w-5 rounded-full bg-ink" aria-hidden /> {t.plain}
+      </li>
+      {links.length > 0 && (
+        <li className="flex items-center gap-2.5">
+          <span className="w-6 border-t-2 border-dashed border-brand" aria-hidden /> {t.remembered}
+        </li>
+      )}
+    </ul>
     </>
   );
 }

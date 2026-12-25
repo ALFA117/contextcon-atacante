@@ -2,7 +2,7 @@
 
 Texto listo para copiar en el formulario de ContextCon. Cada campo va en **inglés**, porque los jueces son internacionales. Debajo de cada uno hay una nota en español con lo que dice o qué falta.
 
-Antes de enviar, sustituye los dos marcadores `⟨…⟩`: el link del video y el PDF. Si algún campo tiene límite de caracteres, recorta primero la lista «How far ahead each attack was stopped» y los párrafos «Context budget» y «Under the hood»: los tres están completos en el README.
+Antes de enviar, sustituye los dos marcadores `⟨…⟩`: el link del video y el PDF. Si algún campo tiene límite de caracteres, conserva «For judges, in 30 seconds» y «Why this is a best use of shared memory», y recorta desde abajo: todo está completo en el README.
 
 ---
 
@@ -33,68 +33,65 @@ Slides (PDF): ⟨attach docs/mou-memory-slides.pdf⟩
 
 ## Description
 ```
-Fraud teams already run several detection agents: one watches logins, one watches devices, one watches account behavior. Each one lives in its own silo with a short context window, and patient attackers exploit exactly that: one failed attempt every two hours, from rotating IPs, across twenty accounts. Inside any single window there is only one harmless-looking event.
+FOR JUDGES, IN 30 SECONDS
+Problem: a patient thief tries one password every two hours, on twenty accounts. Each fraud agent only connects its own last 2 hours, so nobody sees the attack.
+Why it matters: in 2025, the FBI's IC3 received about 4,700 account takeover complaints, with US$359.7 million in reported losses (FBI IC3, 2025 Annual Report, p. 12).
+Why it is hard: every step looks normal on its own, the clues are hours, accounts and agents apart, and freezing an honest customer is also a failure.
+What we built: four agents that share one memory in Meko. Same agents, same rules, same 2-hour window; only the memory changes.
+Result on a real Meko run (1,998 synthetic events, 5 hidden attacks, amounts in Mexican pesos):
+- Attacks stopped before any money left: 2 of 5 alone, 5 of 5 with Meko
+- Money stolen: $84,500 alone, $0 with Meko
+- Cost: 1 false alert, no honest customer frozen
+Proof that sharing is what matters: over 200 more simulated runs with a local shared memory, agents alone that remember all 3 days still lose $45,127 on average. With shared memory, $470.
 
-Mou Memory gives those agents one shared memory, built on Meko. Three watchers (login, device, behavior) write every suspicious signal to Meko; normal events are never stored (75 signals from 71 of the 1,998 events). Before deciding ALLOW, ALERT or BLOCK, an Investigator agent recalls everything Meko remembers about the IP, subnet, device and account. Each watcher still only remembers 2 hours on its own: anything older survives only because it is shared. ALERT is our middle tier, where a step-up check belongs: today it notifies an analyst and lets the event through; it does not challenge the user yet.
+WHY THIS IS A BEST USE OF SHARED MEMORY
+1. We ran the control. Giving each agent a longer memory is not enough: even with all 3 days, agents alone never stop the phishing takeover, because each one holds a different piece.
+2. Memory links attacks that look unrelated. The slow campaign returns almost two days after its first block, from a Mexican IP outside its blocked subnet, but with the phone of the device farm. Meko remembers that phone: it is one fraud ring, and the account is frozen 10 minutes before the withdrawal.
+3. Memory survives the week. Confirmed patterns go to a second datapack as collective memory. When the gang returns against different customers, the farm gets into 0 accounts instead of 2 (real Meko run, seed 7).
 
-The Investigator forgets victims, not attackers. A signal stops counting after 24 hours, except attacker evidence, which never expires: a stranger's failed password (it counts only against the IP and subnet it came from) and the history behind the slow-campaign and device-farm patterns.
+HOW IT WORKS
+Three watchers (login, device, behavior) write only suspicious signals to Meko: 75 signals from 1,998 events. Before deciding ALLOW, ALERT or BLOCK, the Investigator recalls what Meko knows about the account, IP, subnet and device. Each clue adds points: 3 is an alert, 4 is a block. Rules decide; a language model (gpt-oss-20b on Groq) only writes the explanation afterwards, so every decision can be audited.
 
-We test it on 1,998 synthetic login events with 50 users and 5 seeded attacks (credential stuffing, impossible travel, a device farm, a phishing takeover and a slow two-day campaign). The ground truth is hidden from the agents and used only to score: a test runs the whole stream with every label set to null and gets the same decisions. Then we run the exact same agents twice: once in silos and once with Meko. Only memory changes.
+The Investigator forgets victims, not attackers: a signal stops counting after 24 hours, except the evidence that points to the attacker. A remembered pattern never blocks anyone by itself; it always needs a signal from today.
 
-Result on a real Meko run (seed 42, amounts in MXN):
-- Attacks stopped before any money left: 2 of 5 in silos, 5 of 5 with Meko.
-- Money stolen: $84,500 in silos, $0 with Meko.
-- Cost: 1 false alert, 0 legitimate users frozen, 105 memory searches for the whole run. Replayed locally without keys (pnpm run:compare 42), with a memory that returns every stored signal, it gives 2 false alerts: the extra one (#1771) needs two signals from about 8 hours earlier, and in the Meko run memory_search returned at most one of them.
+WHO USES IT
+The risk team at a fintech, a neobank or a wallet. The analyst opens an alert or a block, sees which clues counted, which agent saw them and which were remembered from Meko, and opens the trace. In the demo, Confirm fraud and Release only act in that browser and save nothing.
 
-How far ahead each attack was stopped (seed 42: first step → block → first withdrawal, then the attacker's own steps, all customers' events and the time from the block to the withdrawal):
-- Credential stuffing: #308 → #313 → #343. 12 steps, 30 events, 19 min. Alone: same block.
-- Impossible travel: #719 → #719 → #726. 2 steps, 7 events, 10 min. Alone: same block.
-- Device farm: #659 → #676 → #679. 1 step, 3 events, 7 min. Alone: missed, $12,500 stolen.
-- Phishing takeover: #1368 → #1370 → #1372. 2 steps, 2 events, 6 min. Alone: alert only, $45,000 stolen.
-- Slow campaign: #47 → #456 → #1657. Identified 17 steps, 1,201 events and 45.6 h ahead, when its subnet is blocked. Almost two days later it returns from a Mexican IP outside that subnet, reusing the device farm's device (one fraud ring): the farm memory freezes the account at #1653, 1 step, 4 events and 10 min before the withdrawal. Alone: missed, $27,000 stolen.
+WHAT IT COSTS AND WHERE IT FAILS
+Over the 200 local runs, shared memory stops 4.9 of 5 attacks on average, raises 1.4 false alerts per run, and in 12 of 200 runs an honest customer is frozen. On real Meko we ran 3 seeds: stolen money drops from $251,000 to $4,500 (-98%). In one seed the farm takes $4,500 before its third sighting as a new device. All events are synthetic.
 
-Across 3 seeds on real Meko, all 5 attacks are detected every time, and the money stolen drops from $251,000 to $4,500 (-98%). In one seed the device farm gets $4,500 out before its third sighting as a new device, which is the first moment memory can recognize it. We report that instead of hiding it.
-
-Three runs could be luck, so we repeated the experiment on 200 new seeds that were never used to tune the rules (local shared memory with exact recall, same rules, not Meko). Average per run: 2.0 of 5 attacks stopped and $85,097 stolen in silos; 4.9 of 5 and $470 with shared memory. We also ran a control: silos that remember all 3 days instead of 2 hours. They still lose $45,127 and never stop the phishing takeover, because each agent holds a different piece. Sharing is what matters, not just a longer memory. The price is 2.2 false alerts per run, and in 6 of 200 runs an honest customer is frozen.
-
-Then the gang comes back. In week 2, with different customers and traffic, the same attackers reuse their device and subnet. Confirmed patterns from week 1 live in a second datapack as collective memory. On a real Meko run, the farm gets into 0 accounts instead of 2, and the slow campaign tries 0 passwords instead of 4. A memory alone never blocks anyone: it takes a signal from today too. If the gang does not return, remembering changes nothing.
-
-Rule-based agents decide; an LLM only explains. Every alert and block comes with a plain-language explanation written afterwards by gpt-oss-20b on Groq. It cites which agent saw what, at which event, and which pattern from our fraud guide in Meko's knowledge base applies. Signals that only exist because of shared memory are labeled "remembered from Meko". We publish the model's text unedited and it is sometimes wrong (three farm blocks cite the phishing pattern), so every card also lists the signals, points and source events behind the decision.
-
-Who uses it: a fraud analyst reviews each alert and block with its signals, source events and explanation, and decides whether to release the customer or confirm the case. The demo covers the review; release and confirm are not built yet. A regulator or auditor gets the incident report, checked by its SHA-256 hash, and the trace with its Meko ids.
-
-The live demo replays the 3 days side by side: agents alone on one side, agents with Meko on the other. Press "Jump to the end" to see the whole result in one click, then open any decision to read its explanation and see the memory graph that connects subnet, IP and device. Every moment has its own link, for example https://mou-memory.vercel.app/en#evento-1653 opens the slow attack's return with its explanation. The demo is available in English (/en) and Spanish (/). A seed selector also replays seeds 7 and 1337; those replays run locally with the same rules and are labeled as such. For a two-minute read without the video, the "How it works" page follows the device farm event by event: the same device hits three accounts in under three hours, agents alone forget the first one and lose $6,400, and Meko freezes the account seven minutes before the withdrawal.
-
-The demo is tested like a product: 40 end-to-end tests (Playwright, on desktop and phone, both languages, light and dark mode, with axe accessibility checks) run in CI on every push to main and on every pull request, and Lighthouse scores 100 in accessibility, best practices and SEO, and 96 to 100 in performance, on phone and desktop.
+TRY IT
+- https://mou-memory.vercel.app/en opens on the final result; every alert and block opens with its clues and trace.
+- https://mou-memory.vercel.app/en#intenta lets you be the thief: build an attack, choose the wait between moves and see who stops you. Same rules, with a local memory in your browser (Meko is not called).
+- https://mou-memory.vercel.app/en#evento-1653 is the return of the slow attack.
+- No keys needed: pnpm install, then pnpm run:compare 42 gives the same 12 alerts and blocks as the Meko run.
 ```
-> *Resumen: el problema de los silos; la solución (incluido que el Investigador olvida a la víctima y no al atacante, y que la ALERT es el nivel intermedio sin reto al usuario); cómo se midió; los números reales con cuántos pasos antes se frenó cada ataque (incluidos el regreso de la campaña lenta con el aparato de la granja, el caso en que la granja sí se lleva $4,500 y por qué la repetición local da 2 alertas falsas); que las reglas deciden y el modelo solo explica; quién lo usa, y cómo usar la demo.*
+> *Lo primero son 30 segundos de lectura: problema, por qué es difícil, qué se construyó y el resultado. Después va por qué merece «Best use of shared memory», cómo funciona, quién lo usa, qué cuesta y cómo probarlo. El detalle completo está en el README.*
 
 ## How we use Meko
 ```
-We use Meko end to end, and each part has a job:
+Every part has a job, and leaves evidence you can check:
 
-1. Memory (memory_add, memory_search): every signal from the 3 watchers, shared across agents and across the whole run, scoped by run_id. The watchers write and the Investigator reads for all of them, by IP, subnet, device and account. 75 signals written, 105 searches.
-2. Knowledge base (knowledgebase_upload_document, knowledgebase_search): our fraud-pattern guide. After each alert or block, the explanation step searches it and cites the pattern it finds; the guide does not decide anything. 7 searches.
-3. Hybrid retrieval: memory_search mixes vectors, keywords and an entity boost. Our query names the exact account, IP, subnet and device, and we keep only results that share one of them. knowledgebase_search is hybrid too: our query joins the signal names, most of which appear verbatim in the guide (like new_device), with a plain-language phrase.
-4. Conversations (conversation_create, conversation_add_message): one trace per alert and block with input, explanation, reasoning and plan. 12 traces.
-5. Artifacts (artifact_put): one JSON incident report per block. 11 reports.
-6. Token tracking (track_token_usage): the cost of every LLM explanation. 10,930 tokens for 12 decisions.
-7. Separate datapacks and collective memory (datapack_create, memory_promote, context_search): raw signals live in one datapack; only patterns that ended in a block go to the second one, where they are promoted to collective memory and recalled the following week. They are recognized by the same device, subnet or IP, not by similar behavior.
-8. Self-learning (selflearning_status, selflearning_verify): it showed that our pattern searches had matches below the quality floor. We added one short fact per pattern and replayed the two searches: both went from low to high (0.86 and 0.94).
+- Memory (memory_add, memory_search): signals from the 3 watchers, read by the Investigator by account, IP, subnet and device. 75 signals, 105 searches.
+- Knowledge base (knowledgebase_search): our fraud guide, cited by each explanation. 7 searches.
+- Hybrid retrieval: our query names the exact account, IP, subnet and device, and we keep only results that share one of them.
+- Conversations: one trace per alert and block, with input, explanation, reasoning and plan. 12 traces.
+- Artifacts: one incident report per block, fetched back by its SHA-256 hash. 11 reports.
+- Token tracking: the cost of each explanation. 10,930 tokens.
+- Second datapack and collective memory (memory_promote, context_search): only patterns that ended in a block, recalled the next week. 3 patterns.
+- Self-learning (selflearning_status, selflearning_verify): it showed two pattern searches below the quality floor. We added one short fact per pattern, and both went from low to high (0.86 and 0.94).
 
-How much the search recalls, measured without keys (pnpm run:recall compares the recorded run with an exact local memory): Meko returned as many signals as the exact memory in 11 of the 12 alerts and blocks it stored (50 in total against 51), and the one it missed added no points. Both sides made 105 searches, but Meko made 103 decisions against 105: of the 34 searches that depended only on memory, 2 came back without a useful signal. Our search asks for up to 40 memories and Meko drops matches below 0.2 cosine similarity; the recorded run cannot tell which limit caused the gap. The 200 local seeds assume perfect recall.
+How well does it recall? We measured Meko against an exact local memory: in 11 of the 12 alerts and blocks it returned as many signals (50 against 51 in total), and the one it missed added no points.
 
-Context budget, measured locally on seed 42 with pnpm run:context (tokens ≈ characters / 4, except the explanation, which uses Groq's own counts): the whole 3-day stream is ≈ 47,925 tokens as CSV (98,751 as JSON); a watcher's own 2-hour window, up to 136 events, ≈ 3,241; all 75 shared signals, ≈ 1,409; what the Investigator recalls for one alert or block, 4.25 signals and ≈ 94 tokens on average, 9 signals and ≈ 199 tokens at most (Meko returned 4.17 signals on average and 8 at most); each explanation, 911 tokens on average. The Investigator never reads past events: it decides with the few signals that share the event's account, IP, subnet or device.
+How much context does it save? An agent would have to read about 47,925 tokens to see the 3 days. What the Investigator recalls for one alert or block is about 94 tokens on average (sizes measured with the local memory, tokens = characters / 4).
 
-Under the hood, per Meko's own tool descriptions (docs/meko-tools.json): signals are mem0 memories in a pgvector collection, linked to the entities they name; the guide is stored in chunks in the datapacks.knowledge_bases table and searched by vectors and full-text keywords; patterns are promoted from mem0 into the patterns datapack's knowledge base; reports are stored in the database (under 1 MB, inline) and fetched back by their SHA-256 hash; each explanation is a span in its conversation's trace; the two datapacks are isolated database environments. The MCP exposes no SQL, so we never query Postgres directly.
+How to check it: without keys, "pnpm test" rebuilds the 11 reports and gets the same SHA-256 hashes Meko returned. With the owner's key, "pnpm verify:meko" reads the run back from Meko and fails if anything differs (last run Dec 14, 2026: everything matched).
 
-In the demo, every alert and block of the official run opens its stored trace, with its Meko ids. Without keys, "pnpm test" rebuilds the 11 incident reports from the published files and checks that they give the same SHA-256 hashes Meko returned when it stored them. With keys, "pnpm verify:meko" reads the recorded run back from Meko, without writing or spending searches, and fails if any of these does not match: 75 signals, 12 traces, 11 reports (by SHA-256), 3 collective patterns and 10 week-2 traces. It also adds up the 10,930 tokens against our own log, because Meko's tools record token usage but cannot read it back. The run lives in the owner's datapacks, so verify:meko needs the owner's key (last run Dec 14, 2026: everything matched); with your own key it works after the full procedure in the README.
+Where Postgres fits: Meko stores the signals in a pgvector collection and the guide in a table searched by vectors and full text, on YugabyteDB. We did not need AMP, its Postgres database inside a datapack: the rules only need memory search.
 
-Five decisions (three blocks, one alert and one allow) are walked through step by step, with their trace ids where they exist: https://github.com/ALFA117/contextcon-atacante/blob/main/docs/decision-walkthroughs.md
-
-Meko is reached over MCP from a typed client (src/lib/meko.ts). The two hardest patterns, the slow campaign (one subnet failing on 5+ accounts over hours) and the device farm (one new device on 3+ accounts), can only be detected by recalling signals that other agents wrote hours earlier.
+Five decisions, step by step with their trace ids: https://github.com/ALFA117/contextcon-atacante/blob/main/docs/decision-walkthroughs.md
 ```
-> *Qué hace cada parte de Meko, cuánto recupera su búsqueda frente a una memoria exacta, cuánto contexto lee cada decisión, dónde vive cada cosa según las descripciones de las herramientas de Meko y cómo se comprueban las cifras, sin llaves y con ellas. Los tokens no se leen de Meko: solo se suman contra nuestro registro.*
+> *Una línea por parte de Meko, con su cifra; cuánto recuerda frente a una memoria exacta, cuánto contexto ahorra y cómo se comprueba. Los tokens no se leen de Meko: se suman contra nuestro registro.*
 
 ## Tech stack
 ```
@@ -103,11 +100,11 @@ TypeScript, Next.js 16 (App Router), React 19, Tailwind CSS 4, Motion, Vitest, P
 
 ## Challenges we ran into
 ```
-- Making the comparison fair: both runs use the same agents, rules and 2-hour windows, so the easy attacks fall in both and the difference comes only from memory.
-- Keeping memory cheap: the watchers write and the Investigator reads for all of them, so memory comes together in one place. An in-process index of which accounts, IPs, subnets and devices already have signals (keys only; the signals are read from Meko) skips the searches that cannot add a point: the official run takes 105 searches, and 210 without the index (measured locally), with the same alerts, blocks and money.
-- Trusting our own counters: our first version reported 13 traces saved, but Meko had rejected all of them inside a normal response. Now the client fails on any error payload, and a script reads every trace back and compares it with the demo.
-- Avoiding false positives: a legitimate traveler to Madrid is seeded as a trap for impossible-travel rules. Our own audit found the rules were unfair to victims: a stranger failing a password made the real owner look suspicious. That is where "forget victims, not attackers" comes from. On 200 development seeds (101–300, separate from the 200 test seeds), false alerts fell from 5.2 to 2.6 per run and runs that froze an honest customer from 11 to 4, with the same detection (pnpm run:robustness 101 300, saved in results/robustness-101-300.json; the 5.2 and 11 come from the rules before commit 7e4b87e). On the test seeds (301–500) the new rules give 2.2. The official run uses the new rules; the Meko runs for seeds 7 and 1337 were recorded with the earlier ones, and replaying them locally gives the same money and the same attacks stopped.
-- Explaining instead of scoring: every decision had to be readable by a human in about 20 seconds, with its evidence and the event numbers behind it.
+- A fair comparison. Both runs use the same agents, rules and 2-hour windows, so the easy attacks fall in both and the difference comes only from memory.
+- Blaming the victim. A stranger failing a password made the real owner look suspicious. Our own audit found it; that is where "forget victims, not attackers" comes from. On 200 development seeds, separate from the test ones, false alerts went from 5.2 to 1.8 per run and runs that froze an honest customer from 66 to 12, with the same detection.
+- Trusting our own counters. Our first version reported 13 traces saved, but Meko had rejected all of them inside a normal response. Now the client fails on any error payload, and a script reads every trace back.
+- Cheap memory. An index of which accounts, IPs, subnets and devices already have signals skips the searches that cannot add a point: 105 searches instead of 210, with the same decisions.
+- Explaining, not just scoring. A person should be able to read any decision in about 20 seconds, with its evidence and the events behind it.
 ```
 
 ## What's next
@@ -125,10 +122,10 @@ Edgar López (ALFA117) · solo developer
 ---
 
 ## Checklist antes de enviar
-- [ ] El video está en YouTube como **No listado** y dura menos de 5:00 (`video/mou-memory-final-en.mp4` dura 4:10).
+- [ ] El video está en YouTube como **No listado** y dura menos de 5:00 (usa la versión nueva, no `video/mou-memory-final-en.mp4`, que muestra el sitio anterior).
 - [ ] El link del video abre en una ventana de incógnito.
 - [ ] Adjuntaste el PDF `docs/mou-memory-slides.pdf`.
-- [ ] https://mou-memory.vercel.app/en abre en inglés y «Jump to the end» funciona.
+- [ ] https://mou-memory.vercel.app/en abre en inglés, la repetición abre en su final y «Play from the start» la reproduce.
 - [ ] https://mou-memory.vercel.app/en/how-it-works abre y el botón «Watch the replay» lleva a la repetición.
 - [ ] El repositorio es **público** en GitHub.
 - [ ] Enviado antes del **16 de enero** (hay dos cierres publicados: la página del reto dice 17 de enero a las **11:30 AM, hora de CDMX**, y la página de aterrizaje, 11:59 PM del Pacífico; se toma el primero).

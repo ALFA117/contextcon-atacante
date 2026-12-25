@@ -1,5 +1,7 @@
 import type { AttackTruth, AuthEvent } from "../data/types";
+import { CLI } from "../cli-i18n";
 import { money } from "../format";
+import type { Lang } from "../i18n";
 import type { RunResult } from "./pipeline";
 import type { Action } from "./types";
 
@@ -45,7 +47,11 @@ export interface Metrics {
 }
 
 export function measure(ds: Truth, run: RunResult): Metrics {
-  const victims = new Set(ds.events.filter((e) => e.attackId).map((e) => e.userId));
+  // Una cuenta es víctima desde el primer evento en que el atacante hizo algo más que fallar la contraseña (entrar,
+  // cambiar datos o retirar). Congelarla antes, o congelar a alguien a quien un extraño solo le falló la contraseña,
+  // es congelar a un cliente honesto.
+  const attackerSince = new Map<string, number>();
+  for (const e of ds.events) if (e.attackId && e.type !== "login_fail" && !attackerSince.has(e.userId)) attackerSince.set(e.userId, e.seq);
   // La etiqueta sale del evento, nunca de la decisión: el Investigador no la conoce.
   const label = (seq: number) => {
     const e = ds.events[seq];
@@ -93,7 +99,7 @@ export function measure(ds: Truth, run: RunResult): Metrics {
     stolen: attacks.reduce((s, a) => s + a.stolen, 0),
     falseAlerts: legit.filter((d) => d.action === "ALERT").length,
     falseBlocks: legit.filter((d) => d.action === "BLOCK").length,
-    legitUsersFrozen: [...run.frozenAt.keys()].filter((u) => !victims.has(u)).length,
+    legitUsersFrozen: [...run.frozenAt].filter(([u, at]) => at < (attackerSince.get(u) ?? Infinity)).length,
     decisions: run.decisions.length,
     memoryWrites: run.memory.writes,
     memoryReads: run.memory.reads,
@@ -101,44 +107,47 @@ export function measure(ds: Truth, run: RunResult): Metrics {
   };
 }
 
-export function compareTable(a: Metrics, b: Metrics): string {
+/** En español si no se indica otro idioma: así van las tablas de results/. */
+export function compareTable(a: Metrics, b: Metrics, lang: Lang = "es"): string {
+  const { table: t, runLabel } = CLI[lang];
   const rows: [string, string, string][] = [
-    [`Ataques detectados (de ${a.attacks.length})`, `${a.caught}`, `${b.caught}`],
-    ["Frenados antes del primer retiro", `${a.blockedInTime}`, `${b.blockedInTime}`],
-    ["Dinero robado", money(a.stolen), money(b.stolen)],
-    ["Dinero que intentaron sacar", money(a.attempted), money(b.attempted)],
-    ["Alertas falsas", `${a.falseAlerts}`, `${b.falseAlerts}`],
-    ["Bloqueos falsos", `${a.falseBlocks}`, `${b.falseBlocks}`],
-    ["Usuarios legítimos congelados", `${a.legitUsersFrozen}`, `${b.legitUsersFrozen}`],
-    ["Consultas a memoria", `${a.memoryReads}`, `${b.memoryReads}`],
-    ["Señales guardadas", `${a.memoryWrites}`, `${b.memoryWrites}`],
+    [t.detected(a.attacks.length), `${a.caught}`, `${b.caught}`],
+    [t.inTime, `${a.blockedInTime}`, `${b.blockedInTime}`],
+    [t.stolen, money(a.stolen), money(b.stolen)],
+    [t.attempted, money(a.attempted), money(b.attempted)],
+    [t.falseAlerts, `${a.falseAlerts}`, `${b.falseAlerts}`],
+    [t.falseBlocks, `${a.falseBlocks}`, `${b.falseBlocks}`],
+    [t.frozenLegit, `${a.legitUsersFrozen}`, `${b.legitUsersFrozen}`],
+    [t.reads, `${a.memoryReads}`, `${b.memoryReads}`],
+    [t.writes, `${a.memoryWrites}`, `${b.memoryWrites}`],
   ];
   const cell = (o: AttackOutcome) =>
     o.blockedSeq !== null
-      ? `bloqueado en #${o.blockedSeq}${o.eventsAhead === null ? "" : o.eventsAhead >= 0 ? ` (${o.eventsAhead} eventos antes del daño)` : ` (${-o.eventsAhead} eventos después del primer retiro)`}${o.stolen ? `, robó ${money(o.stolen)}` : ""}`
+      ? `${t.blockedAt(o.blockedSeq)}${o.eventsAhead === null ? "" : o.eventsAhead >= 0 ? t.before(o.eventsAhead) : t.after(-o.eventsAhead)}${o.stolen ? t.butStole(money(o.stolen)) : ""}`
       : o.detectedSeq !== null
-        ? `solo alerta en #${o.detectedSeq}, robó ${money(o.stolen)}`
-        : `no lo vio, robó ${money(o.stolen)}`;
-  const head = `| Métrica | ${a.label} | ${b.label} |\n|---|---|---|`;
+        ? t.alertOnly(o.detectedSeq, money(o.stolen))
+        : t.missed(money(o.stolen));
+  const head = `| ${t.metric} | ${runLabel(a.label)} | ${runLabel(b.label)} |\n|---|---|---|`;
   const attackRows = a.attacks.map((x, i) => `| ${x.id} | ${cell(x)} | ${cell(b.attacks[i])} |`);
-  return [head, ...rows.map((r) => `| ${r.join(" | ")} |`), `| **Por ataque** | | |`, ...attackRows].join("\n");
+  return [head, ...rows.map((r) => `| ${r.join(" | ")} |`), `| **${t.byAttack}** | | |`, ...attackRows].join("\n");
 }
 
 /** Para eventos sin etiquetas (attackId): qué hizo cada corrida, sin decir qué era ataque. */
-export function decisionsTable(events: AuthEvent[], a: RunResult, b: RunResult): string {
+export function decisionsTable(events: AuthEvent[], a: RunResult, b: RunResult, lang: Lang = "es"): string {
+  const { table: t, runLabel } = CLI[lang];
   const count = (r: RunResult, action: Action) => r.decisions.filter((d) => d.action === action).length;
   const stopped = (r: RunResult) => {
     const payouts = events.filter((e) => e.type === "payout" && r.prevented.has(e.seq));
     return payouts.length ? `${payouts.length} (${money(payouts.reduce((s, e) => s + (e.amount ?? 0), 0))})` : "0";
   };
   const rows: [string, (r: RunResult) => string | number][] = [
-    ["Bloqueos", (r) => count(r, "BLOCK")],
-    ["Alertas", (r) => count(r, "ALERT")],
-    ["Eventos impedidos", (r) => r.prevented.size],
-    ["Retiros detenidos", stopped],
-    ["Cuentas congeladas", (r) => r.frozenAt.size],
-    ["Consultas a memoria", (r) => r.memory.reads],
-    ["Señales guardadas", (r) => r.memory.writes],
+    [t.blocks, (r) => count(r, "BLOCK")],
+    [t.alerts, (r) => count(r, "ALERT")],
+    [t.prevented, (r) => r.prevented.size],
+    [t.payoutsStopped, stopped],
+    [t.frozen, (r) => r.frozenAt.size],
+    [t.reads, (r) => r.memory.reads],
+    [t.writes, (r) => r.memory.writes],
   ];
-  return [`| Métrica | ${a.label} | ${b.label} |`, "|---|---|---|", ...rows.map(([name, f]) => `| ${name} | ${f(a)} | ${f(b)} |`)].join("\n");
+  return [`| ${t.metric} | ${runLabel(a.label)} | ${runLabel(b.label)} |`, "|---|---|---|", ...rows.map(([name, f]) => `| ${name} | ${f(a)} | ${f(b)} |`)].join("\n");
 }

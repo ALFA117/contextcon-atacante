@@ -179,32 +179,38 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
     <section id="inicio" aria-labelledby="inicio-title" className="wrap grid items-center gap-x-14 gap-y-10 py-10 lg:min-h-[calc(100svh-65px)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-12">
       <div>
         <h1 id="inicio-title" className="h1">{t.h1}</h1>
-        <p className="lead mt-6 max-w-[42ch]">{t.lead}</p>
+        <p className="lead mt-6 max-w-[44ch]">{t.lead}</p>
+        <p className="small mt-4 max-w-[52ch]">{t.facts}</p>
         <div className="mt-8 flex flex-wrap gap-3">
           <a href="#repeticion" className={`${buttonClass("primary")} max-sm:flex-1 max-sm:px-3`}>
             {t.cta}
           </a>
-          <a href="#decisiones" className={`${buttonClass("secondary")} max-sm:flex-1 max-sm:px-3`}>
+          <a href="#intenta" className={`${buttonClass("secondary")} max-sm:flex-1 max-sm:px-3`}>
             {t.cta2}
           </a>
         </div>
         {/* En pantallas angostas la barra no tiene espacio para «Cómo funciona»: el enlace va aquí. */}
-        <Link href={HOW[lang].path} className="link mt-3 flex w-fit gap-1.5 min-[480px]:hidden">
+        <Link href={HOW[lang].path} className="link mt-3 flex w-fit gap-1.5 md:hidden">
           {HOW[lang].nav}
           <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
         </Link>
       </div>
 
       <div className="panel p-4 sm:p-6">
-        {/* El interruptor va siempre en su renglón y las dos cifras miden lo mismo: al cambiar de sistema nada salta. */}
-        <div className="flex flex-col items-start gap-5">
-          <div aria-live="polite">
-            <p className={`fig-1 py-[0.06em] ${lit ? "memo w-fit" : "text-bad"}`}>{money(lit ? stats.shaStolen : stats.isoStolen)}</p>
-            <p className="mt-1.5 font-medium max-sm:min-h-[2lh]">{t.result(lit ? stats.shaInTime : stats.isoInTime, stats.attacks, lit ? stats.shaFalseAlerts : 0)}</p>
-            <p className="small mt-1">{lit ? t.other(t.off, money(stats.isoStolen)) : t.other(t.on, money(stats.shaStolen))}</p>
-          </div>
-          <Segmented label={t.switch} value={lit} onChange={pick} className="w-full sm:w-auto" options={[{ value: false, label: t.off }, { value: true, label: t.on }]} />
-        </div>
+        {/* Las dos cifras lado a lado y con el mismo peso; el interruptor solo cambia lo que dibuja la gráfica. */}
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:gap-x-8">
+          {[
+            { label: t.off, stolen: stats.isoStolen, inTime: stats.isoInTime, alerts: 0, cls: "text-bad" },
+            { label: t.on, stolen: stats.shaStolen, inTime: stats.shaInTime, alerts: stats.shaFalseAlerts, cls: "memo w-fit" },
+          ].map((s) => (
+            <div key={s.label} className="flex flex-col gap-1.5">
+              <dt className="font-semibold">{s.label}</dt>
+              <dd className={`fig-1 py-[0.06em] max-[430px]:text-[1.75rem] ${s.cls}`}>{money(s.stolen)}</dd>
+              <dd className="small max-sm:text-[14px]">{t.result(s.inTime, stats.attacks, s.alerts)}</dd>
+            </div>
+          ))}
+        </dl>
+        <Segmented label={t.switch} value={lit} onChange={pick} className="mt-5 w-full sm:w-auto" options={[{ value: false, label: t.off }, { value: true, label: t.on }]} />
         <div className="relative mt-5 h-[260px] overflow-hidden rounded-control bg-surface sm:h-[320px]">
           <canvas
             ref={canvas}
