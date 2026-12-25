@@ -1,6 +1,8 @@
 import type { Viewport } from "next";
 import { Schibsted_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
+import { AmbientBackground } from "@/components/motion/ambient-background";
+import { Entrances } from "@/components/motion/entrances";
 import { Providers } from "@/components/providers";
 
 const sans = Schibsted_Grotesk({ variable: "--font-schibsted", subsets: ["latin"] });
@@ -22,7 +24,11 @@ export function RootHtml({ lang, children }: { lang: "es" | "en"; children: Reac
   return (
     <html lang={lang} className={`${sans.variable} antialiased`}>
       <body>
-        <Providers>{children}</Providers>
+        <Providers>
+          <AmbientBackground />
+          {children}
+          <Entrances />
+        </Providers>
       </body>
     </html>
   );

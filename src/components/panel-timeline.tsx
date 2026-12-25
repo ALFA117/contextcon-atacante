@@ -1,9 +1,11 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { type Dict } from "@/lib/i18n";
+import { TiltBubble } from "./motion/tilt-bubble";
 import { type PanelData } from "./panel-data";
 import { when } from "./panel-state";
+import { Digits } from "./ui";
 
 export function Timeline({ data, cursor, onSeek, onDrag, t }: { data: PanelData; cursor: number; onSeek: (c: number) => void; onDrag: (on: boolean) => void; t: Dict }) {
   const n = data.events.length;
@@ -16,8 +18,10 @@ export function Timeline({ data, cursor, onSeek, onDrag, t }: { data: PanelData;
   // Con el dedo no se mueve al apoyarlo, porque puede ser el inicio de un desplazamiento de la página: solo al deslizar a lo
   // ancho o al soltar sin haberse movido (un toque). Si el navegador toma el gesto para bajar la página, manda pointercancel.
   const touch = useRef<{ x: number; y: number; on: boolean } | null>(null);
+  const [held, setHeld] = useState(false);
   const stop = () => {
     touch.current = null;
+    setHeld(false);
     onDrag(false);
   };
   return (
@@ -29,13 +33,16 @@ export function Timeline({ data, cursor, onSeek, onDrag, t }: { data: PanelData;
       aria-valuemax={n - 1}
       aria-valuenow={at}
       aria-valuetext={cursor < 0 ? t.player.notStarted : t.player.eventAria(at, when(data.events[at], t.locale))}
-      className="relative h-16 cursor-pointer touch-pan-y"
+      className="group/line relative h-16 cursor-pointer touch-pan-y"
       onPointerDown={(ev) => {
         if (ev.button !== 0) return; // el clic derecho abre el menú y podría no avisar cuando se suelta
         ev.currentTarget.setPointerCapture(ev.pointerId);
         onDrag(true);
         if (ev.pointerType === "touch") touch.current = { x: ev.clientX, y: ev.clientY, on: false };
-        else seekFrom(ev.clientX, ev.currentTarget);
+        else {
+          setHeld(true);
+          seekFrom(ev.clientX, ev.currentTarget);
+        }
       }}
       onPointerMove={(ev) => {
         if (!ev.buttons) return;
@@ -44,6 +51,7 @@ export function Timeline({ data, cursor, onSeek, onDrag, t }: { data: PanelData;
           const [dx, dy] = [Math.abs(ev.clientX - f.x), Math.abs(ev.clientY - f.y)];
           if (dx < 8 || dx <= dy) return;
           f.on = true;
+          setHeld(true);
         }
         seekFrom(ev.clientX, ev.currentTarget);
       }}
@@ -71,7 +79,10 @@ export function Timeline({ data, cursor, onSeek, onDrag, t }: { data: PanelData;
           <span key={d.seq} aria-hidden className="absolute top-2 h-3.5 w-[3px] -translate-x-1/2 rounded-full bg-brand" style={{ left: pct(d.seq) }} />
         ))}
       {data.attacks.map((a) => (a.damageSeq !== null ? <span key={a.id} aria-hidden className="absolute bottom-2 size-2.5 -translate-x-1/2 rounded-full bg-bad" style={{ left: pct(a.damageSeq) }} /> : null))}
-      <span aria-hidden className="absolute top-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink bg-paper" style={{ left: pct(at) }} />
+      <span aria-hidden className={`absolute top-1/2 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink bg-paper transition-[scale] duration-300 ease-(--spring) ${held ? "scale-120" : ""}`} style={{ left: pct(at) }} />
+      <TiltBubble at={at / (n - 1)} dragging={held}>
+        <Digits>{cursor < 0 ? t.player.notStarted : when(data.events[at], t.locale)}</Digits>
+      </TiltBubble>
     </div>
   );
 }

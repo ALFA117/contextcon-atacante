@@ -148,7 +148,7 @@ export function TryBank({ lang, initial }: { lang: Lang; initial: TryResult[] })
               aria-checked={on}
               tabIndex={on ? 0 : -1}
               onClick={() => pickPlan(id)}
-              className={`flex min-h-14 cursor-pointer flex-col gap-1 rounded-panel bg-paper p-3 text-left max-sm:justify-center sm:p-4 transition-shadow ${on ? "shadow-[inset_0_0_0_2px_var(--brand)]" : "shadow-[inset_0_0_0_1px_var(--line)] hover:shadow-[inset_0_0_0_1px_var(--line-strong)]"}`}
+              className={`flex min-h-14 cursor-pointer flex-col gap-1 rounded-panel bg-paper p-3 text-left max-sm:justify-center sm:p-4 press lift ${on ? "shadow-[inset_0_0_0_2px_var(--brand)]" : "shadow-[inset_0_0_0_1px_var(--line)] hover:shadow-[inset_0_0_0_1px_var(--line-strong)]"}`}
             >
               <span className="h3 max-sm:text-[17px]">{t.plans[id].t}</span>
               <span className="small max-sm:hidden">{t.plans[id].d}</span>
@@ -268,7 +268,7 @@ export function TryBank({ lang, initial }: { lang: Lang; initial: TryResult[] })
                     data-add
                     disabled={!canAdd(view.moves, kind)}
                     onClick={() => add(kind)}
-                    className="inline-flex min-h-11 scroll-mb-72 sm:scroll-mb-40 cursor-pointer items-center gap-1.5 rounded-control border border-line-strong px-3 py-2 text-left text-[16px] font-medium leading-tight transition-colors hover:border-ink hover:bg-surface disabled:pointer-events-none disabled:opacity-45"
+                    className="inline-flex min-h-11 scroll-mb-72 sm:scroll-mb-40 cursor-pointer items-center gap-1.5 rounded-control border border-line-strong px-3 py-2 press text-left text-[16px] font-medium leading-tight hover:border-ink hover:bg-surface disabled:pointer-events-none disabled:opacity-45"
                   >
                     <Plus className="size-4 shrink-0" strokeWidth={SW} aria-hidden />
                     {t.moves.adds[kind]}

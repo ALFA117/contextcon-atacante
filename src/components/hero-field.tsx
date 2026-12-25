@@ -2,11 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useReducedMotion } from "motion/react";
+import { animate } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { HOW } from "@/lib/how-i18n";
 import { DICT, money, type Lang } from "@/lib/i18n";
 import type { FieldData } from "./field-data";
+import { MagneticLink } from "./motion/magnetic-link";
+import { memoryLight, scene } from "./motion/memory-light";
+import { useReduced } from "./motion/use-reduced";
 import { buttonClass, Segmented } from "./ui";
 
 const SWEEP_MS = 7000; // lo que tarda la luz en recorrer las 72 horas
@@ -22,11 +25,27 @@ function palette() {
    con la memoria compartida se prende la luz y aparecen los hilos que unen eventos lejanos. */
 export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData; stats: { events: number; attacks: number; isoStolen: number; shaStolen: number; isoInTime: number; shaInTime: number; shaFalseAlerts: number } }) {
   const t = DICT[lang].hero;
-  const reduced = useReducedMotion();
+  const reduced = useReduced();
   const [lit, setLit] = useState(false);
   const touched = useRef(false);
   const pointer = useRef<number | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const text = useRef<HTMLDivElement>(null);
+
+  // El fondo cuenta lo mismo que la gráfica: con la memoria prendida, la pieza rota se junta.
+  useEffect(() => {
+    const a = animate(memoryLight, lit ? 1 : 0, { duration: reduced ? 0 : 0.9, ease: "easeOut" });
+    return () => a.stop();
+  }, [lit, reduced]);
+  useEffect(() => {
+    scene.text = text.current;
+    scene.robbed = field.robbed;
+    return () => {
+      scene.text = null;
+      scene.robbed = [];
+      memoryLight.set(0);
+    };
+  }, [field]);
 
   useEffect(() => {
     const cv = canvas.current;
@@ -176,15 +195,21 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
   };
 
   return (
-    <section id="inicio" aria-labelledby="inicio-title" className="wrap grid items-center gap-x-14 gap-y-10 py-10 lg:min-h-[calc(100svh-65px)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-12">
-      <div>
-        <h1 id="inicio-title" className="h1">{t.h1}</h1>
-        <p className="lead mt-6 max-w-[44ch]">{t.lead}</p>
-        <p className="small mt-4 max-w-[52ch]">{t.facts}</p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <a href="#repeticion" className={`${buttonClass("primary")} max-sm:flex-1 max-sm:px-3`}>
+    <section id="inicio" aria-labelledby="inicio-title" className="wrap grid items-center gap-x-14 gap-y-10 py-10 lg:min-h-[calc(100svh-65px)] lg:grid-cols-[minmax(0,6fr)_minmax(0,7fr)] lg:py-8">
+      <div ref={text}>
+        <h1 id="inicio-title" className="h1 h1-hero sube">
+          {t.h1[0]}
+          <span className="marca" data-t={t.h1[1]} data-on={lit}>
+            {t.h1[1]}
+          </span>
+          {t.h1[2]}
+        </h1>
+        <p className="lead sube mt-6 max-w-[44ch] [--i:1]">{t.lead}</p>
+        <p className="small sube mt-4 max-w-[52ch] [--i:2]">{t.facts}</p>
+        <div className="sube mt-8 flex flex-wrap gap-3 [--i:3]">
+          <MagneticLink href="#repeticion" wrapClassName="max-sm:flex-1" className={`${buttonClass("primary")} max-sm:px-3`}>
             {t.cta}
-          </a>
+          </MagneticLink>
           <a href="#intenta" className={`${buttonClass("secondary")} max-sm:flex-1 max-sm:px-3`}>
             {t.cta2}
           </a>
@@ -196,7 +221,7 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
         </Link>
       </div>
 
-      <div className="panel p-4 sm:p-6">
+      <div className="panel sube p-4 [--i:4] sm:p-6">
         {/* Las dos cifras lado a lado y con el mismo peso; el interruptor solo cambia lo que dibuja la gráfica. */}
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:gap-x-8">
           {[

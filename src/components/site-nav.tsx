@@ -7,6 +7,7 @@ import { HistoryGuard } from "./history-guard";
 import { LangLink } from "./lang-link";
 import { Logo } from "./logo";
 import { MobileMenu } from "./mobile-menu";
+import { NavLinks } from "./nav-links";
 
 export function SiteNav({ lang = "es", page = "home", otherHref }: { lang?: Lang; page?: "home" | "how"; otherHref?: string }) {
   const d = DICT[lang];
@@ -34,15 +35,7 @@ export function SiteNav({ lang = "es", page = "home", otherHref }: { lang?: Lang
         </a>
         <span className="small ml-4 mr-auto hidden border-l border-line pl-4 xl:block">{home.tag}</span>
         <span className="mr-auto xl:hidden" />
-        <ul className="mr-4 hidden items-center border-r border-line pr-4 md:flex">
-          {links.map((l) => (
-            <li key={l.id} className={l.cls}>
-              <a href={at(l.id)} className={item}>
-                {l.label}
-              </a>
-            </li>
-          ))}
-        </ul>
+        <NavLinks links={links.map((l) => ({ ...l, href: at(l.id) }))} item={item} />
         <MobileMenu label={home.menu} links={menu} className="md:hidden" />
         <Link href={how.path} aria-current={page === "how" ? "page" : undefined} className={`${item} mr-1 hidden md:flex aria-[current=page]:text-ink aria-[current=page]:underline aria-[current=page]:underline-offset-8`}>
           {how.nav}

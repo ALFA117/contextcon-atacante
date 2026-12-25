@@ -50,14 +50,24 @@ export function Footer({ t: tr, data }: { t: Dict; data: PanelData }) {
 
 export function PanelSkeleton({ t }: { t: Dict }) {
   return (
-    <section id="repeticion" aria-busy="true" aria-label={t.player.loading} className="section wrap flex flex-col gap-6">
-      <Skeleton className="h-12 w-full max-w-md" />
-      <Skeleton className="h-14 w-full" />
-      <div className="grid gap-6 lg:grid-cols-2">
+    <section id="repeticion" aria-busy="true" aria-label={t.player.loading} className="section border-t border-line bg-surface">
+      <SkeletonShape t={t} />
+      <span className="sr-only">{t.player.loading}…</span>
+    </section>
+  );
+}
+
+/** La forma de la repetición: el título y su texto ya se conocen, así que son los de verdad; lo demás son los tres paneles. */
+export function SkeletonShape({ t }: { t: Dict }) {
+  return (
+    <div className="wrap" aria-hidden>
+      <p className="h2">{t.player.title}</p>
+      <p className="lead mt-4">{t.player.sub}</p>
+      <Skeleton className="mt-10 h-[430px] sm:h-[300px]" />
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <Skeleton className="h-[460px]" />
         <Skeleton className="h-[460px]" />
       </div>
-      <span className="sr-only">{t.player.loading}…</span>
-    </section>
+    </div>
   );
 }

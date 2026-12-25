@@ -8,5 +8,5 @@ const VARIANT: Record<Variant, string> = {
   ghost: "min-h-11 px-3 text-ink-2 hover:bg-surface hover:text-ink",
 };
 export const buttonClass = (v: Variant) =>
-  `inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-control font-semibold transition-[background-color,border-color,color,transform] duration-150 active:translate-y-px disabled:pointer-events-none disabled:opacity-45 ${VARIANT[v]}`;
+  `inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-control font-semibold press disabled:pointer-events-none disabled:opacity-45 ${VARIANT[v]}`;
 
