@@ -87,6 +87,8 @@ const factText = (p: Pattern) => `${recallQuery(p.entity)}: es ${{ device_farm: 
 const recallQuery = (entity: Entity) => `Patrón de ataque confirmado con ${entity.replace(":", " ")}`;
 
 const MAX_MISSES = 3;
+/** El texto como queda dentro de JSON.stringify: con comillas o barras, el original no aparece tal cual. */
+const inJson = (s: string) => JSON.stringify(s).slice(1, -1);
 
 /**
  * Playbook en Meko, en su propio datapack.
@@ -128,7 +130,7 @@ export class MekoPlaybook implements Playbook {
     let added = 0;
     for (const p of patterns) {
       if (!collective.has(p.entity)) toPromote.push(...(await add(p, p.text)));
-      if (!facts.includes(factText(p))) {
+      if (!facts.includes(inJson(factText(p)))) {
         await add(p, factText(p));
         added++;
       }
@@ -158,7 +160,7 @@ export class MekoPlaybook implements Playbook {
       });
       // Solo memoria y base de conocimiento: el texto de la consulta no puede confirmarse a sí mismo.
       const found = JSON.stringify([res.results?.memory, res.results?.knowledge_base]);
-      if (found.includes(entity.slice(entity.indexOf(":") + 1))) this.recalled.add(entity);
+      if (found.includes(inJson(entity.slice(entity.indexOf(":") + 1)))) this.recalled.add(entity);
       else this.missed.set(entity, (this.missed.get(entity) ?? 0) + 1);
     }
     if (!this.recalled.has(entity)) return null;

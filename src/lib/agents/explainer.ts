@@ -94,6 +94,8 @@ Explica en español, en 2 o 3 frases y sin listas, por qué se tomó esta decisi
         ],
       }),
     });
+    let inputTokens = 0;
+    let outputTokens = 0;
     const ask = async () => {
       let res = await request();
       for (let i = 0; i < 5 && res.status === 429; i++) {
@@ -106,15 +108,16 @@ Explica en español, en 2 o 3 frases y sin listas, por qué se tomó esta decisi
         choices?: Array<{ message?: { content?: string | null }; finish_reason?: string }>;
         usage?: { prompt_tokens?: number; completion_tokens?: number };
       };
-      return { json, text: json.choices?.[0]?.message?.content?.trim() ?? "", cut: json.choices?.[0]?.finish_reason === "length" };
+      // Un intento descartado también gastó tokens: se suman los dos.
+      inputTokens += json.usage?.prompt_tokens ?? 0;
+      outputTokens += json.usage?.completion_tokens ?? 0;
+      return { text: json.choices?.[0]?.message?.content?.trim() ?? "", cut: json.choices?.[0]?.finish_reason === "length" };
     };
     // Una explicación vacía o cortada no se guarda en Meko como buena: se pide otra vez y, si se repite, se avisa.
     let answer = await ask();
     if (!answer.text || answer.cut) answer = await ask();
     if (!answer.text || answer.cut) throw new Error(`El modelo devolvió una explicación ${answer.cut ? "cortada" : "vacía"} para el evento #${e.seq}; no se guardó nada de esa decisión en Meko.`);
-    const { json, text } = answer;
-    const inputTokens = json.usage?.prompt_tokens ?? 0;
-    const outputTokens = json.usage?.completion_tokens ?? 0;
+    const { text } = answer;
     this.totals.calls++;
     this.totals.inputTokens += inputTokens;
     this.totals.outputTokens += outputTokens;

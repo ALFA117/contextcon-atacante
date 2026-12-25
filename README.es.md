@@ -36,6 +36,7 @@ flowchart LR
   P -- context_search, la semana siguiente --> I
 ```
 
+- La fuerza bruta (una IP que falla en 5 o más cuentas en 10 minutos) cuenta contra esa IP, no contra sus vecinos ni contra las cuentas que probó. Un vecino de la misma /24 solo la hereda si entra con un aparato nuevo para la cuenta. Equivocarse de contraseña con el aparato y la red de siempre no cuenta.
 - Cada vigilante, por su cuenta, solo conecta lo que pasó en sus últimas **2 horas**, como un agente con contexto limitado. Los vigilantes de inicios de sesión y de aparatos también guardan un perfil pequeño por cuenta (último acceso; aparatos conocidos y conexión de casa). Los mismos vigilantes corren con y sin memoria compartida.
 - Solo lo que parece riesgo se vuelve señal en Meko: 75 señales de 71 de los 1,998 eventos. Los eventos normales nunca se guardan, y al segundo datapack solo llegan los patrones confirmados por un bloqueo.
 - Los vigilantes escriben y el Investigador lee por todos. Es una decisión de diseño: la memoria se junta en un solo lugar y la corrida completa cuesta 105 búsquedas. Un índice dentro del proceso con las cuentas, IPs, subredes y aparatos que ya tienen señales (solo las llaves; las señales se leen de Meko) se salta las búsquedas que no pueden sumar ni un punto. Sin él, la misma corrida repetida en local hace 210, con las mismas alertas, bloqueos y dinero ([presupuesto de contexto](#presupuesto-de-contexto)).
@@ -146,7 +147,7 @@ La banda de la semana 1 vuelve contra otros clientes y con otro tráfico, pero c
 
 - **Dos datapacks.** Las señales crudas viven en uno. En el otro solo entran patrones **confirmados**, es decir, los que terminaron en un bloqueo. Salen de las decisiones del Investigador, nunca de la respuesta correcta.
 - **Memoria colectiva.** La evidencia de cada patrón se promueve con `memory_promote`.
-- **Un recuerdo solo no bloquea.** Suma 3 puntos y hace falta una señal de hoy para llegar a 4. Si la banda no vuelve, recordar no cambia ni una decisión (hay una prueba de eso).
+- **Un patrón de la semana pasada nunca bloquea solo.** Suma 3 puntos y hace falta una señal de hoy para llegar a 4. Si la banda no vuelve, recordar no cambia ni una decisión (hay una prueba de eso).
 - **Otras semillas, en local** (`pnpm run:week2 <semilla>`): en la [1337](results/week2-seed1337-local.json) la granja entra a 1 cuenta en vez de 3, porque su primera víctima seguía en su periodo de aprendizaje y no tenía señal propia: hubo alerta, no bloqueo. En la [2024](results/week2-seed2024-local.json) y la [99](results/week2-seed99-local.json), a 0 en vez de 2.
 - **Límite.** Si la banda cambia de aparato y de subred, estos patrones no la reconocen: se detecta como en la semana 1.
 - **Reglas.** La semilla 7 se grabó con las reglas anteriores; con las actuales, las decisiones que usaron un patrón recordado son idénticas.
@@ -207,11 +208,11 @@ Lo que imprime `pnpm run:compare 42`: frenados a tiempo 2 → 5, robado $84,500 
 
 El archivo es un arreglo JSON de eventos, o el objeto `{ "events": [...] }` que escribe `pnpm data:gen`. Cada evento lleva:
 - `ts`: fecha ISO 8601 con zona horaria, como `2027-01-11T08:02:00-06:00`. Los eventos se ordenan por hora y se numeran desde #0.
-- `userId`, `ip`, `city` y `deviceId`: texto. La regla de subred agrupa las IPv4 por /24; con otras direcciones sale un aviso.
+- `userId`, `ip`, `city` y `deviceId`: texto. La regla de subred agrupa las IPv4 por /24; con otras direcciones sale un aviso, y una IPv4 mal escrita es un error.
 - `type`: `login_ok`, `login_fail`, `password_change`, `email_change`, `mfa_change` o `payout`, que además lleva `amount`.
 - `country`: un código como `MX`. Lo que no sea del país de casa cuenta como extranjero; el país de casa es `MX` y se cambia con `--home ES`.
 - `lat` y `lon`: números, para el viaje imposible.
-- Opcionales: `id` y `attackId`, la respuesta correcta (texto o null). Los agentes nunca la leen. Con etiquetas sale la tabla por ataque, como con una semilla; sin ellas, una tabla resumen y los bloqueos y las alertas de cada modo.
+- Opcionales: `id` (una repetición exacta con el mismo id cuenta una vez) y `attackId`, la respuesta correcta (texto o null). Los agentes nunca la leen. Con etiquetas sale la tabla por ataque, como con una semilla; sin ellas, una tabla resumen y los bloqueos y las alertas de cada modo.
 
 Si el archivo tiene errores, el comando lista hasta 10 por evento y campo, dice cuántos más hay y no corre nada. `--limit N` lee solo los primeros N eventos y solo mide esos. Los resultados van a `results/events-<nombre>-local.md` y `.json`, que git ignora; nunca se escribe en `public/`.
 
@@ -242,8 +243,8 @@ pnpm verify:meko               # lo lee todo de vuelta desde Meko
 - Todos los eventos son sintéticos. No lo hemos probado con accesos reales; un equipo antifraude puede correr las mismas reglas con los suyos usando [`--events`](#con-tus-propios-eventos).
 - El flujo todavía no trae solicitudes de restablecimiento de contraseña ni transacciones de prueba pequeñas; `password_change` es un cambio hecho con la sesión iniciada, no un restablecimiento.
 - Los patrones de las reglas corresponden a los tipos de ataque que sembramos; otro tipo de ataque puede pasar inadvertido.
-- La campaña lenta solo cuenta intentos fallidos desde fuera del país de casa; una campaña con proxies nacionales necesitaría otra señal.
-- El aparato, el país y el viaje solo se revisan al iniciar sesión: un retiro con una sesión robada, sin acceso nuevo, no genera señal. Ninguna regla mira el monto, y muchos intentos contra una sola cuenta no cuentan como fuerza bruta (suponemos que el inicio de sesión ya los limita).
+- La campaña lenta solo cuenta intentos fallidos desde fuera del país de casa; una campaña con proxies nacionales necesitaría otra señal, y también una de menos de una hora repartida entre muchas IP.
+- El aparato, el país y el viaje solo se revisan al iniciar sesión: un retiro con una sesión robada, sin acceso nuevo, no genera señal propia (salvo que su IP ya estuviera marcada). Ninguna regla mira el monto, y muchos intentos contra una sola cuenta no cuentan como fuerza bruta (suponemos que el inicio de sesión ya los limita).
 - Los umbrales son fijos y públicos; quien los conoce puede quedarse justo debajo. Una vez confirmado el aparato de una granja, su historia sola da alerta, no bloqueo, a un retiro hecho más de 24 horas después de las señales propias de la cuenta.
 - Algunos clientes honestos se parecen a un atacante: teléfono nuevo, cambio de contraseña y retiro en la misma hora, una VPN con salida en otro país, o una computadora pública por la que pasan 3 o más cuentas. Una IP o subred bloqueada no caduca y deja fuera a todos los que la comparten; hoy solo una persona puede liberarla.
 - Las reglas confían en el `deviceId` que reciben: en producción debe venir de una huella o llave firmada por el servidor, no de un texto que manda el cliente.

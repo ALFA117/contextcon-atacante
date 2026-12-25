@@ -5,7 +5,7 @@ import type { AuthEvent } from "../data/types";
 import { assertOk, Meko } from "../meko";
 import { Explainer } from "./explainer";
 import { IsolatedMemory, LocalSharedMemory, MekoMemory } from "./memory";
-import { parsePatterns, confirmPatterns } from "./playbook";
+import { confirmPatterns, MekoPlaybook, parsePatterns } from "./playbook";
 import { runStream } from "./pipeline";
 import type { Decision, Signal } from "./types";
 
@@ -49,6 +49,17 @@ describe("lo que esos arreglos no deben abrir", () => {
     expect(run.prevented.has(run.decisions.at(-1)!.seq)).toBe(true);
   });
 
+  it("tampoco se salva una cuenta con pocos accesos, en la que un aparato nuevo todavía no avisa", async () => {
+    const thief = { deviceId: "dev-ladron" };
+    const run = await decide([...history("h1", "189.99.1.1").slice(-3), ...Array.from({ length: 5 }, (_, i) => row(i, `x${i}`, "login_fail", "189.60.7.9")), row(6, "h1", "login_ok", "189.60.7.10", thief), row(20, "h1", "email_change", "189.60.7.10", thief), row(30, "h1", "payout", "189.60.7.10", thief)]);
+    expect([...run.frozenAt.keys()]).toEqual(["h1"]);
+  });
+
+  it("un vecino con su aparato de siempre no carga con esa fuerza bruta", async () => {
+    const run = await decide([...history("h1", "189.60.7.10").slice(-3), ...Array.from({ length: 5 }, (_, i) => row(i, `x${i}`, "login_fail", "189.60.7.9")), row(6, "h1", "login_ok", "189.60.7.10"), row(20, "h1", "email_change", "189.60.7.10")]);
+    expect(run.decisions.filter((d) => d.userId === "h1" && d.action !== "ALLOW")).toEqual([]);
+  });
+
   it("seis empleados que se equivocan de contraseña no dejan fuera a su oficina", async () => {
     const team = Array.from({ length: 12 }, (_, i) => `e${i}`);
     const run = await decide([...team.flatMap((u) => history(u, "189.60.7.9")), ...team.slice(0, 6).map((u, i) => row(i, u, "login_fail", "189.60.7.9")), ...team.map((u, i) => row(30 + i, u, "login_ok", "189.60.7.9"))]);
@@ -64,6 +75,16 @@ describe("lo que esos arreglos no deben abrir", () => {
 
 describe("archivo de eventos ajeno (--events)", () => {
   const ok = row(0, "c1", "login_ok", "189.1.1.1");
+
+  it("el id tampoco puede llevar secuencias de escape", () => {
+    expect(() => parseEvents([{ ...ok, id: "\u001b[2Jx" }])).toThrow(/id no vale/);
+  });
+
+  it("una repetición cuenta una vez aunque vaya tras otro evento con su id o en otra zona horaria", () => {
+    const [a, b] = [{ ...ok, id: "s" }, { ...ok, id: "s", ts: at(1) }];
+    expect(parseEvents([a, b, b]).events).toHaveLength(2);
+    expect(parseEvents([{ ...a, ts: "2027-01-11T14:00:00Z" }, { ...a, ts: "2027-01-11T08:00:00-06:00" }]).events).toHaveLength(1);
+  });
 
   it("la etiqueta no puede llevar secuencias de escape, y los errores se imprimen sin ellas", () => {
     expect(() => parseEvents([{ ...ok, attackId: "A1\u001b[31m" }])).toThrow(/attackId/);
@@ -98,13 +119,13 @@ describe("archivo de eventos ajeno (--events)", () => {
 class FakeMeko extends Meko {
   saved: { id: string; metadata: Record<string, unknown>; memory: string }[] = [];
   searches = 0;
-  answer: ((name: string) => unknown) | null = null;
+  answer: ((name: string, a: Record<string, unknown>) => unknown) | null = null;
   constructor() {
     super("http://fake", "key", "pack");
     this.retryMs = 0;
   }
   protected override async request(name: string, a: Record<string, unknown>) {
-    return { content: [{ type: "text" as const, text: JSON.stringify(this.answer?.(name) ?? this.reply(name, a)) }] } as never;
+    return { content: [{ type: "text" as const, text: JSON.stringify(this.answer?.(name, a) ?? this.reply(name, a)) }] } as never;
   }
   private reply(name: string, a: Record<string, unknown>): unknown {
     if (name === "conversation_create") return { id: "conv" };
@@ -130,6 +151,32 @@ describe("memoria en Meko bajo ataque", () => {
     const run = await runStream({ ...ds, events }, await MekoMemory.open(new FakeMeko(), "prueba"));
     const payout = events.find((e) => e.attackId === attack.id && e.type === "payout")!;
     expect(run.prevented.has(payout.seq)).toBe(true);
+  });
+
+  // El cambio de contraseña y de correo solo lleva la cuenta: cabe en la búsqueda por entidad solo si esa pide más de 40.
+  const takeover = (n: number) => {
+    const flood = Array.from({ length: n }, (_, i) => row(12 + i / 20, "v1", "login_fail", `45.83.${i + 1}.9`, { country: "NL", city: "Ámsterdam", lat: 52.37, lon: 4.9, deviceId: "z" }));
+    const usual = Array.from({ length: 8 }, (_, d) => row(-(9 - d) * 1440, "v1", "login_ok", "189.99.1.1"));
+    return toDataset(parseEvents([...usual, row(5, "v1", "password_change", "201.10.10.10"), row(10, "v1", "email_change", "201.10.10.10"), ...flood, row(30, "v1", "payout", "201.10.10.10")]).events);
+  };
+
+  it.each([25, 60, 190])("%i intentos fallidos entre el cambio de contraseña y el retiro no lo dejan salir", async (n) => {
+    const stolen = takeover(n);
+    const run = await runStream(stolen, await MekoMemory.open(new FakeMeko(), "prueba"));
+    expect(run.prevented.has(stolen.events.at(-1)!.seq)).toBe(true);
+  });
+
+  it("si Meko no aceptara el tope alto, repite con el de siempre en vez de cortar la corrida", async () => {
+    const strict = new FakeMeko();
+    const call = strict.call.bind(strict);
+    const limits: unknown[] = [];
+    strict.call = (async (name: string, a: Record<string, unknown>) => {
+      limits.push(a.limit);
+      if (Number(a.limit) > 40) throw new Error("limit fuera de rango");
+      return call(name, a);
+    }) as typeof strict.call;
+    await runStream(takeover(60), await MekoMemory.open(strict, "prueba"));
+    expect(limits).toContain(200);
   });
 
   it("sin ataque no gasta búsquedas de más", async () => {
@@ -179,16 +226,45 @@ describe("el nombre del aparato no puede escribir patrones falsos en la memoria 
   });
 });
 
+describe("un nombre de aparato con comillas o barras", () => {
+  it.each(["dev-normal", 'dev"x', "dev\\x"])("«%s» se reconoce la semana siguiente y no se guarda dos veces", async (deviceId) => {
+    const rows = ["a", "b", "c"].flatMap((u, i) => [...Array.from({ length: 6 }, (_, d) => row(-10_000 + d * 60 + i, u, "login_ok", `189.7.${i}.1`)), row(i * 180, u, "login_ok", `189.8.${i}.1`, { deviceId })]);
+    const ds = toDataset(parseEvents(rows).events);
+    const patterns = confirmPatterns(ds, await runStream(ds, new LocalSharedMemory()), "semana 1");
+    const saved: { id: string; memory: string; promoted?: boolean }[] = [];
+    const meko = new FakeMeko();
+    meko.answer = (name, a) => {
+      const data = (list: typeof saved) => list.map((m) => ({ data: m.memory }));
+      if (name === "memory_add") {
+        const id = `p${saved.length}`;
+        saved.push({ id, memory: String(a.text) });
+        return { results: [{ id }] };
+      }
+      if (name === "memory_promote") { saved.forEach((m) => (m.promoted ||= (a.memory_ids as string[]).includes(m.id))); return {}; }
+      if (name === "memory_get_all") return a.promoted ? { promoted_memories: data(saved.filter((m) => m.promoted)) } : { memories: data(saved) };
+      if (name === "context_search") return { results: { memory: saved.filter((m) => m.memory.startsWith(String(a.query))), knowledge_base: [] } };
+    };
+    await MekoPlaybook.learn(meko, "p", patterns, "x");
+    const before = saved.length;
+    await MekoPlaybook.learn(meko, "p", patterns, "x");
+    expect(saved).toHaveLength(before);
+    const book = await MekoPlaybook.open(meko, "p", "semana 2");
+    expect((await book.match(ds.events.find((x) => x.deviceId === deviceId)!))?.entity).toBe(`device:${deviceId}`);
+  });
+});
+
 describe("el explicador no guarda respuestas malas", () => {
   afterEach(() => vi.unstubAllGlobals());
   const e = generateDataset({ seed: 42 }).events[0];
   const d: Decision = { seq: 0, eventId: e.id, userId: e.userId, eventType: e.type, action: "ALERT", score: 3, reasons: [], memoryHits: 0 };
-  const reply = (content: string | null, finish_reason = "stop") => new Response(JSON.stringify({ choices: [{ message: { content }, finish_reason }] }));
+  const reply = (content: string | null, finish_reason = "stop") => new Response(JSON.stringify({ choices: [{ message: { content }, finish_reason }], usage: { prompt_tokens: 500, completion_tokens: 100 } }));
 
   it("una explicación vacía se pide otra vez; si se repite, avisa", async () => {
     const answers = [reply(null), reply("Se avisó a un analista.")];
     vi.stubGlobal("fetch", async () => answers.shift());
-    expect((await new Explainer("llave-de-prueba").explain(e, d)).text).toBe("Se avisó a un analista.");
+    const explainer = new Explainer("llave-de-prueba");
+    expect((await explainer.explain(e, d)).text).toBe("Se avisó a un analista.");
+    expect(explainer.totals).toMatchObject({ calls: 1, inputTokens: 1000, outputTokens: 200 }); // el intento vacío también gastó
     const cut = [reply("Se avisó a", "length"), reply("Se avisó a", "length")];
     vi.stubGlobal("fetch", async () => cut.shift());
     await expect(new Explainer("llave-de-prueba").explain(e, d)).rejects.toThrow(/cortada/);

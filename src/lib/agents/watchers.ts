@@ -58,6 +58,13 @@ export class LoginWatcher implements Watcher {
       out.push(signal(this.name, e, "ip_known_bad", 3, [ipE, netE, userE], `La IP ${e.ip} ya hizo fuerza bruta hace poco y ahora aparece en la cuenta ${e.userId} (${e.type}).`));
     }
 
+    // Una cuenta que ya entró antes, ahora con un aparato que nunca usó y desde la IP de al lado: así entra quien falla desde
+    // una IP y salta a la vecina. Se avisa aquí porque el aviso de aparato nuevo calla en los primeros accesos de una cuenta.
+    const mine = this.usual.get(e.userId);
+    if (e.type === "login_ok" && mine && !this.badIps.has(e.ip) && ![...mine].some((k) => k.startsWith(`${e.deviceId}|`)) && [...this.badIps.keys()].some((ip) => subnet(ip) === subnet(e.ip))) {
+      out.push(signal(this.name, e, "ip_known_bad", 3, [ipE, netE, userE], `La cuenta ${e.userId} entró con un aparato que no había usado, desde ${e.ip}, vecina de una IP que hizo fuerza bruta hace poco.`));
+    }
+
     if (e.type === "login_fail") {
       // Equivocarse de contraseña con el aparato y la red de siempre no es relleno de credenciales: si contara, 6 empleados
       // distraídos dejarían fuera a toda su oficina. Se piden las dos cosas porque el nombre del aparato se puede copiar.

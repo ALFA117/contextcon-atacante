@@ -113,7 +113,9 @@ function readSignal(raw: string, hitId: string): Signal {
 
 const SEARCH_LIMIT = 40;
 /** Desde cuántas señales útiles se sospecha que la búsqueda se llenó. La mayor de las corridas publicadas trajo 20. */
-const SATURATED_AT = 30;
+const SATURATED_AT = 22;
+/** Tope al repetir por entidad. El esquema de Meko no declara un máximo: si no aceptara este, se usa el de siempre. */
+const RETRY_LIMIT = 200;
 
 interface MekoHit {
   id: string;
@@ -164,13 +166,18 @@ export class MekoMemory implements SignalMemory {
   async recall(entities: Entity[], atSeq: number) {
     const out = await this.search(entities, atSeq);
     // La búsqueda trae 40 resultados como máximo. Si volvió casi llena, alguien pudo inundar la memoria con intentos fallidos
-    // baratos para que no quepan las señales que importan: se repite por entidad, y cada una tiene su propio tope.
-    if (out.size >= SATURATED_AT) for (const e of entities) for (const [id, s] of await this.search([e], atSeq)) out.set(id, s);
+    // baratos para que no quepan las señales que importan: se repite por entidad, cada una con su propio tope y más alto.
+    if (out.size >= SATURATED_AT) {
+      for (const e of entities) {
+        const more = await this.search([e], atSeq, RETRY_LIMIT).catch(() => this.search([e], atSeq));
+        for (const [id, s] of more) out.set(id, s);
+      }
+    }
     this.s.hits += out.size;
     return [...out.values()];
   }
 
-  private async search(entities: Entity[], atSeq: number): Promise<Map<string, Signal>> {
+  private async search(entities: Entity[], atSeq: number, limit = SEARCH_LIMIT): Promise<Map<string, Signal>> {
     this.s.reads++;
     const query = `Señales de fraude sobre ${entities.map((e) => e.replace(":", " ")).join(", ")}`;
     const res = await this.meko.call<{ results?: MekoHit[] }>("memory_search", {
@@ -178,7 +185,7 @@ export class MekoMemory implements SignalMemory {
       run_id: this.conversationId,
       agent_id: MEKO_AGENT_ID,
       query,
-      limit: SEARCH_LIMIT,
+      limit,
     });
     // Una lista vacía es legítima; una respuesta sin lista, no: contarla como «sin recuerdos» daría los números de los agentes solos.
     if (!Array.isArray(res?.results)) throw new Error("Meko memory_search: la respuesta no trae `results`.");

@@ -111,8 +111,8 @@ export function parseEvents(raw: unknown, { homeCountry = HOME_COUNTRY } = {}): 
     if (typeof x.attackId === "string" && x.attackId !== "" && !CONTROL.test(x.attackId)) event.attackId = x.attackId;
     else if (x.attackId !== undefined && x.attackId !== null && x.attackId !== "") bad("attackId", "un texto sin caracteres de control o null");
     let id: string | null = null;
-    if (typeof x.id === "string" || typeof x.id === "number") id = String(x.id);
-    else if (x.id !== undefined) bad("id", "un texto o un número");
+    if (typeof x.id === "number" || (typeof x.id === "string" && !CONTROL.test(x.id))) id = String(x.id);
+    else if (x.id !== undefined) bad("id", "un texto sin caracteres de control o un número");
     drafts.push({ event, id, ms: Date.parse(event.ts) });
   });
   if (errors.length) {
@@ -120,15 +120,18 @@ export function parseEvents(raw: unknown, { homeCountry = HOME_COUNTRY } = {}): 
     throw new EventsFileError(["El archivo de eventos tiene errores:", ...errors.slice(0, MAX_ERRORS).map((e) => `  ${e}`), ...more].join("\n"));
   }
 
-  const seen = new Map<string, string>();
+  const seen = new Map<string, Set<string>>();
   const reused = new Set<string>();
   const unique = drafts.filter((d) => {
     if (d.id === null) return true;
-    const body = JSON.stringify(d.event);
-    const before = seen.get(d.id);
-    if (before === undefined) seen.set(d.id, body);
-    else if (before !== body) reused.add(d.id);
-    return before !== body;
+    // Con la hora en ms: el mismo evento escrito en otra zona horaria sigue siendo el mismo.
+    const body = JSON.stringify({ ...d.event, ts: d.ms });
+    const before = seen.get(d.id) ?? new Set<string>();
+    seen.set(d.id, before);
+    if (before.has(body)) return false;
+    if (before.size) reused.add(d.id);
+    before.add(body);
+    return true;
   });
   const repeated = drafts.length - unique.length;
 

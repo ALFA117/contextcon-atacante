@@ -34,6 +34,7 @@ flowchart LR
   P -- context_search, next week --> I
 ```
 
+- Brute force (one IP failing on 5+ accounts in 10 minutes) counts against that IP, not against its neighbors or the accounts it tried. A neighbor in the same /24 only inherits it when it logs in with a device that is new to the account. Mistyping a password on your usual device and network does not count.
 - Each watcher only connects events from its last **2 hours** by itself, like an agent with a limited context. The login and device watchers also keep a small per-account profile (last login; known devices and home connection). The same watchers run with and without shared memory.
 - Only what looks risky becomes a signal in Meko: 75 signals from 71 of the 1,998 events. Normal events are never stored, and only patterns confirmed by a block reach the second datapack.
 - The watchers write and the Investigator reads for all of them. That is a design choice: memory comes together in one place, and the whole run costs 105 searches. An in-process index of which accounts, IPs, subnets and devices already have signals (keys only; the signals themselves are read from Meko) skips the searches that cannot add a point. Without it, a local replay of the same run takes 210, with the same alerts, blocks and money ([context budget](#context-budget)).
@@ -176,7 +177,7 @@ Where each piece lives, according to Meko's own tool descriptions ([docs/meko-to
 - **Fraud guide:** chunks in the `datapacks.knowledge_bases` table, searched by vector similarity and full-text keywords.
 - **Patterns:** promoted out of mem0 into the patterns datapack's knowledge base, the collective memory.
 - **Reports:** stored in the database (files under 1 MB are kept inline) and fetched back by their SHA-256 hash.
-- **Traces:** each explanation is a span inside its conversation's trace. As recorded, the span is named `investigador.explicar` the messages carry `agent_id: contextcon:atacante` (the agent that created the conversation) and the reports `contextcon:investigador`, but the text is written by the explainer step after the Investigator's rules decide.
+- **Traces:** each explanation is a span inside its conversation's trace. As recorded, the span is named `investigador.explicar`, the messages carry `agent_id: contextcon:atacante` (the agent that created the conversation) and the reports `contextcon:investigador`, but the text is written by the explainer step after the Investigator's rules decide.
 - **Token usage:** one generation row per explanation under the same trace (Langfuse); no MCP tool returns it.
 - **Two datapacks:** one for raw signals and one for confirmed patterns, logically isolated from each other.
 
@@ -207,11 +208,11 @@ Expected from `pnpm run:compare 42` (the table prints in Spanish): stopped in ti
 
 The file is a JSON array of events, or the `{ "events": [...] }` object that `pnpm data:gen` writes. Each event has:
 - `ts`: ISO 8601 with a time zone, like `2027-01-11T08:02:00-06:00`. Events are sorted by time and numbered from #0.
-- `userId`, `ip`, `city` and `deviceId`: text. The subnet rule groups IPv4 addresses by /24; other addresses get a warning.
+- `userId`, `ip`, `city` and `deviceId`: text. The subnet rule groups IPv4 addresses by /24; other addresses get a warning, and a malformed IPv4 is an error.
 - `type`: `login_ok`, `login_fail`, `password_change`, `email_change`, `mfa_change` or `payout`, which also needs `amount`.
 - `country`: a code like `MX`. Anything outside the home country counts as foreign; the home country is `MX` by default, and `--home ES` changes it.
 - `lat` and `lon`: numbers, for impossible travel.
-- Optional: `id`, and `attackId`, the right answer (text or null). The agents never read it. With labels you get the per-attack table, as with a seed; without them, a summary table and the blocks and alerts of each mode.
+- Optional: `id` (an exact repeat with the same id counts once), and `attackId`, the right answer (text or null). The agents never read it. With labels you get the per-attack table, as with a seed; without them, a summary table and the blocks and alerts of each mode.
 
 If the file has errors, the command lists up to 10 of them by event and field, says how many more there are, and runs nothing. `--limit N` reads only the first N events and scores only those. Results go to `results/events-<name>-local.md` and `.json`, which git ignores; nothing is written to `public/`.
 
@@ -242,8 +243,8 @@ pnpm verify:meko               # reads it all back from Meko
 - All events are synthetic. We have not tested it on real logins; a fraud team can run the same rules on its own events with [`--events`](#with-your-own-events).
 - The stream has no password-reset requests or small test transactions yet; `password_change` is an authenticated change, not a reset.
 - The patterns in the rules match the kinds of attack we seed; a different kind of attack may go unseen.
-- The slow-campaign pattern only counts failed logins from outside the home country; a campaign through domestic proxies would need another signal.
-- Device, country and travel are only checked at login: a withdrawal from a stolen session, with no new login, raises no signal. No rule looks at the amount, and many attempts on a single account do not count as brute force (we assume the login already limits them).
+- The slow-campaign pattern only counts failed logins from outside the home country; a campaign through domestic proxies would need another signal, and so would one that lasts under an hour and is spread over many IPs.
+- Device, country and travel are only checked at login: a withdrawal from a stolen session, with no new login, raises no signal of its own (unless its IP was already flagged). No rule looks at the amount, and many attempts on a single account do not count as brute force (we assume the login already limits them).
 - The thresholds are fixed and public; an attacker who knows them can stay just below. Once a farm device is confirmed, its history alone gives an alert, not a block, to a withdrawal made more than 24 hours after the account's own signals.
 - Some honest customers look like an attacker: a new phone, a password change and a withdrawal in the same hour, a VPN that exits in another country, or a public computer used by 3 or more accounts. A blocked IP or subnet does not expire and shuts out everyone behind it; today only a person can lift it.
 - The rules trust the `deviceId` they receive: in production it must come from a fingerprint or key signed by the server, not from text the client sends.

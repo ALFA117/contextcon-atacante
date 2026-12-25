@@ -31,6 +31,7 @@ export function Timeline({ data, cursor, onSeek, onDrag, t }: { data: PanelData;
       aria-valuetext={cursor < 0 ? t.player.notStarted : t.player.eventAria(at, when(data.events[at], t.locale))}
       className="relative h-16 cursor-pointer touch-pan-y"
       onPointerDown={(ev) => {
+        if (ev.button !== 0) return; // el clic derecho abre el menú y podría no avisar cuando se suelta
         ev.currentTarget.setPointerCapture(ev.pointerId);
         onDrag(true);
         if (ev.pointerType === "touch") touch.current = { x: ev.clientX, y: ev.clientY, on: false };
