@@ -1,3 +1,6 @@
+// The whole run, one event at a time: the three watchers look at the event and store their signals in memory, then the
+// Investigator decides ALLOW, ALERT or BLOCK. A block freezes the account, or the source IP or subnet when it was a failed
+// login, so later events from there never happen. The same code runs with and without shared memory: only `memory` changes.
 import type { Dataset } from "../data/types";
 import { Investigator } from "./investigator";
 import type { SignalMemory } from "./memory";

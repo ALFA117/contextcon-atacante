@@ -1,3 +1,6 @@
+// The three watchers: logins, devices and account behavior. Each one keeps its own 2-hour window, plus a small profile of
+// each account (last login, usual devices), and turns what looks risky into signals. They never decide and never see each
+// other's window: the only thing they share is the signals stored through memory.ts.
 import type { AuthEvent } from "../data/types";
 import { FAMILY_MAX, HOME_COUNTRY, HOME_DAYS, WINDOW_MS } from "./constants";
 import type { AgentName, Signal, SignalKind } from "./types";

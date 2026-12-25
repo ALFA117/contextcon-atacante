@@ -73,7 +73,7 @@ Each event carries a hidden label, `attackId` (which attack, if any), that is us
 | 1337 | 3 → **5** | 2 → **4** | $82,300 | **$4,500** | 5 alerts, 0 blocks |
 | **Total** | | | **$251,000** | **$4,500** (−98%) | 1 honest customer frozen (u020, seed 7, earlier rules) |
 
-In seed 1337 the farm takes $4,500 (#720) right after its third login. Its first account (u012) was still in its 6-login learning period, so the device only counts as new on 3 accounts at its fourth login (#763), the first moment memory can recognize it. Each run in detail (in Spanish): [`results/seed42-meko.md`](results/seed42-meko.md), [`seed7-meko.md`](results/seed7-meko.md) and [`seed1337-meko.md`](results/seed1337-meko.md).
+In seed 1337 the farm takes $4,500 (#720) right after its third login. Its first account (u012) was still in its 6-login learning period, so the device only counts as new on 3 accounts at its fourth login (#763), the first moment memory can recognize it. What each result file is, with the run ids and how to check them without keys: [results/README.md](results/README.md). The reports themselves are in Spanish: [`seed42-meko.md`](results/seed42-meko.md), [`seed7-meko.md`](results/seed7-meko.md) and [`seed1337-meko.md`](results/seed1337-meko.md).
 
 Seed 42 was recorded on Dec 14 with the rules that forget victims, not attackers (commit `7e4b87e`); the later one-hour fix gives it the same 12 alerts and blocks. Seeds 7 and 1337 were recorded on Meko the day before, with the rules from before that commit; replayed locally with the current ones they stop the same attacks and lose the same money, with 1 and 3 false alerts and no false blocks. We did not repeat them on Meko because of the free plan's search limit. The seed-7 Meko result file was scored with the earlier definition of victim: it counts 0 honest customers frozen because the slow campaign once tried u020's password (#54). With the current one, u020 is an honest customer frozen, as the table above says.
 
@@ -199,7 +199,7 @@ pnpm run:robustness    # 200 seeds (301 to 500); "pnpm run:robustness 101 300" f
 pnpm run:week2 7       # the gang returns, locally
 pnpm data:gen          # optional, to look at the events: writes data/events-seed{42,7,1337}.json, the --events format
 ```
-Expected from `pnpm run:compare 42` (the table prints in Spanish): stopped in time 2 → 5, stolen $84,500 → $0, false alerts 0 → 1, the same as the Meko run ([details](#meko-vs-an-exact-local-memory)).
+The `run:` commands above print in English; add `--es` for Spanish. The files they write to `results/` stay in Spanish. Expected from `pnpm run:compare 42`: stopped in time 2 → 5, stolen $84,500 → $0, false alerts 0 → 1, the same as the Meko run ([details](#meko-vs-an-exact-local-memory)).
 
 **Lighthouse 12** (live site, Dec 18–19, 2026): 100 in accessibility, best practices and SEO on every run; performance 96–100 on phone (simulated slow 4G) and 99–100 on desktop, depending on the run.
 
@@ -237,7 +237,7 @@ pnpm verify:meko               # reads it all back from Meko
 | `src/lib/data/` | Synthetic events with 5 seeded attacks; the agents never see the labels |
 | `src/lib/meko.ts` | Typed MCP client: retries, and fails on errors Meko returns inside a normal response |
 | `scripts/` | Every experiment and the verifier |
-| `results/` | The recorded runs |
+| `results/` | The recorded runs ([what each file is](results/README.md)) |
 
 ## Limits
 - All events are synthetic. We have not tested it on real logins; a fraud team can run the same rules on its own events with [`--events`](#with-your-own-events).
@@ -256,5 +256,18 @@ pnpm verify:meko               # reads it all back from Meko
 - An analyst confirms or releases each block, and only confirmed cases become patterns in the second datapack. Today the Investigator's own block is what confirms a pattern.
 - Turn ALERT into a real step-up check, such as an MFA challenge, instead of only flagging the event.
 - Real login logs instead of synthetic ones.
+
+## What we fixed along the way
+- **The rules blamed the victim.** When a stranger failed an account's password, its owner became a suspect. Now that attempt only counts against where it came from, and other signals stop counting after 24 hours. Figures in [How it works](#how-it-works).
+- **The one-hour rule lasted a day.** The signal for a withdrawal right after a sensitive change kept adding points for 24 hours. Now it counts only on its own withdrawal. Figures in [How it works](#how-it-works).
+- **Our scoring hid the customers we protect most.** Any account the attacker ever touched counted as a victim, so freezing its owner did not count as freezing an honest customer. Now it does, unless the attacker was already inside.
+- **A network drop killed the run.** The Meko client now reconnects and tries up to 3 times, with a 30-second limit.
+- **The Meko side had no tests.** There is now a simulated Meko with the same response shapes as the real one, and tests for memory, the patterns datapack and errors.
+- **Traces were not being saved.** We called `conversation_add_message` without `agent_id`, and Meko rejected it inside a normal response (`{ error }`): our counter said 13 and there were 0. Now the client throws on any `{ error }`, and `pnpm run:explain` reads the traces back and requires them to match the panel.
+- **The fraud guide never reached the model.** The search returned the text in `chunk_text` and we read another field. We fixed it and regenerated the 13 explanations of that run; decisions and money did not change. Later, with the new rules, the official run was repeated on Meko and has 12 explained decisions.
+- **It was hard to read.** We removed thick borders, background colors and bold everywhere; now there is one logo, one typeface with clear sizes and three levels of button.
+- **Too many steps.** The replay now opens at its end with a decision selected, so everything shows without pressing anything; "Play from the start" tells it step by step.
+- **Phones.** The graph becomes a list, because the drawing did not fit legibly; every touch target is 44 px or more and no text is under 12 px.
+- **Dark mode.** It follows the system setting (lime on black), with contrast tests in CI.
 
 Design notes (in Spanish): [docs/notas-de-diseno.md](docs/notas-de-diseno.md). Built by Edgar López ([ALFA117](https://github.com/ALFA117)).

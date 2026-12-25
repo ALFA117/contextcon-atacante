@@ -1,3 +1,6 @@
+// Where the agents keep their signals. Three versions of one interface: MekoMemory (the real shared memory, over Meko's
+// memory_add and memory_search), LocalSharedMemory (the same idea in process, for tests and runs without keys) and
+// IsolatedMemory (no sharing: the baseline we compare against).
 import { z } from "zod";
 import type { Entity, Signal, SignalKind } from "./types";
 import { MEKO_AGENT_ID, type Meko } from "../meko";
