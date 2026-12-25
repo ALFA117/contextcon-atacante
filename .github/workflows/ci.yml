@@ -43,3 +43,26 @@ jobs:
           name: playwright-trazas
           path: test-results/
           retention-days: 7
+  # Las mismas pruebas de punta a punta en los motores de Safari (escritorio y iPhone) y Firefox.
+  navegadores:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps webkit firefox
+      - run: pnpm test:e2e --project=safari --project=iphone --project=firefox
+        env:
+          NAVEGADORES: todos
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-trazas-navegadores
+          path: test-results/
+          retention-days: 7
