@@ -28,7 +28,7 @@ export function WeekTwoBlock({ lang = "es" }: { lang?: Lang }) {
                 </span>
                 <ArrowRight className="mb-9 size-6 shrink-0 text-ink-2" strokeWidth={2} aria-hidden />
                 <span className="flex flex-col gap-1">
-                  <span className="fig-1 memo">{r.b}</span>
+                  <span className="fig-1 memo w-fit">{r.b}</span>
                   <span className="small">{t.remember}</span>
                 </span>
               </dd>

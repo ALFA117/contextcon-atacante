@@ -47,7 +47,7 @@ flowchart LR
 Cinco decisiones paso a paso (tres bloqueos, una alerta y un evento permitido), con su traza en Meko cuando la tienen, en inglés: [docs/decision-walkthroughs.md](docs/decision-walkthroughs.md).
 
 ## Quién lo usa
-- **Analistas de fraude:** revisan la lista de decisiones. Cada alerta y cada bloqueo trae sus señales, sus puntos, el agente y el evento detrás de cada una, y una explicación en lenguaje claro, para que el analista confirme el caso o lo descarte y descongele al cliente. La demo muestra esa lista; todavía no tiene botones para confirmar o descartar.
+- **Analistas de fraude:** revisan la lista de decisiones. Cada alerta y cada bloqueo trae sus señales, sus puntos, el agente y el evento detrás de cada una, y una explicación en lenguaje claro, para que el analista confirme el caso o lo descarte y descongele al cliente. En la demo, cada alerta y cada bloqueo tiene botones para confirmarlo o liberarlo; funcionan solo en ese navegador y no guardan nada.
 - **Reguladores y auditores:** pueden revisar cualquier bloqueo después: cada uno deja en Meko un reporte del incidente, identificado por su huella SHA-256, y una traza con la entrada, la explicación y los ids de Meko. En la demo, cada alerta y cada bloqueo de la semilla 42 abre su traza guardada.
 
 ## Flujo sintético
@@ -76,7 +76,7 @@ En la semilla 1337 la granja alcanza a sacar $4,500 (#720) justo después de su 
 
 La corrida 42 se grabó el 14-dic con las reglas que olvidan a la víctima y no al atacante (commit `7e4b87e`); con el arreglo posterior de la regla de una hora da las mismas 12 alertas y bloqueos. Las corridas 7 y 1337 se grabaron en Meko el día anterior, con las reglas de antes de ese commit (ver [FIX_NOTES](#fix_notes)); repetidas en local con las actuales frenan los mismos ataques y pierden el mismo dinero, con 1 y 3 alertas falsas y 0 bloqueos falsos. No se repitieron en Meko por el límite de búsquedas del plan gratis. El archivo de resultados de la semilla 7 en Meko se midió con la definición anterior de víctima: cuenta 0 clientes honestos congelados porque la campaña lenta probó una vez la contraseña de u020 (#54). Con la actual, u020 es un cliente honesto congelado, como dice la tabla de arriba.
 
-En la demo en vivo puedes cambiar entre las semillas 42, 7 y 1337. La 42 es la corrida real en Meko, con explicaciones y trazas; la 7 y la 1337 son repeticiones locales con las reglas actuales, y la página lo dice.
+En la demo en vivo puedes cambiar entre los escenarios 1, 2 y 3, que son las semillas 42, 7 y 1337. La 42 es la corrida real en Meko, con explicaciones y trazas; la 7 y la 1337 son repeticiones locales con las reglas actuales, y la página lo dice.
 
 La demo también está en inglés en [mou-memory.vercel.app/en](https://mou-memory.vercel.app/en), porque los jueces son internacionales. Los textos viven en `src/lib/i18n.ts`. Las explicaciones del modelo se generaron en español; en `/en` se muestran traducidas, con un aviso en cada tarjeta.
 

@@ -1,9 +1,11 @@
 import Link from "next/link";
+import { HOME } from "@/lib/home-i18n";
 import { HOW } from "@/lib/how-i18n";
 import { DICT, type Lang } from "@/lib/i18n";
 import { HistoryGuard } from "./history-guard";
 import { LangLink } from "./lang-link";
 import { Logo } from "./logo";
+import { MobileMenu } from "./mobile-menu";
 
 export function SiteNav({ lang = "es", page = "home", otherHref }: { lang?: Lang; page?: "home" | "how"; otherHref?: string }) {
   const d = DICT[lang];
@@ -11,20 +13,25 @@ export function SiteNav({ lang = "es", page = "home", otherHref }: { lang?: Lang
   const how = HOW[lang];
   // En la portada los enlaces son anclas; desde otra página llevan de vuelta a la sección de la portada.
   const at = (id: string) => (page === "home" ? `#${id}` : `${d.home}#${id}`);
+  const home = HOME[lang];
   const links = [
-    { id: "repeticion", label: t.replay, cls: "" },
-    { id: "ataques", label: t.attacks, cls: "hidden lg:block" },
+    { id: "dificil", label: home.nav.hard, cls: "hidden lg:block" },
+    { id: "meko", label: home.nav.meko, cls: "" },
+    { id: "repeticion", label: t.replay, cls: "hidden lg:block" },
     { id: "decisiones", label: t.decisions, cls: "" },
   ];
-  const item = "flex min-h-11 min-w-11 items-center justify-center rounded-control px-3 text-[16px] font-medium text-ink-2 transition-colors hover:text-ink";
+  const menu = [...links.map((l) => ({ href: at(l.id), label: l.label })), { href: how.path, label: how.nav }, { href: at("revisa"), label: home.nav.check }, { href: "https://github.com/ALFA117/contextcon-atacante", label: t.code }];
+  const item = "flex min-h-11 min-w-11 items-center whitespace-nowrap justify-center rounded-control px-3 text-[16px] font-medium text-ink-2 transition-colors hover:text-ink";
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-paper" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       {/* La barra está en las dos páginas: aquí se arregla «Atrás» después de un ancla nativa (ver history-guard.tsx). */}
       <HistoryGuard path={page === "home" ? d.home : how.path} />
       <nav aria-label={t.main} className="wrap flex h-16 items-center">
-        <a href={page === "home" ? "#inicio" : d.home} className="mr-auto flex min-h-11 items-center" aria-label="Mou Memory">
+        <a href={page === "home" ? "#inicio" : d.home} className="flex min-h-11 items-center" aria-label="Mou Memory">
           <Logo />
         </a>
+        <span className="small ml-4 mr-auto hidden border-l border-line pl-4 xl:block">{home.tag}</span>
+        <span className="mr-auto xl:hidden" />
         <ul className="mr-4 hidden items-center border-r border-line pr-4 md:flex">
           {links.map((l) => (
             <li key={l.id} className={l.cls}>
@@ -34,7 +41,8 @@ export function SiteNav({ lang = "es", page = "home", otherHref }: { lang?: Lang
             </li>
           ))}
         </ul>
-        <Link href={how.path} aria-current={page === "how" ? "page" : undefined} className={`${item} mr-1 hidden min-[480px]:flex aria-[current=page]:text-ink aria-[current=page]:underline aria-[current=page]:underline-offset-8`}>
+        <MobileMenu label={home.menu} links={menu} className="md:hidden" />
+        <Link href={how.path} aria-current={page === "how" ? "page" : undefined} className={`${item} mr-1 hidden md:flex aria-[current=page]:text-ink aria-[current=page]:underline aria-[current=page]:underline-offset-8`}>
           {how.nav}
         </Link>
         <LangLink href={otherHref ?? d.other.href} hrefLang={lang === "es" ? "en" : "es"} lang={lang === "es" ? "en" : "es"} className={item}>
@@ -45,7 +53,7 @@ export function SiteNav({ lang = "es", page = "home", otherHref }: { lang?: Lang
           </span>
           <span className="hidden sm:inline">{d.other.long}</span>
         </LangLink>
-        <a href="https://github.com/ALFA117/contextcon-atacante" className={`${item} -mr-3 hidden min-[400px]:flex`} aria-label={t.codeLabel}>
+        <a href="https://github.com/ALFA117/contextcon-atacante" className={`${item} -mr-3 hidden md:flex`} aria-label={t.codeLabel}>
           {t.code}
         </a>
       </nav>

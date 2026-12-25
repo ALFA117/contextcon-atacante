@@ -8,16 +8,24 @@ const LANGS = [
     play: "Reproducir",
     pause: "Pausa",
     end: "Ver el final",
-    seed: "Semilla",
+    seed: "Escenario",
     mekoSide: "Con memoria en Meko",
     localSide: "Con memoria compartida",
-    atEnd: "Al final: $84,500 robados",
+    atEnd: "Robado al final:",
     lastEvent: "Evento #1997 ·",
     showAllowed: "Ver también las permitidas",
     allowedNote: "59 de 91",
     froze: "congeló la cuenta u003",
-    stopped: "Detenido en #1653",
-    detected: "Detectado en #456",
+    stopped: "En el evento 1653 de 1,998",
+    detected: "Detectado en el evento 456",
+    menu: "Menú",
+    hard: "Por qué es difícil",
+    copied: "Copiado",
+    confirm: "Confirmar fraude",
+    confirmed: "Confirmada como fraude.",
+    undo: "Deshacer",
+    meko: "Meko, de Yugabyte",
+    analyst: "Para el analista",
   },
   {
     path: "/en",
@@ -25,16 +33,23 @@ const LANGS = [
     play: "Play",
     pause: "Pause",
     end: "Jump to the end",
-    seed: "Seed",
+    seed: "Scenario",
     mekoSide: "With memory in Meko",
     localSide: "With shared memory",
-    atEnd: "By the end: $84,500 stolen",
+    atEnd: "Stolen by the end:",
     lastEvent: "Event #1997 ·",
     showAllowed: "Also show allowed events",
     allowedNote: "59 of 91",
     froze: "froze account u003",
-    stopped: "Stopped at #1653",
-    detected: "Detected at #456",
+    stopped: "At event 1653 of 1,998",
+    detected: "Detected at event 456",
+    hard: "Why it's hard",
+    copied: "Copied",
+    confirm: "Confirm fraud",
+    confirmed: "Confirmed as fraud.",
+    undo: "Undo",
+    meko: "Meko, by Yugabyte",
+    analyst: "For the analyst",
   },
 ] as const;
 
@@ -74,9 +89,45 @@ for (const L of LANGS) {
       await noOverflow(page);
     });
 
-    test("antes de reproducir se ve cómo termina", async ({ page }) => {
+    test("la repetición abre en su final: se ve cómo termina antes de reproducir", async ({ page }) => {
       await page.goto(L.path);
-      await expect(page.locator("#repeticion")).toContainText(L.atEnd);
+      const rep = page.locator("#repeticion");
+      await expect(page.getByRole("slider")).toHaveAttribute("aria-valuenow", "1997");
+      await expect(rep).toContainText(L.atEnd);
+      await expect(rep).toContainText("$84,500");
+      await expect(page.getByRole("button", { name: L.end })).toBeDisabled();
+    });
+
+    test("la portada cuenta la historia: por qué es difícil, Meko y el analista", async ({ page }) => {
+      await page.goto(L.path);
+      await expect(page.locator("#dificil h2")).toHaveText(L.hard);
+      await expect(page.locator("#dificil")).toContainText("dev-07d33f");
+      await expect(page.locator("#caso")).toContainText("$6,400");
+      await expect(page.locator("#meko")).toContainText(L.meko);
+      await expect(page.locator("#meko")).toContainText("47,925");
+      await expect(page.locator("#decisiones h2")).toContainText(L.analyst);
+      await noOverflow(page);
+    });
+
+    test("el analista confirma una alerta y puede deshacerlo", async ({ page }) => {
+      await page.goto(`${L.path}#evento-1416`);
+      const dec = page.locator("#decisiones");
+      await dec.getByRole("button", { name: L.confirm }).click();
+      await expect(dec.getByRole("status")).toContainText(L.confirmed);
+      // El foco no se pierde: pasa al botón que aparece.
+      await expect(dec.getByRole("button", { name: L.undo })).toBeFocused();
+      await dec.getByRole("button", { name: L.undo }).click();
+      await expect(dec.getByRole("button", { name: L.confirm })).toBeFocused();
+    });
+
+    test("«Copiar comandos» copia los comandos para reproducir las cifras", async ({ page, context, browserName }) => {
+      test.skip(browserName !== "chromium", "solo Chromium deja leer el portapapeles en la prueba");
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.goto(L.path);
+      const check = page.locator("#revisa");
+      await check.getByRole("button").click();
+      await expect(check.getByRole("button")).toContainText(L.copied);
+      expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("pnpm run:compare 42");
     });
 
     test("Espacio reproduce con el foco en la línea de tiempo y abre una traza con el foco en ella", async ({ page }) => {
@@ -146,14 +197,14 @@ for (const L of LANGS) {
     test("cambiar de semilla cambia los datos y avisa que es local", async ({ page }) => {
       await page.goto(L.path);
       const group = page.getByRole("radiogroup", { name: L.seed });
-      await group.getByRole("radio", { name: "1337", exact: true }).click();
-      await page.getByRole("button", { name: L.end }).click();
+      await group.getByRole("radio", { name: "3", exact: true }).click();
+      // Cada escenario también abre en su final.
+      await expect(page.getByRole("slider")).toHaveAttribute("aria-valuenow", "1997");
       const rep = page.locator("#repeticion");
       await expect(rep).toContainText("$4,500");
       await expect(rep.getByRole("heading", { name: L.localSide })).toBeVisible();
       await expect(rep.getByRole("heading", { name: L.mekoSide })).toHaveCount(0);
-      await group.getByRole("radio", { name: "42", exact: true }).click();
-      await page.getByRole("button", { name: L.end }).click();
+      await group.getByRole("radio", { name: "1", exact: true }).click();
       await expect(rep).toContainText("$84,500");
       await noOverflow(page);
     });
@@ -223,8 +274,8 @@ test("enlace directo a un evento sin decisión lleva a la tarjeta que explica po
 
 test("las semillas locales también muestran sus permitidas, sin rótulo de reconstrucción", async ({ page }) => {
   await page.goto("/");
-  await page.getByRole("radiogroup", { name: "Semilla" }).getByRole("radio", { name: "1337", exact: true }).click();
-  await expect(page.locator("#repeticion")).toContainText("Repetición local");
+  await page.getByRole("radiogroup", { name: "Escenario" }).getByRole("radio", { name: "3", exact: true }).click();
+  await expect(page.locator("#repeticion")).toContainText("(semilla 1337), repetida en local");
   await page.getByRole("switch", { name: "Ver también las permitidas" }).click();
   const dec = page.locator("#decisiones");
   await expect(dec.locator('svg[aria-label="Permitido"]').first()).toBeVisible();
@@ -278,6 +329,44 @@ test("en celular, «Cómo funciona» también está en la portada", async ({ pag
   if (!isMobile) return expect(link).toBeHidden();
   await link.click();
   await expect(page).toHaveURL(/\/como-funciona$/);
+});
+
+test("en celular, el menú abre las secciones y se cierra al elegir una", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "en escritorio las secciones están en la barra");
+  await page.goto("/");
+  const button = page.getByRole("button", { name: "Menú" });
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await page.getByRole("navigation").getByRole("link", { name: "Meko" }).click();
+  await expect(page).toHaveURL(/#meko$/);
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#meko h2")).toBeInViewport();
+});
+
+test("a 320 px ninguna página desborda y las cifras del héroe no se enciman", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  for (const path of ["/", "/en", "/como-funciona", "/en/how-it-works"]) {
+    await page.goto(path);
+    await expect(page.locator("h1")).toBeVisible();
+    await noOverflow(page);
+  }
+  for (const path of ["/", "/en"]) {
+    await page.goto(path);
+    const fits = await page.locator("#inicio dd.fig-1").evaluateAll((els) => els.every((e) => e.scrollWidth <= e.clientWidth + 1));
+    expect(fits).toBe(true);
+  }
+});
+
+test("cambiar de idioma conserva las secciones nuevas de la portada", async ({ page }) => {
+  await page.goto("/#dificil");
+  await page.getByRole("navigation").getByRole("link", { name: /English/ }).click();
+  await expect(page).toHaveURL(/\/en#dificil$/);
+});
+
+test("un enlace a «Revísalo tú mismo» lleva a la sección aunque se pinte tarde", async ({ page }) => {
+  await page.goto("/#revisa");
+  await expect(page.locator("#revisa h2")).toBeInViewport();
 });
 
 test("la 404 tiene marca y salida, en los dos idiomas", async ({ page }) => {

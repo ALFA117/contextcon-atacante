@@ -47,7 +47,7 @@ flowchart LR
 Five decisions step by step (three blocks, one alert and one allow), with their Meko trace ids where they have one: [docs/decision-walkthroughs.md](docs/decision-walkthroughs.md).
 
 ## Who uses it
-- **Fraud analysts** work the decision list. Each alert and block comes with its signals, their points, the agent and event behind each one, and a plain-language explanation, so the analyst can confirm the case or dismiss it and unfreeze the customer. The demo shows that list; it has no confirm or dismiss buttons yet.
+- **Fraud analysts** work the decision list. Each alert and block comes with its signals, their points, the agent and event behind each one, and a plain-language explanation, so the analyst can confirm the case or dismiss it and unfreeze the customer. In the demo, every alert and block has buttons to confirm or release it; they only act in that browser and save nothing.
 - **Regulators and auditors** can check any block after the fact: each one leaves an incident report in Meko, identified by its SHA-256 hash, and a trace with the input, the explanation and the Meko ids. In the demo, every alert and block of seed 42 opens its stored trace.
 
 ## Synthetic stream
@@ -76,7 +76,7 @@ In seed 1337 the farm takes $4,500 (#720) right after its third login. Its first
 
 Seed 42 was recorded on Dec 14 with the rules that forget victims, not attackers (commit `7e4b87e`); the later one-hour fix gives it the same 12 alerts and blocks. Seeds 7 and 1337 were recorded on Meko the day before, with the rules from before that commit; replayed locally with the current ones they stop the same attacks and lose the same money, with 1 and 3 false alerts and no false blocks. We did not repeat them on Meko because of the free plan's search limit. The seed-7 Meko result file was scored with the earlier definition of victim: it counts 0 honest customers frozen because the slow campaign once tried u020's password (#54). With the current one, u020 is an honest customer frozen, as the table above says.
 
-The live demo lets you switch between seeds 42, 7 and 1337. Seed 42 is the real Meko run, with explanations and traces; 7 and 1337 are local replays with the current rules, labeled as such on the page.
+The live demo lets you switch between scenarios 1, 2 and 3, which are seeds 42, 7 and 1337. Seed 42 is the real Meko run, with explanations and traces; 7 and 1337 are local replays with the current rules, labeled as such on the page.
 
 The site is in English at [mou-memory.vercel.app/en](https://mou-memory.vercel.app/en) and in Spanish at the root; the texts live in `src/lib/i18n.ts`. The model wrote its explanations in Spanish, so `/en` shows them translated, with a note on each card.
 

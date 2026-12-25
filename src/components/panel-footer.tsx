@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HOME } from "@/lib/home-i18n";
 import { HOW } from "@/lib/how-i18n";
 import { type Dict } from "@/lib/i18n";
 import { Logo } from "./logo";
@@ -7,19 +8,30 @@ import { Skeleton } from "./ui";
 
 export function Footer({ t: tr, data }: { t: Dict; data: PanelData }) {
   const t = data.explainTotals;
+  const lang = tr.home === "/" ? "es" : "en";
+  const h = HOME[lang];
+  const repo = "https://github.com/ALFA117/contextcon-atacante";
   return (
     <footer className="border-t border-line bg-surface py-12">
       <div className="wrap grid gap-8 lg:grid-cols-[240px_1fr]">
         <div className="flex flex-col items-start gap-2">
           <Logo />
-          <Link className="link" href={HOW[tr.home === "/" ? "es" : "en"].path}>
-            {HOW[tr.home === "/" ? "es" : "en"].nav}
+          <p className="small font-semibold text-ink">{h.footer.materials}</p>
+          <Link className="link" href={HOW[lang].path}>
+            {HOW[lang].nav}
           </Link>
-          <a className="link" href="https://github.com/ALFA117/contextcon-atacante">
+          <a className="link" href={lang === "es" ? `${repo}/blob/main/README.es.md` : `${repo}#readme`}>
+            README
+          </a>
+          <a className="link" href={`${repo}/blob/main/docs/decision-walkthroughs.md`}>
+            {h.check.walk}
+          </a>
+          <a className="link" href={repo}>
             {tr.nav.codeLabel}
           </a>
         </div>
         <div className="small flex max-w-[76ch] flex-col gap-3">
+          <p className="font-semibold text-ink">{h.footer.by}</p>
           <p>
             {tr.footer.synthetic} {tr.footer.syntheticText}
             {data.source.meko ? tr.footer.inMeko : ""}.
