@@ -79,6 +79,8 @@ Seed 42 was recorded on Dec 14 with the rules that forget victims, not attackers
 
 The live demo lets you switch between scenarios 1, 2 and 3, which are seeds 42, 7 and 1337. Seed 42 is the real Meko run, with explanations and traces; 7 and 1337 are local replays with the current rules, labeled as such on the page.
 
+In [**Try to rob the bank**](https://mou-memory.vercel.app/en#intenta) you are the thief: build an attack, choose how long to wait between moves and see what agents alone and agents sharing memory do, with the same rules and a local memory running in your browser (Meko is not called).
+
 The site is in English at [mou-memory.vercel.app/en](https://mou-memory.vercel.app/en) and in Spanish at the root; the texts live in `src/lib/i18n.ts`. The model wrote its explanations in Spanish, so `/en` shows them translated, with a note on each card.
 
 **Direct links to a moment.** In seed 42, `https://mou-memory.vercel.app/en#evento-1653` opens the replay at that event, with its decision selected and explained. Tapping a chip under Decisions updates the address, so you can copy and share it. Useful ones: `#evento-676` (device farm), `#evento-1370` (phishing), `#evento-456` (slow campaign), `#evento-1653` (the return through the proxy).

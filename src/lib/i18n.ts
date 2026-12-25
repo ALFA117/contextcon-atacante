@@ -15,7 +15,7 @@ const es = {
     lead: "El ladrón prueba despacio, en muchas cuentas y con pasos que parecen normales. Cuatro agentes comparten una memoria en Meko y lo frenan a tiempo.",
     facts: "3 días simulados, 50 cuentas y 5 ataques escondidos. Meko, de Yugabyte, es una plataforma de memoria y contexto para agentes de IA.",
     cta: "Ver la repetición",
-    cta2: "Por qué es difícil",
+    cta2: "Intenta robar",
     result: (n: number, of: number, falseAlerts?: number) => `MXN robados. ${n} de ${of} ataques detenidos${falseAlerts ? `, con ${falseAlerts} ${falseAlerts === 1 ? "alerta falsa" : "alertas falsas"}` : ""}.`,
     switch: "Qué sistema dibuja la gráfica",
     off: "Agentes solos",
@@ -288,7 +288,7 @@ const en: Dict = {
     lead: "The thief moves slowly, across many accounts, with steps that look normal. Four agents share one memory in Meko and stop it in time.",
     facts: "3 simulated days, 50 accounts and 5 hidden attacks. Meko, by Yugabyte, is a memory and context platform for AI agents.",
     cta: "Watch the replay",
-    cta2: "Why it's hard",
+    cta2: "Rob the bank",
     // Junto a la cifra: un jurado de EE. UU. leería «$84,500» como dólares (la nota de pesos queda bajo el pliegue en celular).
     result: (n, of, falseAlerts) => `MXN stolen. ${n} of ${of} attacks stopped${falseAlerts ? `, with ${falseAlerts} false ${falseAlerts === 1 ? "alert" : "alerts"}` : ""}.`,
     switch: "Which system the chart draws",

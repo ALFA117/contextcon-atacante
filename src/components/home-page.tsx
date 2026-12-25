@@ -4,12 +4,13 @@ import { CheckSection, FarmSection, HardSection, MekoSection } from "@/component
 import { Panel } from "@/components/panel";
 import { RobustnessBlock } from "@/components/robustness";
 import { SiteNav } from "@/components/site-nav";
+import { TrySection } from "@/components/try-section";
 import { WeekTwoBlock } from "@/components/week-two";
 import { DICT, type Lang } from "@/lib/i18n";
 import { loadRun } from "@/lib/run-data";
 
 /* La misma página en español (/) y en inglés (/en). Cuenta una historia: el problema, por qué es difícil, un caso,
-   qué hace Meko, la prueba completa, los costos y cómo revisarlo. Las cifras salen de la corrida publicada (se leen al compilar). */
+   qué hace Meko, la prueba completa, los costos, un intento propio y cómo revisarlo. Las cifras salen de la corrida publicada (se leen al compilar). */
 export async function HomePage({ lang }: { lang: Lang }) {
   const d = await loadRun();
   const stats = {
@@ -38,6 +39,7 @@ export async function HomePage({ lang }: { lang: Lang }) {
             <>
               <WeekTwoBlock lang={lang} />
               <RobustnessBlock lang={lang} />
+              <TrySection lang={lang} />
               <CheckSection lang={lang} reports={d.explainTotals?.artifacts ?? 0} />
             </>
           }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { HOME } from "@/lib/home-i18n";
 import { HOW } from "@/lib/how-i18n";
 import { DICT, type Lang } from "@/lib/i18n";
+import { TRY } from "@/lib/try-i18n";
 import { HistoryGuard } from "./history-guard";
 import { LangLink } from "./lang-link";
 import { Logo } from "./logo";
@@ -15,12 +16,13 @@ export function SiteNav({ lang = "es", page = "home", otherHref }: { lang?: Lang
   const at = (id: string) => (page === "home" ? `#${id}` : `${d.home}#${id}`);
   const home = HOME[lang];
   const links = [
-    { id: "dificil", label: home.nav.hard, cls: "hidden lg:block" },
     { id: "meko", label: home.nav.meko, cls: "" },
     { id: "repeticion", label: t.replay, cls: "hidden lg:block" },
     { id: "decisiones", label: t.decisions, cls: "" },
+    { id: "intenta", label: TRY[lang].nav, cls: "hidden lg:block" },
   ];
-  const menu = [...links.map((l) => ({ href: at(l.id), label: l.label })), { href: how.path, label: how.nav }, { href: at("revisa"), label: home.nav.check }, { href: "https://github.com/ALFA117/contextcon-atacante", label: t.code }];
+  // «Por qué es difícil» va solo en el menú del celular: es la primera sección bajo la portada y en la barra no caben las dos.
+  const menu = [{ href: at("dificil"), label: home.nav.hard }, ...links.map((l) => ({ href: at(l.id), label: l.label })), { href: how.path, label: how.nav }, { href: at("revisa"), label: home.nav.check }, { href: "https://github.com/ALFA117/contextcon-atacante", label: t.code }];
   const item = "flex min-h-11 min-w-11 items-center whitespace-nowrap justify-center rounded-control px-3 text-[16px] font-medium text-ink-2 transition-colors hover:text-ink";
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-paper" style={{ paddingTop: "env(safe-area-inset-top)" }}>

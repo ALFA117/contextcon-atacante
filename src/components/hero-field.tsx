@@ -185,7 +185,7 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
           <a href="#repeticion" className={`${buttonClass("primary")} max-sm:flex-1 max-sm:px-3`}>
             {t.cta}
           </a>
-          <a href="#dificil" className={`${buttonClass("secondary")} max-sm:flex-1 max-sm:px-3`}>
+          <a href="#intenta" className={`${buttonClass("secondary")} max-sm:flex-1 max-sm:px-3`}>
             {t.cta2}
           </a>
         </div>
