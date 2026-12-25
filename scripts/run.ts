@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { basename, dirname, extname } from "node:path";
 import { parseArgs } from "node:util";
 import { generateDataset } from "../src/lib/data/generator";
-import { EventsFileError, parseEvents, printable, toDataset, type EventsFile } from "../src/lib/data/events-file";
+import { attacksOf, EventsFileError, parseEvents, printable, toDataset, type EventsFile, type LabeledAttack } from "../src/lib/data/events-file";
 import type { AuthEvent } from "../src/lib/data/types";
 import { HOME_COUNTRY } from "../src/lib/agents/constants";
 import { IsolatedMemory, LocalSharedMemory, MekoMemory, type SignalMemory } from "../src/lib/agents/memory";
@@ -115,6 +115,13 @@ const counts = (r: RunResult) => ({
   memoryWrites: r.memory.writes,
 });
 
+/** Con --limit solo se mide lo que se procesó: un retiro que nadie leyó no cuenta como robado. */
+const seen = (ds: { events: AuthEvent[]; attacks: LabeledAttack[] }, limit?: number) => {
+  if (!limit) return ds;
+  const events = ds.events.slice(0, limit);
+  return { events, attacks: attacksOf(events) };
+};
+
 /** Las mismas reglas con eventos propios, sin memoria compartida y con ella (local). Sin etiquetas, solo decisiones y alertas. */
 async function runEvents(file: string, home: string, limit?: number) {
   const { events, labeled, attacks, warnings } = readEvents(file, home);
@@ -123,7 +130,7 @@ async function runEvents(file: string, home: string, limit?: number) {
   const withMemory = await runStream(ds, new LocalSharedMemory(), { limit, homeCountry: home });
 
   // Con etiquetas (attackId) se mide por ataque, igual que con una semilla; sin ellas solo se sabe qué se decidió.
-  const truth = { events, attacks };
+  const truth = seen({ events, attacks }, limit);
   const metrics = labeled ? ([measure(truth, isolated), measure(truth, withMemory)] as const) : null;
   const table = metrics ? compareTable(...metrics) : decisionsTable(events, isolated, withMemory);
   const processed = limit ? Math.min(limit, events.length) : events.length;
@@ -177,8 +184,9 @@ async function main() {
   }
   await shared.close();
 
-  const a = measure(ds, isolated);
-  const b = measure(ds, withMemory);
+  const truth = seen(ds, limit);
+  const a = measure(truth, isolated);
+  const b = measure(truth, withMemory);
   const table = compareTable(a, b);
   console.log(`\nSemilla ${seed} · ${limit ?? ds.events.length} eventos\n`);
   console.log(table);

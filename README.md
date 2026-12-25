@@ -213,7 +213,7 @@ The file is a JSON array of events, or the `{ "events": [...] }` object that `pn
 - `lat` and `lon`: numbers, for impossible travel.
 - Optional: `id`, and `attackId`, the right answer (text or null). The agents never read it. With labels you get the per-attack table, as with a seed; without them, a summary table and the blocks and alerts of each mode.
 
-If the file has errors, the command lists up to 10 of them by event and field, says how many more there are, and runs nothing. `--limit N` reads only the first N events. Results go to `results/events-<name>-local.md` and `.json`, which git ignores; nothing is written to `public/`.
+If the file has errors, the command lists up to 10 of them by event and field, says how many more there are, and runs nothing. `--limit N` reads only the first N events and scores only those. Results go to `results/events-<name>-local.md` and `.json`, which git ignores; nothing is written to `public/`.
 
 ### On your own Meko account
 Create two datapacks in the Meko console (signals and patterns), then:

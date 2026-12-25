@@ -5,9 +5,13 @@ on:
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   check:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -20,7 +24,7 @@ jobs:
       - run: pnpm exec tsc --noEmit
       - run: pnpm lint
       - run: pnpm test
-      # Las cifras publicadas que no dependen de Meko (robustez, contexto y memoria) deben salir tal cual del código actual.
+      # Las cifras publicadas que no dependen de Meko (robustez, contexto, memoria y semana 2 en local) deben salir tal cual del código actual.
       # git status y no git diff: si un archivo no estaba en el commit, el paso falla en vez de pasar sin comparar nada.
       - name: Cifras publicadas sin cambios
         run: |
@@ -28,7 +32,8 @@ jobs:
           pnpm run:robustness 101 300 > /dev/null
           pnpm run:context > /dev/null
           pnpm run:recall > /dev/null
-          test -z "$(git status --porcelain -- results/robustness-301-500.json results/robustness-101-300.json results/context-budget.json results/recall-seed42.json)" || { git status --porcelain -- results/; git diff -- results/; exit 1; }
+          for s in 7 1337 2024 99; do pnpm run:week2 $s > /dev/null; done
+          test -z "$(git status --porcelain -- results/robustness-301-500.json results/robustness-101-300.json results/context-budget.json results/recall-seed42.json results/week2-seed*-local.json)" || { git status --porcelain -- results/; git diff -- results/; exit 1; }
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e

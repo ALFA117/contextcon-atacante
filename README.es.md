@@ -213,7 +213,7 @@ El archivo es un arreglo JSON de eventos, o el objeto `{ "events": [...] }` que 
 - `lat` y `lon`: números, para el viaje imposible.
 - Opcionales: `id` y `attackId`, la respuesta correcta (texto o null). Los agentes nunca la leen. Con etiquetas sale la tabla por ataque, como con una semilla; sin ellas, una tabla resumen y los bloqueos y las alertas de cada modo.
 
-Si el archivo tiene errores, el comando lista hasta 10 por evento y campo, dice cuántos más hay y no corre nada. `--limit N` lee solo los primeros N eventos. Los resultados van a `results/events-<nombre>-local.md` y `.json`, que git ignora; nunca se escribe en `public/`.
+Si el archivo tiene errores, el comando lista hasta 10 por evento y campo, dice cuántos más hay y no corre nada. `--limit N` lee solo los primeros N eventos y solo mide esos. Los resultados van a `results/events-<nombre>-local.md` y `.json`, que git ignora; nunca se escribe en `public/`.
 
 ### En tu propia cuenta de Meko
 Crea dos datapacks en la consola de Meko (señales y patrones) y luego:
