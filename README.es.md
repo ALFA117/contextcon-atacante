@@ -18,6 +18,8 @@ ContextCon · Reto 3, *Remember the Attacker* · [Read this in English](README.m
 
 Mismos agentes, mismas reglas, misma ventana de 2 horas. Solo cambia la memoria. Los montos son sintéticos, en pesos mexicanos (MXN).
 
+**Por qué importa:** en 2025, el IC3 del FBI recibió unas 4,700 denuncias por robo de cuentas, con US$359.7 millones en pérdidas reportadas ([FBI IC3, informe anual 2025, p. 12](https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf)).
+
 ## Cómo funciona
 En el sitio, con un caso de la corrida paso a paso: [mou-memory.vercel.app/como-funciona](https://mou-memory.vercel.app/como-funciona).
 

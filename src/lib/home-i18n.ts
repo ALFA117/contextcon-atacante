@@ -9,6 +9,8 @@ const es = {
   hard: {
     title: "Por qué es difícil",
     lead: "En los ataques difíciles, ningún paso basta, solo, para bloquear. Hay que unir pistas separadas por horas y por cuentas sin congelar a clientes honestos.",
+    // Cifra revisada en la página 12 del informe: son denuncias en EE. UU., no el total del delito ni solo de bancos.
+    real: { d: "En 2025, el IC3 del FBI recibió unas 4,700 denuncias por robo de cuentas, con US$359.7 millones en pérdidas reportadas.", source: "FBI IC3, informe anual 2025, p. 12", url: "https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf" },
     time: {
       t: "Se reparte en el tiempo",
       d: (h: string) => `Cada agente conecta solo sus últimas 2 horas, y la campaña lenta tarda ${h} h desde su primer intento hasta el retiro.`,
@@ -94,6 +96,7 @@ const en: HomeDict = {
   hard: {
     title: "Why it's hard",
     lead: "In the hard attacks, no single step is enough to block. The clues are hours and accounts apart, and honest customers must not get frozen.",
+    real: { d: "In 2025, the FBI's IC3 received about 4,700 account takeover complaints, with US$359.7 million in reported losses.", source: "FBI IC3, 2025 Annual Report, p. 12", url: "https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf" },
     time: {
       t: "Spread over time",
       d: (h) => `Each agent only connects its last 2 hours, and the slow campaign takes ${h} h from its first attempt to the withdrawal.`,

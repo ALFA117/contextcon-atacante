@@ -16,6 +16,8 @@ ContextCon · Challenge 3, *Remember the Attacker* · [Leer en español](README.
 
 Same agents, same rules, same 2-hour window. Only the memory changes. Amounts are synthetic, in Mexican pesos (MXN).
 
+**Why it matters:** in 2025, the FBI's IC3 received about 4,700 account takeover complaints, with US$359.7 million in reported losses ([FBI IC3, 2025 Annual Report, p. 12](https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf)).
+
 ## How it works
 On the site, with a case from the run step by step: [mou-memory.vercel.app/en/how-it-works](https://mou-memory.vercel.app/en/how-it-works).
 

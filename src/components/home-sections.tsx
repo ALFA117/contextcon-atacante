@@ -53,7 +53,11 @@ export function HardSection({ lang, d }: { lang: Lang; d: PanelData }) {
           {t.title}
         </h2>
         <p className="lead mt-4 max-w-[60ch]">{t.lead}</p>
-        <ul className="mt-10 grid gap-5 lg:grid-cols-2">
+        <p className="small mt-5 max-w-[60ch]">{t.real.d}</p>
+        <a className="link small" href={t.real.url}>
+          {t.real.source}
+        </a>
+        <ul className="mt-8 grid gap-5 lg:grid-cols-2">
           <li className={card}>
             <h3 className="h3">{t.time.t}</h3>
             <div className="relative h-12" role="img" aria-label={t.time.aria(slowEvs.length)}>
