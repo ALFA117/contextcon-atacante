@@ -1,5 +1,5 @@
 import type { AuthEvent } from "../data/types";
-import { ALERT_AT, BLOCK_AT } from "./constants";
+import { ALERT_AT, BLOCK_AT, FAMILY_MAX } from "./constants";
 import type { SignalMemory } from "./memory";
 import type { Pattern, Playbook } from "./playbook";
 import { entitiesOf, type Action, type Decision, type Reason, type Signal } from "./types";
@@ -19,13 +19,20 @@ function applies(s: Signal, e: AuthEvent): boolean {
 }
 
 /**
+ * El aviso de «posible familia» (device_shared de 2 puntos) vale solo en casa: si ese mismo aparato aparece después
+ * desde otra IP, ya no parece la tableta de la sala y vuelve a sumar 3.
+ */
+const leftHome = (s: Signal, e: AuthEvent) => s.kind === "device_shared" && s.severity === 2 && s.entities.includes(`device:${e.deviceId}`) && s.ip !== e.ip;
+const pointsOf = (s: Signal, e: AuthEvent) => (leftHome(s, e) ? 3 : s.severity);
+
+/**
  * Junta las señales del evento actual con las que recuerda la memoria compartida y decide.
  * Cada tipo de señal cuenta una sola vez (la más grave), para que repetir lo mismo no infle el puntaje.
  * Dos patrones solo aparecen al juntar historia de varias horas y varios agentes:
  *  - campaña lenta: intentos fallidos desde una misma subred en 5+ cuentas distintas;
- *  - granja: un mismo aparato nuevo en 3+ cuentas distintas. Si todas entraron desde una misma IP que ya era su casa,
- *    suma 2 y no 3 (puede ser una tableta familiar: sola, con el aparato nuevo, llega a alerta y no a bloqueo), y no se
- *    suma si el vigilante ya contó ese mismo aparato en su ventana desde esa IP.
+ *  - granja: un mismo aparato nuevo en 3+ cuentas distintas. Si todas entraron desde una misma IP que ya era su casa
+ *    y el evento actual también llega desde ahí, y no pasan de FAMILY_MAX, suma 2 y no 3 (puede ser una tableta familiar: sola, con el aparato nuevo, llega a alerta y no a bloqueo), y no se
+ *    suma si el vigilante ya contó ese aparato, u otro de la misma casa, en su ventana desde esa IP.
  */
 export function score(current: Signal[], recalled: Signal[], e: AuthEvent, known: Pattern | null = null): { score: number; reasons: Reason[] } {
   const all = new Map<string, Signal>();
@@ -37,9 +44,14 @@ export function score(current: Signal[], recalled: Signal[], e: AuthEvent, known
   for (const s of sigs) {
     if (!applies(s, e)) continue;
     const prev = best.get(s.kind);
-    if (!prev || s.severity > prev.severity || (s.severity === prev.severity && s.seq > prev.seq)) best.set(s.kind, s);
+    // Con los puntos que valen para este evento: si no, el aviso de otra tableta en casa taparía el de la que ya salió.
+    const [now, before] = [pointsOf(s, e), prev ? pointsOf(prev, e) : 0];
+    if (!prev || now > before || (now === before && s.seq > prev.seq)) best.set(s.kind, s);
   }
-  for (const s of best.values()) reasons.push({ kind: s.kind, points: s.severity, agent: s.agent, fromSeq: s.seq, detail: s.text });
+  for (const s of best.values()) {
+    const away = leftHome(s, e);
+    reasons.push({ kind: s.kind, points: pointsOf(s, e), agent: s.agent, fromSeq: s.seq, detail: away ? `${s.text} Pero este evento llega desde otra IP (${e.ip}), por eso suma 3 puntos y no 2.` : s.text });
+  }
 
   const net = `subnet:${e.ip.split(".").slice(0, 3).join(".")}`;
   const slow = sigs.filter((s) => s.kind === "foreign_fail" && s.entities.includes(net));
@@ -53,12 +65,16 @@ export function score(current: Signal[], recalled: Signal[], e: AuthEvent, known
   const dev = `device:${e.deviceId}`;
   const farm = sigs.filter((s) => s.kind === "new_device" && s.entities.includes(dev));
   const farmUsers = new Set(farm.map((s) => s.userId));
-  // Una señal sin IP (grabada antes de que existiera el campo) cuenta como de otra IP: así la regla queda como siempre.
+  // La excepción exige que el evento actual también venga de esa única IP. Una señal sin IP (grabada antes de que
+  // existiera el campo) cuenta como de otra IP: así la regla queda como siempre.
   const farmIps = new Set(farm.map((s) => s.ip));
   const sharedHere = sigs.filter((s) => s.kind === "device_shared" && s.entities.includes(dev) && applies(s, e));
-  const home = farmIps.size === 1 && !farmIps.has(undefined) && farm.every((s) => s.homeIp === true) && !sharedHere.some((s) => s.severity === 3);
+  const home = farmUsers.size <= FAMILY_MAX && farmIps.size === 1 && farmIps.has(e.ip) && farm.every((s) => s.homeIp === true) && !sharedHere.some((s) => s.severity === 3);
   const oneIp = home ? [...farmIps][0] : null;
-  if (farmUsers.size >= 3 && !(oneIp && sharedHere.length)) {
+  // Una familia que estrena dos tabletas el mismo día es una sola sospecha: no suma el aviso de una y la granja de la otra.
+  const shared = best.get("device_shared");
+  const familySeen = !!shared && pointsOf(shared, e) === 2 && shared.ip === e.ip;
+  if (farmUsers.size >= 3 && !(oneIp && (sharedHere.length || familySeen))) {
     const first = Math.min(...farm.map((s) => s.seq));
     reasons.push(
       oneIp

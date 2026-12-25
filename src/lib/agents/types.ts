@@ -28,12 +28,12 @@ export interface Signal {
   entities: Entity[];
   text: string; // explicación en lenguaje natural (es lo que se guarda en Meko)
   /**
-   * IP del evento, solo en new_device: la granja distingue una familia (una sola IP) de una banda (varias IP).
+   * IP del evento, en new_device y en el device_shared de 2 puntos: distingue una familia (una sola IP, la de casa) de una banda.
    * Va aparte de `entities` para que la memoria no la use al buscar: compartir IP no suma puntos.
    * Las señales grabadas antes de este campo no la traen, y con ellas la regla queda como siempre.
    */
   ip?: string;
-  /** Solo en new_device: la cuenta ya había entrado antes desde esa IP (su conexión de casa). Las IP de una banda no lo son. */
+  /** Solo en new_device: esa IP es la conexión de casa de la cuenta (DeviceWatcher.isHome). */
   homeIp?: boolean;
 }
 

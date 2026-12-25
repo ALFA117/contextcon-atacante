@@ -239,8 +239,8 @@ export function MekoSection({ lang, d }: { lang: Lang; d: PanelData }) {
         <h3 className="h3 mt-12">{t.novelTitle}</h3>
         <dl className="mt-4 grid gap-x-12 gap-y-6 md:grid-cols-2">
           {[
-            // 5.2: README, «Las reglas culpaban a la víctima» (semillas 101 a 300 con el investigator.ts de 7e4b87e~1). El «después» es el de las reglas actuales.
-            { t: t.victim.t, d: t.victim.d("5.2", before.summary.shared.falseAlerts.toFixed(1)) },
+            // 5.2 y 2.6: README, «Las reglas culpaban a la víctima» (semillas 101 a 300, antes y después de esa regla). El último es el de las reglas actuales, ya con el arreglo de la regla de una hora.
+            { t: t.victim.t, d: t.victim.d("5.2", "2.6", before.summary.shared.falseAlerts.toFixed(1)) },
             { t: t.measured.t, d: t.measured.d(recall.memoryHits.meko, recall.memoryHits.local) },
           ].map((i) => (
             <div key={i.t} className="border-t-2 border-ink pt-4">

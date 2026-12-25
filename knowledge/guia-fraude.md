@@ -16,7 +16,7 @@ Esta guía la consulta el Investigador para explicar sus decisiones. Cada patró
 ## Granja de dispositivos (device farm)
 - **Señales:** un mismo aparato aparece como nuevo (`new_device`) en 3 o más cuentas distintas, aunque cada acceso venga de una IP residencial distinta y de la ciudad de la víctima.
 - **Por qué es peligroso:** cada acceso por separado se ve normal. Solo se descubre recordando que el aparato ya entró a otras cuentas horas antes.
-- **No es fraude:** una tableta de la casa que usan varios de la familia. Todas las entradas llegan desde la misma IP, que cada cuenta ya usaba antes. Ahí el patrón suma 2 y no 3: se avisa a un analista en vez de congelar.
+- **No es fraude:** una tableta de la casa que usan varios de la familia. Todas las entradas llegan desde la misma IP, que cada cuenta ya usaba antes con su propio aparato. En ese caso, y con 5 cuentas o menos en el aparato, el patrón suma 2 y no 3: se avisa a un analista en vez de congelar. Con más cuentas, o si la tableta aparece después desde otra IP, se trata como granja y suma 3.
 - **Acción:** marcar el aparato y congelar toda cuenta a la que entre; si es una posible tableta familiar, avisar a un analista.
 
 ## Robo de cuenta por phishing (account takeover)

@@ -53,7 +53,7 @@ const es = {
       collective: { t: "Memoria colectiva", n: (k: number) => `${k} patrones`, d: "La semana siguiente, Meko reconoce a la banda." },
     },
     novelTitle: "Qué tiene de nuevo",
-    victim: { t: "Olvida a la víctima, no al atacante", d: (a: string, b: string) => `En las semillas 101 a 300, alertas falsas por corrida: de ${a} a ${b}.` },
+    victim: { t: "Olvida a la víctima, no al atacante", d: (a: string, b: string, c: string) => `En las semillas 101 a 300, alertas falsas por corrida: de ${a} a ${b}. Con la regla de una hora corregida, ${c}.` },
     measured: { t: "Meko medido contra una memoria exacta", d: (m: number, x: number) => `${m} señales recuperadas contra ${x}.` },
     dev: "Para desarrolladores",
     devText: (conv: string, pack: string) =>
@@ -137,7 +137,7 @@ const en: HomeDict = {
       collective: { t: "Collective memory", n: (k) => `${k} patterns`, d: "The next week, Meko recognizes the gang." },
     },
     novelTitle: "What is new",
-    victim: { t: "Forget the victim, not the attacker", d: (a, b) => `On seeds 101 to 300, false alerts per run: from ${a} to ${b}.` },
+    victim: { t: "Forget the victim, not the attacker", d: (a, b, c) => `On seeds 101 to 300, false alerts per run: from ${a} to ${b}. With the one-hour rule fixed, ${c}.` },
     measured: { t: "Meko measured against an exact memory", d: (m, x) => `${m} signals recalled against ${x}.` },
     dev: "For developers",
     devText: (conv, pack) =>

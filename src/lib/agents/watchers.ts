@@ -1,8 +1,9 @@
 import type { AuthEvent } from "../data/types";
-import { HOME_COUNTRY, WINDOW_MS } from "./constants";
+import { FAMILY_MAX, HOME_COUNTRY, HOME_DAYS, WINDOW_MS } from "./constants";
 import type { AgentName, Signal, SignalKind } from "./types";
 
 const t = (e: AuthEvent) => Date.parse(e.ts);
+const dayOf = (ms: number) => Math.floor(ms / (24 * 3600_000));
 const subnet = (ip: string) => ip.split(".").slice(0, 3).join(".");
 const isSensitive = (e: AuthEvent) => e.type === "mfa_change" || e.type === "email_change" || e.type === "password_change";
 
@@ -92,10 +93,22 @@ export class DeviceWatcher implements Watcher {
   readonly name = "vigilante-dispositivos" as const;
   private known = new Map<string, Set<string>>(); // usuario -> aparatos conocidos (perfil)
   private logins = new Map<string, number>(); // usuario -> accesos vistos (en los primeros 6 se aprenden sus aparatos)
-  private ips = new Map<string, Set<string>>(); // usuario -> IP desde las que ya entró (perfil: su conexión de casa)
+  private habitual = new Map<string, Set<string>>(); // usuario -> aparatos de sus primeros 6 accesos
+  private ips = new Map<string, Map<string, Map<string, Set<number>>>>(); // usuario -> IP -> aparato habitual -> días en que entró
   private seen: { device: string; user: string; ip: string; homeIp: boolean; ms: number }[] = [];
 
   constructor(private readonly windowMs = WINDOW_MS) {}
+
+  /**
+   * ¿La IP es la conexión de casa de la cuenta? Solo si entró desde ahí en HOME_DAYS días distintos con un aparato habitual
+   * que no comparte. Una visita por un proxy con un aparato desechable no la vuelve su casa, ni siquiera en los primeros
+   * accesos de la cuenta, y un grupo de cuentas mula que solo comparte aparatos tampoco tiene una.
+   * Es perfil de la propia cuenta: lo único que se cruza con otras (si el aparato es compartido) sale de la ventana de 2 horas.
+   */
+  private isHome(user: string, ip: string, device: string): boolean {
+    const own = this.ips.get(user)?.get(ip);
+    return !!own && [...own].some(([d, days]) => d !== device && days.size >= HOME_DAYS);
+  }
 
   observe(e: AuthEvent): Signal[] {
     const out: Signal[] = [];
@@ -107,11 +120,18 @@ export class DeviceWatcher implements Watcher {
     this.known.set(e.userId, mine);
     const n = (this.logins.get(e.userId) ?? 0) + 1;
     this.logins.set(e.userId, n);
-    const myIps = this.ips.get(e.userId) ?? new Set<string>();
-    this.ips.set(e.userId, myIps);
-    const homeIp = myIps.has(e.ip); // antes de sumar esta: una IP que estrena no es de casa
-    myIps.add(e.ip);
     const learning = n <= 6;
+    const homeIp = !learning && this.isHome(e.userId, e.ip, e.deviceId); // antes de sumar este acceso
+    const habitual = this.habitual.get(e.userId) ?? new Set<string>();
+    this.habitual.set(e.userId, habitual);
+    if (learning) habitual.add(e.deviceId);
+    if (habitual.has(e.deviceId)) {
+      const myIps = this.ips.get(e.userId) ?? new Map<string, Map<string, Set<number>>>();
+      this.ips.set(e.userId, myIps);
+      const byDevice = myIps.get(e.ip) ?? new Map<string, Set<number>>();
+      myIps.set(e.ip, byDevice);
+      byDevice.set(e.deviceId, (byDevice.get(e.deviceId) ?? new Set<number>()).add(dayOf(ms)));
+    }
     if (learning) {
       mine.add(e.deviceId); // periodo de aprendizaje: sus aparatos habituales
     } else if (!mine.has(e.deviceId)) {
@@ -121,15 +141,18 @@ export class DeviceWatcher implements Watcher {
     this.seen = this.seen.filter((s) => ms - s.ms <= this.windowMs);
     this.seen.push({ device: e.deviceId, user: e.userId, ip: e.ip, homeIp, ms });
     const same = this.seen.filter((s) => s.device === e.deviceId);
-    const users = new Set(same.map((s) => s.user));
-    if (users.size >= 3) {
-      // Todas desde una misma IP que cada cuenta ya usaba (su casa) parece una tableta familiar: 2 puntos y no 3,
-      // así que con el aparato nuevo (+1) llega a alerta (3) y no a bloqueo (4). Una IP de proxy nunca es la casa de sus víctimas.
-      const home = new Set(same.map((s) => s.ip)).size === 1 && same.every((s) => s.homeIp);
+    const recent = new Set(same.map((s) => s.user));
+    // Compartido en la ventana: ese día no cuenta como prueba de casa para ninguna de sus cuentas.
+    if (recent.size > 1) for (const s of same) this.ips.get(s.user)?.get(s.ip)?.get(s.device)?.delete(dayOf(s.ms));
+    if (recent.size >= 3) {
+      // Todas desde una misma IP que es la casa de cada cuenta (isHome) parece una tableta familiar: 2 puntos y no 3,
+      // así que con el aparato nuevo (+1) llega a alerta (3) y no a bloqueo (4). La IP viaja en la señal: el Investigador
+      // solo respeta los 2 puntos si el evento que evalúa también llega desde ahí.
+      const home = recent.size <= FAMILY_MAX && new Set(same.map((s) => s.ip)).size === 1 && same.every((s) => s.homeIp);
       out.push(
         home
-          ? signal(this.name, e, "device_shared", 2, [devE, userE], `El aparato ${e.deviceId} entró a ${users.size} cuentas distintas en menos de 2 horas, todas desde la IP ${e.ip}, que cada una ya usaba: puede ser un aparato de la familia.`)
-          : signal(this.name, e, "device_shared", 3, [devE, userE], `El aparato ${e.deviceId} entró a ${users.size} cuentas distintas en menos de 2 horas.`),
+          ? { ...signal(this.name, e, "device_shared", 2, [devE, userE], `El aparato ${e.deviceId} entró a ${recent.size} cuentas distintas en menos de 2 horas, todas desde la IP ${e.ip}, que cada una ya usaba: puede ser un aparato de la familia.`), ip: e.ip }
+          : signal(this.name, e, "device_shared", 3, [devE, userE], `El aparato ${e.deviceId} entró a ${recent.size} cuentas distintas en menos de 2 horas.`),
       );
     }
     return out;

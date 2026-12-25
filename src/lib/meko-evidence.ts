@@ -135,6 +135,29 @@ export async function readPages(call: (page: number) => Promise<Record<string, u
   return { responses, truncated: true };
 }
 
-/** Claves de identidad que no se guardan en results/ (el registro junta cualquier búsqueda hecha sobre el datapack). */
-const PRIVATE_KEY = /^(email|e_mail|user_?email|user_?id|user|user_?name|owner|owner_?id|owner_?email|created_by|api_?key|authorization|access_?token)$/i;
-export const redact = (key: string, value: unknown) => (PRIVATE_KEY.test(key) ? "[omitido]" : value);
+/** Claves de identidad o de acceso que no se guardan en results/ (el registro junta cualquier búsqueda hecha sobre el datapack). */
+const PRIVATE_KEY = /e_?mail|^(user|owner|author|actor|member)s?(_?(id|name))?$|^(display|full|first|last)_?name$|[a-z]_by$|[a-z]By$|^(token|secret|password|cookie|authorization)$|api_?key|(access|refresh|id|bearer)_?token$/i;
+const EMAIL = /[\p{L}\p{M}\p{N}_.+-]+@[\p{L}\p{M}\p{N}_-]+(\.[\p{L}\p{M}\p{N}_-]+)+/gu;
+const CREDENTIAL = /\bBearer\s+[^\s"']+|\b(mko_tkn|gsk|sk)[_-][\w-]+/gi;
+
+/**
+ * Quita identidad y llaves de lo que se va a guardar: por nombre de clave y también dentro de cualquier texto
+ * (correos, «Bearer …» y los valores de `secrets`, por ejemplo la llave que trae un mensaje de error).
+ * Con `keys: false` solo limpia textos: es para el catálogo de herramientas, donde `email` o `user_id` son parámetros y no datos.
+ */
+export const redactor = (secrets: (string | undefined)[] = [], { keys = true } = {}) => {
+  const known = secrets.map((s) => s?.trim() ?? "").filter((s) => s.length >= 8);
+  return (key: string, value: unknown) => {
+    if (keys && PRIVATE_KEY.test(key) && value !== null) return "[omitido]";
+    if (typeof value !== "string") return value;
+    return known.reduce((text, s) => text.replaceAll(s, "[omitido]"), value).replace(CREDENTIAL, "[omitido]").replace(EMAIL, "[omitido]");
+  };
+};
+
+/** Nombre del archivo de evidencia. Una lectura fallida va aparte, y si ya hay uno de ese día se numera: nunca se pisa la evidencia buena. */
+export function evidenceFile(capturedAt: string, ok: boolean, exists: (file: string) => boolean): string {
+  const base = `results/meko-evidence-${capturedAt.slice(0, 10)}${ok ? "" : "-fallida"}`;
+  let file = `${base}.json`;
+  for (let n = 2; exists(file); n++) file = `${base}-${n}.json`;
+  return file;
+}

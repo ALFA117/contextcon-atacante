@@ -1,10 +1,10 @@
 // Guarda la evidencia de Meko que caduca: el catálogo de herramientas y lo que muestra la pestaña Self-learning.
 // Sin --verify solo lee: no escribe memorias, conversaciones ni documentos y no gasta búsquedas.
-// Uso: pnpm meko:evidence            (guarda results/meko-evidence-AAAA-MM-DD.json y, si llegó completo, actualiza docs/meko-tools.json)
+// Uso: pnpm meko:evidence            (guarda results/meko-evidence-AAAA-MM-DD.json, sin pisar uno anterior, y, si llegó completo, actualiza docs/meko-tools.json)
 //      pnpm meko:evidence --verify   (solo si la lectura no encontró las cifras: repite hasta 2 pruebas guardadas del datapack de patrones)
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { Meko } from "../src/lib/meko";
-import { TODO_IDS, diffTools, findScores, readPages, redact, replayedPrompts, safeToReplaceTools, type Paged } from "../src/lib/meko-evidence";
+import { TODO_IDS, diffTools, evidenceFile, findScores, readPages, redactor, replayedPrompts, safeToReplaceTools, type Paged } from "../src/lib/meko-evidence";
 
 const WINDOW = "30d"; // el registro guarda unos 30 días; la pestaña muestra 14
 const MAX_PAGES = 30; // 10 filas por página
@@ -141,7 +141,8 @@ async function main() {
   await meko.close();
 
   const capturedAt = new Date().toISOString();
-  const file = `results/meko-evidence-${capturedAt.slice(0, 10)}.json`;
+  const patternsOk = "shortfallsOk" in datapacks.patterns && datapacks.patterns.shortfallsOk;
+  const file = evidenceFile(capturedAt, patternsOk, existsSync);
   const out = {
     capturedAt,
     note: "Lectura de Meko con pnpm meko:evidence. Self-learning solo cuenta las búsquedas hechas con context_search; las repeticiones de selflearning_verify no quedan en el registro, así que su banda se lee en selflearning_shortfalls (latest_run).",
@@ -150,14 +151,16 @@ async function main() {
     verifyRan: verify,
     replaysUsed: MAX_REPLAYS - budget.left,
     tools: diff,
-    // Si no se reemplazó docs/meko-tools.json, aquí queda el catálogo completo tal como llegó.
-    toolsList: tools.ok ? (writeTools ? tools.data.map((t) => t.name) : tools.data) : { error: tools.error },
     datapacks,
   };
-  writeFileSync(file, `${JSON.stringify(out, redact, 2)}\n`);
+  // Si no se reemplazó docs/meko-tools.json, aquí queda el catálogo completo tal como llegó.
+  const toolsList = tools.ok ? (writeTools ? tools.data.map((t) => t.name) : tools.data) : { error: tools.error };
+  const secrets = [process.env.MEKO_API_KEY, process.env.GROQ_API_KEY];
+  const clean = (data: unknown, keys: boolean) => JSON.parse(JSON.stringify(data, redactor(secrets, { keys }))) as Row;
+  writeFileSync(file, `${JSON.stringify({ ...clean(out, true), toolsList: clean(toolsList, false) }, null, 2)}\n`);
   console.log(`\nGuardado en ${file}${writeTools ? " y docs/meko-tools.json" : ""}. Antes de hacer commit, revisa el diff (por ejemplo: grep -n '@' ${file}).`);
 
-  if (!patterns || !("shortfallsOk" in datapacks.patterns) || !datapacks.patterns.shortfallsOk) {
+  if (!patternsOk) {
     console.error("✗ No se pudo leer el self-learning del datapack de patrones, que es donde viven 0.86 y 0.94. Revisa la llave (rol de dueño) y el id.");
     process.exitCode = 1;
   }

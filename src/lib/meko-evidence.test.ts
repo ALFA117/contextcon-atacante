@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diffTools, findScores, readPages, redact, replayedPrompts, safeToReplaceTools, sameFigure, toUnit } from "./meko-evidence";
+import { diffTools, evidenceFile, findScores, readPages, redactor, replayedPrompts, safeToReplaceTools, sameFigure, toUnit } from "./meko-evidence";
 
 describe("evidencia de Meko (sin red)", () => {
   it("compara el catálogo y separa las herramientas del plan", () => {
@@ -60,7 +60,33 @@ describe("evidencia de Meko (sin red)", () => {
   });
 
   it("no guarda claves de identidad en results/", () => {
-    const out = JSON.parse(JSON.stringify({ rows: [{ query: "patrón", user_email: "a@b.c", owner: "x", score: 0.9, input_tokens: 3 }] }, redact));
+    const out = JSON.parse(JSON.stringify({ rows: [{ query: "patrón", user_email: "a@b.c", owner: "x", score: 0.9, input_tokens: 3 }] }, redactor()));
     expect(out.rows[0]).toEqual({ query: "patrón", user_email: "[omitido]", owner: "[omitido]", score: 0.9, input_tokens: 3 });
+  });
+
+  it("tampoco deja correos, nombres ni llaves con otros nombres de clave o dentro de un texto", () => {
+    const secret = "llave-de-prueba-123";
+    const row = { created_by_email: "a@b.co", requested_by: "x", updatedBy: "x", display_name: "x", actor: "x", authors: ["x"], token: "x", query: "avisa a ana.p+1@correo.com.mx hoy", raw: '{"user_email":"a@b.co"}', error: `Headers.append: "Bearer abc.def" is invalid; ${secret}` };
+    const text = JSON.stringify(row, redactor([secret, undefined, ""]));
+    expect(text).not.toMatch(/@|Bearer|abc\.def|llave-de-prueba|"x"/);
+    expect(JSON.parse(text).query).toBe("avisa a [omitido] hoy");
+    for (const mail of ["ana@peña.mx", "josé.peña@correo.mx", "ñandu@correo.mx"]) expect(redactor()("query", `de ${mail}.`)).toBe("de [omitido].");
+    // En el catálogo de herramientas, `email` y `user_id` son parámetros: se conservan sus esquemas.
+    const schema = { properties: { email: { type: "string" }, user_id: { type: "string" } } };
+    expect(JSON.parse(JSON.stringify(schema, redactor([], { keys: false })))).toEqual(schema);
+    // Lo que sí es evidencia se queda tal cual.
+    const kept = { log_id: "l1", test_prompt_id: "t1", datapack_id: "d1", name: "memory_add", band: "high", score: 0.86, total_tokens: 9, sort_by: null };
+    expect(JSON.parse(JSON.stringify(kept, redactor([secret])))).toEqual(kept);
+  });
+
+  it("nunca pisa la evidencia del mismo día, y una lectura fallida va en otro archivo", () => {
+    const at = "2026-12-28T10:00:00.000Z";
+    const files = new Set<string>();
+    const next = (ok: boolean) => {
+      const f = evidenceFile(at, ok, (x) => files.has(x));
+      files.add(f);
+      return f;
+    };
+    expect([next(true), next(false), next(true), next(false)]).toEqual(["results/meko-evidence-2026-12-28.json", "results/meko-evidence-2026-12-28-fallida.json", "results/meko-evidence-2026-12-28-2.json", "results/meko-evidence-2026-12-28-fallida-2.json"]);
   });
 });

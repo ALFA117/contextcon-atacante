@@ -30,7 +30,7 @@ const es = {
   stepsTitle: "Cuatro pasos",
   steps: [
     { t: "Llegan los eventos", d: "Cada inicio de sesión, cambio de contraseña o retiro entra a los agentes en orden, como pasaría en un banco o una billetera.", fact: ({ events }: HowStats) => `En la corrida: ${events} eventos sintéticos de 50 cuentas en 3 días, con 5 ataques sembrados.` },
-    { t: "Tres vigilantes miran, cada uno su parte", d: "Uno mira los inicios de sesión, otro los aparatos y otro el comportamiento. Cada uno solo conecta lo que pasó en sus últimas 2 horas, como un agente con contexto limitado; los de inicios de sesión y aparatos guardan además un perfil por cuenta (último acceso y aparatos conocidos). Solo lo que parece riesgo se vuelve señal y va a Meko; los eventos normales no se guardan.", fact: ({ writes }: HowStats) => `En la corrida: ${writes} señales guardadas con memory_add.` },
+    { t: "Tres vigilantes miran, cada uno su parte", d: "Uno mira los inicios de sesión, otro los aparatos y otro el comportamiento. Cada uno solo conecta lo que pasó en sus últimas 2 horas, como un agente con contexto limitado; los de inicios de sesión y aparatos guardan además un perfil por cuenta (último acceso, aparatos conocidos y conexión de casa). Solo lo que parece riesgo se vuelve señal y va a Meko; los eventos normales no se guardan.", fact: ({ writes }: HowStats) => `En la corrida: ${writes} señales guardadas con memory_add.` },
     { t: "El Investigador junta la memoria", d: "Cuando un evento trae una señal, o mueve dinero o la seguridad de la cuenta, busca en Meko lo que los tres vieron antes, aunque haya pasado más de 2 horas. Así aparecen dos patrones que ningún vigilante ve solo: la campaña lenta (una subred que falla en 5 o más cuentas) y la granja (un aparato nuevo en 3 o más cuentas). Un índice local se salta las búsquedas que no pueden sumar ni un punto.", fact: ({ reads }: HowStats) => `En la corrida: ${reads} búsquedas con memory_search.` },
     { t: "Decide con reglas y explica después", d: "Cada señal suma puntos. Con 3 hay una alerta y con 4, un bloqueo: se congela la cuenta o, si el intento falló, se bloquea la IP o la subred. Las reglas deciden; un modelo de lenguaje solo redacta la explicación, que queda guardada en Meko junto con la traza.", fact: ({ model, explained: n }: HowStats) => `En la corrida: ${model} explicó ${n} decisiones.` },
   ],
@@ -54,8 +54,8 @@ const es = {
   pointsTitle: "Cuántos puntos suma cada cosa",
   points: [
     { p: "+1", t: "Señal leve", d: "Aparato nuevo, acceso desde el extranjero, cambio sensible." },
-    { p: "+2", t: "Señal media", d: "Varios cambios seguidos, retiro poco después de un cambio, un aparato en 3 cuentas desde la IP de casa de todas (puede ser una familia)." },
-    { p: "+3", t: "Señal fuerte o patrón de la memoria", d: "Fuerza bruta, viaje imposible, campaña lenta, granja desde varias IP." },
+    { p: "+2", t: "Señal media", d: "Varios cambios seguidos, retiro poco después de un cambio, un aparato en 3 a 5 cuentas desde la IP de casa de todas (puede ser una familia)." },
+    { p: "+3", t: "Señal fuerte o patrón de la memoria", d: "Fuerza bruta, viaje imposible, campaña lenta, granja (salvo que parezca una familia)." },
   ],
   // Las reglas de caducidad están en investigator.ts (applies) y en los dos patrones de score().
   thresholds: "Cada tipo de señal cuenta una sola vez por evento, así que repetir la misma señal no infla la suma. Las señales caducan a las 24 horas, salvo los intentos fallidos desde otro país, que solo cuentan contra su IP y su subred, y las pistas de la campaña lenta y la granja. La señal de retiro poco después de un cambio solo cuenta en ese mismo retiro.",
@@ -95,7 +95,7 @@ const en: HowDict = {
   stepsTitle: "Four steps",
   steps: [
     { t: "Events come in", d: "Every login, password change or withdrawal reaches the agents in order, as it would at a bank or a wallet.", fact: ({ events }) => `In the run: ${events} synthetic events from 50 accounts over 3 days, with 5 seeded attacks.` },
-    { t: "Three watchers look, each at its own part", d: "One watches logins, one devices and one behavior. Each only connects events from its last 2 hours, like an agent with a limited context; the login and device watchers also keep a per-account profile (last login, known devices). Only what looks risky becomes a signal in Meko; normal events are never stored.", fact: ({ writes }) => `In the run: ${writes} signals saved with memory_add.` },
+    { t: "Three watchers look, each at its own part", d: "One watches logins, one devices and one behavior. Each only connects events from its last 2 hours, like an agent with a limited context; the login and device watchers also keep a per-account profile (last login, known devices, home connection). Only what looks risky becomes a signal in Meko; normal events are never stored.", fact: ({ writes }) => `In the run: ${writes} signals saved with memory_add.` },
     { t: "The Investigator joins the memory", d: "When an event brings a signal, or moves money or account security, it searches Meko for what the three saw before, even more than 2 hours ago. That is how two patterns show up that no watcher sees alone: the slow campaign (one subnet failing on 5 or more accounts) and the farm (one new device on 3 or more accounts). A local index skips the searches that cannot add a point.", fact: ({ reads }) => `In the run: ${reads} searches with memory_search.` },
     { t: "It decides with rules and explains afterwards", d: "Each signal adds points: 3 raise an alert and 4 trigger a block, which freezes the account or, if the attempt failed, shuts out the IP or subnet. The rules decide; a language model only writes the explanation, which is saved in Meko with the trace.", fact: ({ model, explained: n }) => `In the run: ${model} explained ${n} decisions.` },
   ],
@@ -119,8 +119,8 @@ const en: HowDict = {
   pointsTitle: "How many points each thing adds",
   points: [
     { p: "+1", t: "Weak signal", d: "New device, login from abroad, sensitive change." },
-    { p: "+2", t: "Medium signal", d: "Several changes in a row, withdrawal shortly after a change, one device on 3 accounts from the home IP they all share (could be a family)." },
-    { p: "+3", t: "Strong signal or memory pattern", d: "Brute force, impossible travel, slow campaign, farm from several IPs." },
+    { p: "+2", t: "Medium signal", d: "Several changes in a row, withdrawal shortly after a change, one device on 3 to 5 accounts from the home IP they all share (could be a family)." },
+    { p: "+3", t: "Strong signal or memory pattern", d: "Brute force, impossible travel, slow campaign, device farm (unless it looks like a family)." },
   ],
   thresholds: "Each kind of signal counts once per event, so repeating the same signal does not inflate the total. Signals expire after 24 hours, except failed logins from abroad, which count only against their IP and subnet, and the clues behind the slow campaign and the farm. The withdrawal-shortly-after-a-change signal counts only on that withdrawal.",
   ctaTitle: "Now watch the full three days",

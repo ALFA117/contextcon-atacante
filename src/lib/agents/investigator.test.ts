@@ -41,7 +41,7 @@ describe("reglas del Investigador", () => {
     const farmFrom = (ips: (string | undefined)[], homeIp: boolean | undefined = true) =>
       ["u7", "u8", "u9"].map((userId, i) => sig("new_device", 2, { userId, entities: [`user:${userId}`, "device:dev-a"], ip: ips[i], homeIp: ips[i] ? homeIp : undefined }));
     const today = (over: Partial<Signal> = {}) => sig("new_device", 60, { entities: ["user:u1", "device:dev-a"], ip: "189.5.5.5", homeIp: true, ...over });
-    const shared = (severity: 2 | 3, device = "dev-a") => sig("device_shared", 60, { severity, agent: "vigilante-dispositivos", entities: [`device:${device}`, "user:u1"] });
+    const shared = (severity: 2 | 3, device = "dev-a") => sig("device_shared", 60, { severity, agent: "vigilante-dispositivos", entities: [`device:${device}`, "user:u1"], ip: "189.5.5.5" });
     const login = event({ type: "login_ok", ip: "189.5.5.5" });
     const farmReason = (r: ReturnType<typeof score>) => r.reasons.find((x) => x.kind === "device_farm");
 
@@ -63,6 +63,12 @@ describe("reglas del Investigador", () => {
       expect(r.score).toBeGreaterThanOrEqual(BLOCK_AT);
     });
 
+    it("la memoria recuerda más de 5 cuentas con ese aparato: ya no es una familia, aunque todas entraran desde su casa", () => {
+      const many = ["u5", "u6", "u7", "u8", "u9"].map((userId) => sig("new_device", 2, { userId, entities: [`user:${userId}`, "device:dev-a"], ip: "189.5.5.5", homeIp: true }));
+      expect(farmReason(score([today()], many.slice(1), login))?.points).toBe(2); // 5 con la de hoy
+      expect(farmReason(score([today()], many, login))?.points).toBe(3); // 6
+    });
+
     it("la familia que el vigilante ya contó en su ventana no se cuenta dos veces", () => {
       const r = score([today(), shared(2)], farmFrom(["189.5.5.5", "189.5.5.5", "189.5.5.5"]), login);
       expect(farmReason(r)).toBeUndefined();
@@ -74,9 +80,35 @@ describe("reglas del Investigador", () => {
       expect(farmReason(r)?.points).toBe(3);
     });
 
-    it("el aviso de otro aparato no le quita la granja a este", () => {
+    it("la tableta fuera de casa vuelve a sumar 3: con la granja recordada y con el aviso del vigilante", () => {
+      const family = farmFrom(["189.5.5.5", "189.5.5.5", "189.5.5.5"]);
+      const abroad = event({ type: "payout", ip: "185.220.1.9", country: "RU" });
+      const farm = score([], family, abroad);
+      expect(farmReason(farm)?.points).toBe(3);
+      const own = sig("device_shared", 59, { severity: 2, agent: "vigilante-dispositivos", entities: ["device:dev-a", "user:u1"], ip: "189.5.5.5" });
+      const watched = score([], [own], abroad).reasons.find((r) => r.kind === "device_shared");
+      expect(watched?.points).toBe(3);
+      expect(watched?.detail).toContain("desde otra IP (185.220.1.9)");
+      // La misma cuenta en la calle con su propio teléfono no es la tableta: se queda en 2.
+      expect(score([], [own], event({ ip: "187.1.2.3", deviceId: "dev-telefono" })).score).toBe(2);
+    });
+
+    it("dos tabletas de la misma casa el mismo día son una sola sospecha: alerta, no bloqueo", () => {
       const r = score([today(), shared(2, "dev-otro")], farmFrom(["189.5.5.5", "189.5.5.5", "189.5.5.5"]), login);
-      expect(farmReason(r)?.points).toBe(2);
+      expect(farmReason(r)).toBeUndefined();
+      expect(r.score).toBe(ALERT_AT);
+    });
+
+    it("el aviso de otro aparato no le quita sus 3 puntos a una granja", () => {
+      const r = score([today({ homeIp: false }), shared(2, "dev-otro")], farmFrom(["189.5.5.5", "189.5.5.5", "189.5.5.5"], false), login);
+      expect(farmReason(r)?.points).toBe(3);
+      expect(r.score).toBeGreaterThanOrEqual(BLOCK_AT);
+    });
+
+    it("el aviso más reciente de otra tableta en casa no tapa el de la que aparece desde otra IP", () => {
+      const at189 = (device: string, h: number, seq: number) => sig("device_shared", h, { seq, severity: 2, agent: "vigilante-dispositivos", entities: [`device:${device}`, "user:u1"], ip: "189.5.5.5" });
+      const r = score([], [at189("dev-a", 56, 40), at189("dev-otro", 58, 50)], event({ ip: "187.1.2.3" }));
+      expect(r.reasons).toMatchObject([{ kind: "device_shared", points: 3, fromSeq: 40 }]);
     });
 
     it("las señales grabadas antes del campo ip (sin IP) siguen la regla de siempre", () => {
