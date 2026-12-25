@@ -48,6 +48,7 @@ next-env.d.ts
 /results/*-local*
 /results/*-[0-9][0-9]*.*
 !/results/robustness-301-500.json
+!/results/meko-evidence-*.json
 video/
 
 # Pruebas de punta a punta
