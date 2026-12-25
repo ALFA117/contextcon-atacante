@@ -1,3 +1,5 @@
+// Typed client for Meko's MCP server. It reconnects and retries network failures (up to 3 attempts, 30 s each) and throws on
+// the errors Meko returns inside a normal response ({ error }), so a write that was rejected never goes unnoticed.
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 

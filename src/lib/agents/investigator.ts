@@ -1,3 +1,7 @@
+// The Investigator: the only agent that reads the shared memory. When an event brings a new signal, or
+// moves money or changes the account, it recalls earlier signals about the same account, IP, subnet or device, adds up fixed
+// points (each kind of signal counts once) and decides: 3 points alert, 4 block. It also finds the two patterns that no
+// 2-hour window can hold: the slow campaign and the device farm. Rules only, no language model.
 import type { AuthEvent } from "../data/types";
 import { ALERT_AT, BLOCK_AT, FAMILY_MAX } from "./constants";
 import type { SignalMemory } from "./memory";

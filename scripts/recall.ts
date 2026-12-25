@@ -1,17 +1,21 @@
 // ¿Cuánto recuperó Meko de la memoria compartida en la corrida oficial (semilla 42)? Sin gastar búsquedas:
 // compara lo grabado (results/seed42-meko.json y public/panel-data.json) con la repetición local, que recuerda todo.
-// Uso: pnpm run:recall   → imprime el resumen y escribe results/recall-seed42.json
+// Uso: pnpm run:recall [--es]   → imprime el resumen y escribe results/recall-seed42.json
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { parseArgs } from "node:util";
 import { ALERT_AT } from "../src/lib/agents/constants";
 import { score } from "../src/lib/agents/investigator";
 import { LocalSharedMemory } from "../src/lib/agents/memory";
 import type { Metrics } from "../src/lib/agents/metrics";
 import { runStream } from "../src/lib/agents/pipeline";
 import type { Decision, Entity, Reason, Signal } from "../src/lib/agents/types";
+import { argsError, CLI, cliLang } from "../src/lib/cli-i18n";
 import { generateDataset } from "../src/lib/data/generator";
 import type { AuthEvent } from "../src/lib/data/types";
 import type { PanelData } from "../src/lib/panel-format";
 
+const LANG = cliLang(process.argv.slice(2));
+const T = CLI[LANG].recall;
 const SEED = 42;
 const OUT = "results/recall-seed42.json";
 const SEARCH_LIMIT = 40; // `limit` de memory_search en MekoMemory.recall (src/lib/agents/memory.ts)
@@ -38,6 +42,12 @@ function combinations<T>(items: T[], k: number): T[][] {
 }
 
 async function main() {
+  try {
+    parseArgs({ args: process.argv.slice(2), options: { es: { type: "boolean" } } });
+  } catch (e) {
+    console.error(`${argsError(e, LANG)}\n${CLI[LANG].usage} pnpm run:recall [--es]`);
+    process.exit(2);
+  }
   const official = json<{ shared: Metrics; decisions: Decision[] }>(`results/seed${SEED}-meko.json`);
   const panel = json<PanelData>("public/panel-data.json");
   const ds = generateDataset({ seed: SEED });
@@ -51,7 +61,7 @@ async function main() {
     signals: same(local.signals.map((s) => [s.seq, s.kind, s.agent, s.severity, s.entities]), panel.shared.signals),
   };
   if (!flow.blocks || !flow.prevented || !flow.signals) {
-    console.error("La repetición local no sigue el flujo de la corrida oficial; la comparación no vale.", flow);
+    console.error(T.badFlow, flow);
     process.exit(1);
   }
 
@@ -114,25 +124,26 @@ async function main() {
     officialOnly,
     biggestLocalRecall: { seq: biggest[0], signals: biggest[1].length },
     search: { limit: SEARCH_LIMIT, minScore: MIN_SCORE, memoriesInRun: local.memory.writes },
-    note: "La versión local recuerda todo lo que toca las entidades del evento. Meko busca por parecido: devuelve hasta 40 memorias y descarta las de relevancia menor a 0.2. Cualquiera de las dos cosas explica lo que faltó; con lo grabado no se puede saber cuál.",
+    note: CLI.es.recall.note, // el archivo va siempre en español
   };
   mkdirSync("results", { recursive: true });
   writeFileSync(OUT, JSON.stringify(result, null, 2) + "\n");
 
-  const list = (xs: ReturnType<typeof describe>[]) => xs.map((s) => `#${s.seq} (${s.kind} de ${s.userId}, ${s.hoursBefore} h antes)`).join(", ");
+  const list = (xs: ReturnType<typeof describe>[]) => xs.map(T.signal).join(", ");
+  const why = (sets: ReturnType<typeof describe>[][]) => (sets.length === 1 ? T.missingOne(list(sets[0])) : sets.length ? T.missingAny(sets.map(list).join(" | ")) : T.missingUnknown);
   const lines = [
-    `Recuperación de la memoria compartida · semilla ${SEED} · corrida oficial en Meko contra la repetición local`,
+    T.title(SEED),
     "",
-    `Mismo flujo: ${result.sameFlow.blocks} bloqueos, ${result.sameFlow.prevented} eventos impedidos y ${result.sameFlow.signals} señales iguales.`,
-    `Consultas a la memoria: ${result.queries.meko} en Meko y ${result.queries.local} en local.`,
-    `Decisiones: ${result.decisions.meko} en Meko y ${result.decisions.local} en local. De ${memoryOnly.length} consultas que dependían solo de la memoria, ${missingDecisions} volvieron sin una señal útil en Meko.`,
-    `memoryHits iguales en ${result.memoryHits.equal} de ${rows.length} alertas y bloqueos guardados (${result.memoryHits.meko} señales recordadas en Meko, ${result.memoryHits.local} en local).`,
-    ...missing.map((m) => `  #${m.seq} ${m.action}: Meko ${m.official}, local ${m.local}. ${m.candidates.length === 1 ? `Faltó ${list(m.candidates[0])}, que no sumaba puntos.` : m.candidates.length ? `Faltó uno de estos conjuntos, ninguno sumaba puntos: ${m.candidates.map(list).join(" | ")}.` : "Ningún conjunto reproduce las razones grabadas."}`),
-    ...(localOnly.length ? ["Alertas o bloqueos que solo hubo en local:"] : []),
-    ...localOnly.map((d) => `  #${d.seq} ${d.action} (${d.score} puntos, ${d.userId}): sin cualquiera de estas señales no llega a ${ALERT_AT} puntos, así que Meko devolvió como mucho ${d.maxReturnedOfNeeded} de ${d.needed.length}: ${list(d.needed)}.`),
-    ...(officialOnly.length ? [`Decisiones de Meko que la versión local no repite: ${officialOnly.map((s) => `#${s}`).join(", ")}.`] : []),
-    `La consulta local más grande devolvió ${result.biggestLocalRecall.signals} señales contando la del propio evento (#${result.biggestLocalRecall.seq}), de ${result.search.memoriesInRun} en la corrida.`,
-    result.note,
+    T.sameFlow(result.sameFlow),
+    T.queries(result.queries.meko, result.queries.local),
+    T.decisions(result.decisions.meko, result.decisions.local, memoryOnly.length, missingDecisions),
+    T.hits(result.memoryHits.equal, rows.length, result.memoryHits.meko, result.memoryHits.local),
+    ...missing.map((m) => T.missing(m, why(m.candidates))),
+    ...(localOnly.length ? [T.localOnly] : []),
+    ...localOnly.map((d) => T.localOnlyRow(d, ALERT_AT, d.maxReturnedOfNeeded, d.needed.length, list(d.needed))),
+    ...(officialOnly.length ? [T.officialOnly(officialOnly.map((s) => `#${s}`).join(", "))] : []),
+    T.biggest(result.biggestLocalRecall.signals, result.biggestLocalRecall.seq, result.search.memoriesInRun),
+    T.note,
     `→ ${OUT}`,
   ];
   console.log(lines.join("\n"));
