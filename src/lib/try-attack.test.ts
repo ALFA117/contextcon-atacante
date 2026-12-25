@@ -8,8 +8,9 @@ import type { Metrics } from "./agents/metrics";
 import { runStream } from "./agents/pipeline";
 import type { Decision } from "./agents/types";
 import { attackEvents, HISTORY_DAYS, TRY_ATTACK_ID, tryAttack, tryWaits, type SideResult } from "./try-attack";
+import { headlineOf } from "./try-headline";
 import { TRY } from "./try-i18n";
-import { canAdd, CUSTOMERS, MAX_MOVES, PLAN_IDS, PLANS, removeMove, targets, WAITS, type Attack, type MoveKind } from "./try-plans";
+import { addMove, canAdd, CUSTOMERS, MAX_MOVES, PLAN_IDS, PLANS, removeMove, sequence, WAITS, type Attack, type Move, type MoveKind } from "./try-plans";
 
 const HISTORY = HISTORY_DAYS * CUSTOMERS.length;
 const stolen = async (a: Attack) => (await tryWaits(a)).map((r) => [r.alone.stolen, r.shared.stolen]);
@@ -48,10 +49,34 @@ describe("«Intenta robar»: la espera", () => {
   });
 
   it("un robo que no junta puntos se cuenta como robo también con memoria", async () => {
-    const { alone, shared } = await tryAttack({ moves: ["login", "payout"], waitMin: 60, origin: "mexico" });
+    const { alone, shared } = await tryAttack({ moves: sequence("login", "payout"), waitMin: 60, origin: "mexico" });
     expect([alone.stolen, shared.stolen]).toEqual([9_000, 9_000]);
     expect(shared.block).toBeNull();
     expect(shared.closest?.reasons.map((r) => r.kind)).toEqual(["new_device"]);
+  });
+});
+
+describe("«Intenta robar»: el titular", () => {
+  const headline = async (attack: Attack) => headlineOf(attack.moves, await tryAttack(attack));
+
+  it.each<[string, MoveKind[], number, Attack["origin"]]>([
+    ["empty", [], 2, "mexico"],
+    ["noLogin", ["guess", "guess"], 2, "abroad"],
+    ["noPayout", ["login"], 2, "mexico"],
+    // Ya los frenaron en la quinta contraseña, aunque no haya entrado a ninguna cuenta.
+    ["both", ["guess", "guess", "guess", "guess", "guess"], 2, "abroad"],
+    ["memory", ["guess", "guess", "guess", "guess", "guess"], 180, "abroad"],
+    ["won", ["login", "payout"], 2, "abroad"],
+    ["late", ["login", "payout", "login", "payout", "login", "payout"], 180, "mexico"],
+  ])("%s", async (expected, kinds, waitMin, origin) => {
+    expect(await headline({ moves: sequence(...kinds), waitMin, origin })).toBe(expected);
+  });
+
+  it("si el bloqueo fue antes del robo y en otra cuenta, no dice que llegó tarde", async () => {
+    const attack: Attack = { moves: sequence("login", "email", "password", "login", "payout"), waitMin: 2, origin: "mexico" };
+    const { shared } = await tryAttack(attack);
+    expect([shared.block?.move, shared.steps, shared.stolen]).toEqual([2, ["allow", "allow", "block", "allow", "allow"], 6_500]);
+    expect(await headline(attack)).toBe("other");
   });
 });
 
@@ -74,7 +99,7 @@ describe("«Intenta robar»: el simulador", () => {
 
   it("los eventos van numerados y en orden, también con el ataque más largo y cada espera", () => {
     for (const waitMin of WAITS) {
-      const events = attackEvents({ moves: Array<MoveKind>(MAX_MOVES).fill("login"), waitMin, origin: "abroad" });
+      const events = attackEvents({ moves: sequence(...Array<MoveKind>(MAX_MOVES).fill("login")), waitMin, origin: "abroad" });
       expect(events.map((e) => e.seq)).toEqual(events.map((_, i) => i));
       expect(events.every((e, i) => i === 0 || events[i - 1].ts <= e.ts)).toBe(true);
       expect(new Set(events.filter((e) => e.attackId).map((e) => e.userId)).size).toBe(MAX_MOVES);
@@ -119,20 +144,30 @@ describe("«Intenta robar»: el simulador", () => {
 describe("«Intenta robar»: armar las jugadas", () => {
   it("cambiar datos o retirar pide haber entrado, y hay un máximo", () => {
     expect((["guess", "login", "email", "password", "payout"] as const).map((k) => canAdd([], k))).toEqual([true, true, false, false, false]);
-    expect(canAdd(["guess", "login"], "payout")).toBe(true);
-    expect(canAdd(Array<MoveKind>(MAX_MOVES).fill("guess"), "guess")).toBe(false);
+    expect(canAdd(sequence("guess", "login"), "payout")).toBe(true);
+    expect(canAdd(sequence(...Array<MoveKind>(MAX_MOVES).fill("guess")), "guess")).toBe(false);
   });
 
-  it("al quitar la entrada se van las jugadas que se quedan sin cuenta, y solo esas", () => {
-    expect(removeMove(["guess", "login", "email", "payout"], 1)).toEqual(["guess"]);
-    expect(removeMove(["login", "payout", "login", "payout"], 0)).toEqual(["login", "payout"]);
-    expect(removeMove(["login", "payout", "login", "payout"], 2)).toEqual(["login", "payout", "payout"]);
-    expect(removeMove(["guess", "login", "payout"], 0)).toEqual(["login", "payout"]);
-  });
+  const short = (moves: Move[]) => moves.map((m) => `${m.kind} ${CUSTOMERS[m.who].name}`);
 
   it("cada intento o entrada estrena cuenta; lo demás cae en la última a la que entró", () => {
-    expect(targets(["guess", "login", "email", "guess", "payout", "login", "payout"])).toEqual([0, 1, 1, 2, 1, 3, 3]);
+    expect(sequence("guess", "login", "email", "guess", "payout", "login", "payout").map((m) => m.who)).toEqual([0, 1, 1, 2, 1, 3, 3]);
     expect(CUSTOMERS.length).toBeGreaterThanOrEqual(MAX_MOVES);
+    expect(() => addMove([], "payout")).toThrow();
+  });
+
+  it("al quitar una entrada se va lo que se hizo en esa cuenta, y las demás jugadas conservan su cliente", () => {
+    const moves = sequence("login", "payout", "login", "payout", "guess");
+    expect(short(removeMove(moves, 0))).toEqual(["login Luis", "payout Luis", "guess Elena"]);
+    expect(short(removeMove(moves, 2))).toEqual(["login Ana", "payout Ana", "guess Elena"]);
+    expect(short(removeMove(moves, 1))).toEqual(["login Ana", "login Luis", "payout Luis", "guess Elena"]);
+    expect(short(removeMove(moves, 4))).toEqual(short(moves.slice(0, 4)));
+  });
+
+  it("la cuenta que se quitó no reaparece en la siguiente jugada, salvo que ya no haya otra", () => {
+    expect(short(addMove(removeMove(sequence("login", "login"), 0), "login"))).toEqual(["login Luis", "login Elena"]);
+    const full = sequence(...Array<MoveKind>(MAX_MOVES).fill("login"));
+    expect(short(addMove(removeMove(full, 3), "guess")).at(-1)).toBe("guess Omar");
   });
 
   it("cada espera tiene su nombre en los dos idiomas", () => {

@@ -2,38 +2,50 @@
 import type { Reason } from "./agents/types";
 import type { Lang } from "./i18n";
 import type { StepResult } from "./try-attack";
+import type { Headline } from "./try-headline";
 import type { MoveKind, Origin, PlanId } from "./try-plans";
 
 const es = {
   nav: "Intenta robar",
   title: "Intenta robar",
   lead: "Ahora el ladrón eres tú. Elige un plan, cambia las jugadas o la espera y mira quién te frena: los agentes solos o los que comparten memoria.",
-  honest: "Mismas reglas que la corrida real, con memoria local en tu navegador; aquí no se llama a Meko. Clientes y montos inventados.",
-  setup: (days: number) => `Cada cliente trae ${days} días de accesos normales, y durante el ataque solo te mueves tú, siempre con el mismo celular.`,
+  honest: "Mismas reglas que la corrida real, con memoria local en tu navegador; aquí no se llama a Meko. Clientes y montos inventados, en pesos mexicanos (MXN).",
+  setup: (days: number) => `Cada cliente trae ${days} días de accesos normales, y durante el ataque solo te mueves tú, siempre con el mismo celular. Desde el extranjero todo sale de una misma conexión; desde México, cada cuenta se ataca desde una distinta.`,
   plans: {
     label: "Tu plan",
-    patient: { t: "El paciente", d: "Prueba contraseñas en muchas cuentas desde el extranjero, sin prisa." },
-    phone: { t: "Un solo celular", d: "El mismo aparato entra a varias cuentas y retira." },
-    phishing: { t: "El phishing", d: "Ya tiene la contraseña: entra a la primera, cambia los datos y retira." },
+    patient: { t: "El ladrón paciente", d: "Prueba contraseñas en muchas cuentas desde el extranjero, sin prisa." },
+    phone: { t: "El de un solo celular", d: "El mismo aparato entra a varias cuentas y retira." },
+    phishing: { t: "El de la contraseña robada", d: "La consiguió con phishing: entra a la primera, cambia los datos y retira." },
     own: { t: "Arma el tuyo", d: "Empieza de cero y agrega tus jugadas." },
   } satisfies Record<PlanId | "own", { t: string; d: string }> & { label: string },
   wait: "Espera entre jugadas",
   waits: { 2: "2 min", 60: "1 h", 180: "3 h", 720: "12 h" } as Record<number, string>,
   origin: "Te conectas desde",
   origins: { abroad: "Extranjero", mexico: "México" } satisfies Record<Origin, string>,
+  // El origen también cambia cuántas conexiones se usan, y eso pesa en las reglas: se dice junto al control.
+  connection: { abroad: "La misma conexión para todas las cuentas", mexico: "Una conexión distinta en cada cuenta" } satisfies Record<Origin, string>,
   alone: "Agentes solos",
   shared: "Con memoria compartida",
   stolen: "robados",
   // El resultado en una frase: qué cambia entre los dos sistemas.
   headline: {
     empty: "Agrega tu primera jugada",
+    noLogin: "Aún no entras a ninguna cuenta: agrega una entrada",
     noPayout: "Sin retiro no hay robo: agrega uno al final",
     both: "Te frenan con o sin memoria",
     memory: "Solo la memoria compartida te frena a tiempo",
+    other: "La memoria congeló una cuenta, pero robaste en otra",
     late: "La memoria te frena tarde: algo te llevaste",
     won: "Ganaste: tampoco la memoria compartida te frenó",
+  } satisfies Record<Headline, string>,
+  // Por qué la memoria no alcanzó.
+  gap: {
+    late: "Las señales no juntaron los puntos a tiempo.",
+    other: "En la cuenta que robaste, las señales no juntaron los puntos.",
+    won: "Las señales no juntaron los puntos.",
+    single: "Con una sola cuenta hay poco que relacionar: la memoria pesa cuando repites el celular o la conexión en varias cuentas.",
   },
-  won: "Las señales no juntaron los puntos a tiempo. Es un límite real de las reglas, no un error de esta página.",
+  realLimit: "Es un límite real de las reglas, no un error de esta página.",
   limits: "Límites en el README",
   verdict: {
     empty: "Todavía no hay nada que revisar.",
@@ -76,9 +88,12 @@ const es = {
       payout: (name: string, amount: string) => `Retira ${amount} de ${name}`,
     } satisfies Record<MoveKind, (name: string, amount: string) => string>,
     start: "Al empezar",
-    after: (n: string, unit: "min" | "h" | "d") => (unit === "d" ? `A los ${n} días` : unit === "h" ? `${n === "1" ? "A la" : "A las"} ${n} h` : `A los ${n} min`),
+    after: (n: string, unit: "min" | "h" | "d") => `${n} ${unit === "d" ? "días" : unit} después`,
     remove: (n: number, what: string) => `Quitar la jugada ${n}: ${what}`,
-    step: { allow: "Pasó", alert: "Alerta", block: "Frenada", prevented: "Ya no pudiste" } satisfies Record<StepResult, string>,
+    added: (n: number, max: number, what: string) => `Jugada ${n} de ${max} agregada: ${what}.`,
+    removed: (n: number, what: string, also: number, left: number) => `Quitaste la jugada ${n}: ${what}.${also ? ` También se ${also === 1 ? "quitó 1 más" : `quitaron ${also} más`} de esa cuenta.` : ""} Quedan ${left}.`,
+    // Lo que hicieron los agentes, no si al ladrón le salió la jugada.
+    step: { allow: "Sin alerta", alert: "Alerta", block: "Frenada", prevented: "Ya no pudiste" } satisfies Record<StepResult, string>,
     taken: "Robado",
     takenAlert: "Robado, con alerta",
     short: { alone: "Solos", shared: "Memoria" },
@@ -100,34 +115,43 @@ const es = {
 type TryDict = typeof es;
 
 const en: TryDict = {
-  nav: "Try to rob the bank",
+  nav: "Rob the bank",
   title: "Try to rob the bank",
   lead: "Now you are the thief. Pick a plan, change the moves or the wait, and see who stops you: agents working alone or agents sharing memory.",
-  honest: "Same rules as the real run, with local memory in your browser; Meko is not called here. Customers and amounts are made up.",
-  setup: (days) => `Every customer has ${days} days of normal logins behind them, and during the attack only you move, always with the same phone.`,
+  honest: "Same rules as the real run, with local memory in your browser; Meko is not called here. Customers and amounts are made up, in Mexican pesos (MXN).",
+  setup: (days) => `Every customer has ${days} days of normal logins behind them, and during the attack only you move, always with the same phone. From abroad everything uses one connection; from Mexico each account is attacked from a different one.`,
   plans: {
     label: "Your plan",
-    patient: { t: "The patient one", d: "Tries passwords on many accounts from abroad, in no hurry." },
-    phone: { t: "A single phone", d: "The same device logs in to several accounts and withdraws." },
-    phishing: { t: "The phisher", d: "Already has the password: gets in first try, changes the details and withdraws." },
+    patient: { t: "The patient thief", d: "Tries passwords on many accounts from abroad, in no hurry." },
+    phone: { t: "The one-phone thief", d: "The same device logs in to several accounts and withdraws." },
+    phishing: { t: "The phisher", d: "Already has the password: gets in on the first try, changes the details and withdraws." },
     own: { t: "Build your own", d: "Start from scratch and add your moves." },
   },
   wait: "Wait between moves",
   waits: { 2: "2 min", 60: "1 h", 180: "3 h", 720: "12 h" },
   origin: "You connect from",
   origins: { abroad: "Abroad", mexico: "Mexico" },
+  connection: { abroad: "The same connection for every account", mexico: "A different connection for each account" },
   alone: "Agents alone",
   shared: "With shared memory",
   stolen: "stolen",
   headline: {
     empty: "Add your first move",
+    noLogin: "You are not in any account yet: add a login",
     noPayout: "No withdrawal, no robbery: add one at the end",
     both: "You get stopped with or without memory",
     memory: "Only shared memory stops you in time",
+    other: "Memory froze one account, but you robbed another",
     late: "Memory stops you late: you got away with some",
     won: "You won: shared memory did not stop you either",
   },
-  won: "The signals did not add up to enough points in time. It is a real limit of the rules, not a bug in this page.",
+  gap: {
+    late: "The signals did not add up to enough points in time.",
+    other: "In the account you robbed, the signals did not add up to enough points.",
+    won: "The signals did not add up to enough points.",
+    single: "With a single account there is little to connect: memory matters when you reuse the phone or the connection across several accounts.",
+  },
+  realLimit: "It is a real limit of the rules, not a bug in this page.",
   limits: "Limits in the README",
   verdict: {
     empty: "Nothing to check yet.",
@@ -171,7 +195,9 @@ const en: TryDict = {
     start: "At the start",
     after: (n, unit) => `After ${n} ${unit === "d" ? "days" : unit}`,
     remove: (n, what) => `Remove move ${n}: ${what}`,
-    step: { allow: "Passed", alert: "Alert", block: "Stopped", prevented: "Shut out" },
+    added: (n, max, what) => `Move ${n} of ${max} added: ${what}.`,
+    removed: (n, what, also, left) => `You removed move ${n}: ${what}.${also ? ` ${also} more in that account went with it.` : ""} ${left} left.`,
+    step: { allow: "No alert", alert: "Alert", block: "Stopped", prevented: "Shut out" },
     taken: "Stolen",
     takenAlert: "Stolen, with alert",
     short: { alone: "Alone", shared: "Memory" },

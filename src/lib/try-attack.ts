@@ -2,7 +2,7 @@ import { IsolatedMemory, LocalSharedMemory } from "./agents/local-memory";
 import { runStream, type RunResult } from "./agents/pipeline";
 import type { Action, Reason } from "./agents/types";
 import type { AuthEvent, Dataset, EventType } from "./data/types";
-import { CUSTOMERS, targets, WAITS, type Attack, type MoveKind } from "./try-plans";
+import { CUSTOMERS, WAITS, type Attack, type MoveKind } from "./try-plans";
 
 // «Intenta robar»: arma los eventos del visitante y los pasa por las mismas reglas de la corrida publicada (runStream), una vez
 // sin memoria compartida y otra con ella. Todo en el proceso: no llama a Meko ni a ningún servidor.
@@ -26,8 +26,7 @@ export function attackEvents({ moves, waitMin, origin }: Attack): AuthEvent[] {
       const ts = new Date(START - day * 24 * HOUR + i * 10 * 60_000).toISOString();
       drafts.push({ ts, userId: c.name, type: "login_ok", ip: `10.10.${i}.5`, ...CDMX, deviceId: `cel-${c.name}`, attackId: null });
     });
-  targets(moves).forEach((who, i) => {
-    const kind = moves[i];
+  moves.forEach(({ kind, who }, i) => {
     drafts.push({
       ts: new Date(START + i * waitMin * 60_000).toISOString(),
       userId: CUSTOMERS[who].name,

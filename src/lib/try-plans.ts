@@ -6,8 +6,14 @@ export type MoveKind = "guess" | "login" | "email" | "password" | "payout";
 export type Origin = "abroad" | "mexico";
 export type PlanId = "patient" | "phone" | "phishing";
 
+/** Una jugada y el cliente (índice en CUSTOMERS) sobre el que cae. Se decide al agregarla: quitar otra jugada no cambia de quién era. */
+export interface Move {
+  kind: MoveKind;
+  who: number;
+}
+
 export interface Attack {
-  moves: MoveKind[];
+  moves: Move[];
   waitMin: number; // minutos entre una jugada y la siguiente
   origin: Origin;
 }
@@ -33,35 +39,35 @@ export const CUSTOMERS = [
   { name: "Bruno", payout: 7_000 },
 ] as const;
 
-export const PLANS: Record<PlanId, Attack> = {
-  // Prueba una contraseña por cuenta y, cuando cree que nadie lo relaciona, entra a otra y retira.
-  patient: { moves: ["guess", "guess", "guess", "guess", "guess", "guess", "login", "payout"], waitMin: 180, origin: "abroad" },
-  phone: { moves: ["login", "login", "login", "payout", "login", "payout"], waitMin: 180, origin: "mexico" },
-  // Ya tiene la contraseña: entra a la primera, se queda con la cuenta y retira. En la corrida publicada también va en minutos.
-  phishing: { moves: ["login", "email", "password", "payout"], waitMin: 2, origin: "mexico" },
-};
-export const PLAN_IDS = Object.keys(PLANS) as PlanId[];
-
-const needsAccount = (m: MoveKind) => m !== "guess" && m !== "login";
+const needsAccount = (kind: MoveKind) => kind !== "guess" && kind !== "login";
 
 /** Cambiar datos o retirar solo se puede desde una cuenta a la que ya entró. */
-export const canAdd = (moves: MoveKind[], kind: MoveKind) => moves.length < MAX_MOVES && (!needsAccount(kind) || moves.includes("login"));
+export const canAdd = (moves: Move[], kind: MoveKind) => moves.length < MAX_MOVES && (!needsAccount(kind) || moves.some((m) => m.kind === "login"));
 
-/** Quita una jugada y, con ella, las que se quedan sin cuenta. */
-export function removeMove(moves: MoveKind[], index: number): MoveKind[] {
-  const rest = moves.filter((_, i) => i !== index);
-  const first = rest.indexOf("login");
-  return rest.filter((m, i) => !needsAccount(m) || (first !== -1 && i > first));
+/** Agrega una jugada al final: probar o entrar estrena cuenta; lo demás pasa en la última a la que entró. */
+export function addMove(moves: Move[], kind: MoveKind): Move[] {
+  if (!canAdd(moves, kind)) throw new Error(`No se puede agregar la jugada «${kind}».`);
+  if (needsAccount(kind)) return [...moves, { kind, who: moves.findLast((m) => m.kind === "login")!.who }];
+  // La siguiente cuenta sin usar, a partir de la última: una que se acaba de quitar no reaparece mientras haya otras.
+  const used = new Set(moves.map((m) => m.who));
+  let who = moves.length ? Math.max(...used) + 1 : 0;
+  while (used.has(who % CUSTOMERS.length)) who++;
+  return [...moves, { kind, who: who % CUSTOMERS.length }];
 }
 
-/** Sobre qué cliente cae cada jugada: probar o entrar estrena cuenta; lo demás pasa en la última a la que entró. */
-export function targets(moves: MoveKind[]): number[] {
-  let next = 0;
-  let inside = -1;
-  return moves.map((m) => {
-    if (m === "guess") return next++;
-    if (m === "login") inside = next++;
-    if (inside < 0) throw new Error(`La jugada «${m}» necesita haber entrado antes a una cuenta.`);
-    return inside;
-  });
+export const sequence = (...kinds: MoveKind[]) => kinds.reduce<Move[]>(addMove, []);
+
+/** Quita una jugada; si era la entrada a una cuenta, también lo que se hizo dentro de esa cuenta. */
+export function removeMove(moves: Move[], index: number): Move[] {
+  const gone = moves[index];
+  return moves.filter((m, i) => i !== index && !(gone.kind === "login" && m.who === gone.who));
 }
+
+export const PLANS: Record<PlanId, Attack> = {
+  // Prueba una contraseña por cuenta y, cuando cree que nadie lo relaciona, entra a otra y retira.
+  patient: { moves: sequence("guess", "guess", "guess", "guess", "guess", "guess", "login", "payout"), waitMin: 180, origin: "abroad" },
+  phone: { moves: sequence("login", "login", "login", "payout", "login", "payout"), waitMin: 180, origin: "mexico" },
+  // Ya tiene la contraseña: entra a la primera, se queda con la cuenta y retira. En la corrida publicada también va en minutos.
+  phishing: { moves: sequence("login", "email", "password", "payout"), waitMin: 2, origin: "mexico" },
+};
+export const PLAN_IDS = Object.keys(PLANS) as PlanId[];

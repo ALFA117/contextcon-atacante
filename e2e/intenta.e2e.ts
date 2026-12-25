@@ -7,15 +7,27 @@ const LANGS = [
   {
     path: "/",
     title: "Intenta robar",
+    nav: "Intenta robar",
     honest: "aquí no se llama a Meko",
-    patient: /El paciente/,
-    phone: /Un solo celular/,
-    phishing: /El phishing/,
+    patient: /El ladrón paciente/,
+    phone: /El de un solo celular/,
+    phishing: /El de la contraseña robada/,
     own: /Arma el tuyo/,
     memory: "Solo la memoria compartida te frena a tiempo",
     both: "Te frenan con o sin memoria",
     won: "Ganaste: tampoco la memoria compartida te frenó",
     late: "La memoria te frena tarde: algo te llevaste",
+    other: "La memoria congeló una cuenta, pero robaste en otra",
+    noLogin: "Aún no entras a ninguna cuenta: agrega una entrada",
+    single: "Con una sola cuenta hay poco que relacionar",
+    currency: "en pesos mexicanos (MXN)",
+    connections: ["La misma conexión para todas las cuentas", "Una conexión distinta en cada cuenta"],
+    guess: "Probar contraseña en otra cuenta",
+    email: "Cambiar el correo",
+    password: "Cambiar la contraseña",
+    added: (n: number) => `Jugada ${n} de 12 agregada`,
+    removed: "Quitaste la jugada 1: Entra a la cuenta de Ana. También se quitó 1 más de esa cuenta. Quedan 3.",
+    luis: /Entra a la cuenta de Luis/,
     stopped: "Te frenaron en la jugada 5 de 8",
     remembered: "Recordado",
     empty: "Agrega tu primera jugada",
@@ -23,21 +35,34 @@ const LANGS = [
     payout: "Retirar",
     remove: (n: number) => new RegExp(`^Quitar la jugada ${n}:`),
     abroad: "Extranjero",
+    mexico: "México",
     retry: "Reintentar",
     noJs: "Sin JavaScript no puedes cambiar las jugadas",
   },
   {
     path: "/en",
     title: "Try to rob the bank",
+    nav: "Rob the bank",
     honest: "Meko is not called here",
-    patient: /The patient one/,
-    phone: /A single phone/,
+    patient: /The patient thief/,
+    phone: /The one-phone thief/,
     phishing: /The phisher/,
     own: /Build your own/,
     memory: "Only shared memory stops you in time",
     both: "You get stopped with or without memory",
     won: "You won: shared memory did not stop you either",
     late: "Memory stops you late: you got away with some",
+    other: "Memory froze one account, but you robbed another",
+    noLogin: "You are not in any account yet: add a login",
+    single: "With a single account there is little to connect",
+    currency: "in Mexican pesos (MXN)",
+    connections: ["The same connection for every account", "A different connection for each account"],
+    guess: "Try a password on another account",
+    email: "Change the email",
+    password: "Change the password",
+    added: (n: number) => `Move ${n} of 12 added`,
+    removed: "You removed move 1: Log in to Ana's account. 1 more in that account went with it. 3 left.",
+    luis: /Log in to Luis's account/,
     stopped: "You were stopped at move 5 of 8",
     remembered: "Remembered",
     empty: "Add your first move",
@@ -45,6 +70,7 @@ const LANGS = [
     payout: "Withdraw",
     remove: (n: number) => new RegExp(`^Remove move ${n}:`),
     abroad: "Abroad",
+    mexico: "Mexico",
     retry: "Try again",
     noJs: "Without JavaScript you cannot change the moves",
   },
@@ -75,6 +101,7 @@ for (const L of LANGS) {
       const s = section(page);
       await expect(s.locator("h2")).toHaveText(L.title);
       await expect(s).toContainText(L.honest);
+      await expect(s).toContainText(L.currency);
       await expect(s.getByRole("heading", { name: L.memory })).toBeVisible();
       await expect(amounts(page)).toHaveText(["$14,000", "$0"]);
       await expect(s).toContainText(L.stopped);
@@ -106,6 +133,109 @@ for (const L of LANGS) {
       await pick(page, "3 h");
       await expect(section(page).getByRole("heading", { name: L.won })).toBeVisible();
       await expect(amounts(page)).toHaveText(["$9,000", "$9,000"]);
+    });
+
+    test("desde la primera pantalla se llega a la sección", async ({ page }, info) => {
+      await page.goto(L.path);
+      const bar = page.getByRole("navigation").getByRole("link", { name: L.nav, exact: true });
+      if (info.project.name === "escritorio") await expect(bar).toBeVisible();
+      const link = page.locator("#inicio").getByRole("link", { name: L.nav, exact: true });
+      await expect(link).toBeInViewport({ ratio: 1 });
+      await link.click();
+      await expect(section(page).locator("h2")).toBeInViewport();
+    });
+
+    test("dice cuántas conexiones se usan desde cada origen", async ({ page }) => {
+      await open(page, L.path);
+      const origin = section(page).getByRole("radiogroup").filter({ has: page.getByRole("radio", { name: L.abroad, exact: true }) });
+      await expect(origin).toHaveAccessibleDescription(L.connections[0]);
+      await pick(page, L.mexico);
+      await expect(origin).toHaveAccessibleDescription(L.connections[1]);
+    });
+
+    test("al tocar un plan o una espera, el titular y las cifras quedan a la vista", async ({ page }, info) => {
+      if (info.project.name === "celular") await page.setViewportSize({ width: 390, height: 780 });
+      await open(page, L.path);
+      const s = section(page);
+      const seen = async () => {
+        await expect(s.locator("[data-headline]")).toBeInViewport({ ratio: 1 });
+        for (const i of [0, 1]) await expect(amounts(page).nth(i)).toBeInViewport({ ratio: 1 });
+      };
+      for (const plan of [L.phone, L.phishing, L.own, L.patient]) {
+        const radio = s.getByRole("radio", { name: plan });
+        // El peor caso: el botón pegado al borde de abajo.
+        await radio.evaluate((el) => el.scrollIntoView({ block: "end", behavior: "instant" }));
+        await radio.click();
+        await expect(radio).toBeChecked();
+        await seen();
+      }
+      await s.getByRole("radio", { name: "1 h", exact: true }).evaluate((el) => el.scrollIntoView({ block: "end", behavior: "instant" }));
+      await pick(page, "1 h");
+      await seen();
+    });
+
+    test("al armar las jugadas, el resultado acompaña a la lista y cada cambio se anuncia", async ({ page }) => {
+      await open(page, L.path);
+      const s = section(page);
+      await pick(page, L.own);
+      const status = s.getByRole("status");
+      const summary = s.locator("[data-summary]");
+      const add = async (name: string, n: number) => {
+        await s.getByRole("button", { name, exact: true }).click();
+        await expect(status).toContainText(L.added(n));
+        await expect(summary).toBeInViewport({ ratio: 1 });
+      };
+      await add(L.guess, 1);
+      await expect(summary).toContainText(L.noLogin);
+      await s.getByRole("button", { name: L.remove(1) }).click();
+      await expect(s.locator("ol > li")).toHaveCount(0);
+
+      // Con una sola cuenta gana, y se explica por qué.
+      await add(L.login, 1);
+      await add(L.payout, 2);
+      await expect(summary).toContainText(L.won);
+      await expect(s).toContainText(L.single);
+      // Entrar a otra, cambiar sus datos y retirar.
+      await add(L.login, 3);
+      await add(L.email, 4);
+      await add(L.password, 5);
+      await add(L.payout, 6);
+      await s.getByRole("button", { name: L.remove(6) }).click();
+      await expect(s.locator("ol > li")).toHaveCount(5);
+
+      // Quitar una entrada se lleva lo de esa cuenta, lo dice y no renombra a los demás.
+      await s.getByRole("button", { name: L.remove(1) }).click();
+      await expect(s.locator("ol > li")).toHaveCount(3);
+      await expect(s.locator("ol > li").first()).toContainText(L.luis);
+      await expect(summary).toContainText(L.removed);
+      await expect(summary).toBeInViewport({ ratio: 1 });
+      await expect(status).toContainText(L.removed);
+
+      // Al recorrer con Tab, el resumen pegado abajo no tapa el botón que tiene el foco.
+      for (let i = 0; i < 7; i++) {
+        await page.keyboard.press("Tab");
+        // El desplazamiento al foco es suave: se mira dónde termina.
+        const covered = () => page.evaluate(() => {
+          const focus = document.activeElement!.getBoundingClientRect();
+          const bar = document.querySelector("[data-summary]")!.getBoundingClientRect();
+          return focus.bottom > bar.top && focus.top < bar.bottom;
+        });
+        await expect.poll(covered, `foco ${i + 1} tapado por el resumen`).toBe(false);
+      }
+    });
+
+    test("si congelaron una cuenta y robó en otra, no dice que la memoria llegó tarde", async ({ page }) => {
+      await open(page, L.path);
+      const s = section(page);
+      await pick(page, L.own);
+      await pick(page, "2 min");
+      let n = 0;
+      for (const name of [L.login, L.email, L.password, L.login, L.payout]) {
+        await s.getByRole("button", { name, exact: true }).click();
+        await expect(s.locator("ol > li")).toHaveCount(++n);
+      }
+      await expect(s.getByRole("heading", { name: L.other })).toBeVisible();
+      await expect(amounts(page)).toHaveText(["$6,500", "$6,500"]);
     });
 
     test("arma un ataque propio con el teclado; quitar una jugada no pierde el foco", async ({ page }) => {
@@ -208,7 +338,7 @@ test("los agentes se descargan al acercarse a la sección, sin el SDK de MCP ni 
   expect((await Promise.all(scripts)).filter((s) => s.includes(RULES))).toHaveLength(0);
   await section(page).scrollIntoViewIfNeeded();
   await expect.poll(async () => (await Promise.all(scripts)).filter((s) => s.includes(RULES)).length).toBe(1);
-  await pick(page, /El phishing/);
+  await pick(page, /El de la contraseña robada/);
   await expect(amounts(page)).toHaveText(["$9,000", "$0"]);
   const all = (await Promise.all(scripts)).join("\n");
   for (const banned of ["ZodError", "StreamableHTTP", "jsonrpc", "MEKO_API_KEY"]) expect(all.includes(banned), banned).toBe(false);
@@ -223,15 +353,18 @@ test("si los agentes no se descargan, avisa, conserva lo que se veía y deja rei
     return (await response.text()).includes(RULES) ? route.abort() : route.fulfill({ response });
   });
   await open(page, "/");
-  await pick(page, /Un solo celular/);
+  // Este plan trae otra espera (2 min): tampoco debe cambiar si no hubo resultado.
+  await pick(page, /El de la contraseña robada/);
   await expect(section(page).getByRole("alert")).toContainText("No se pudo cargar el simulador");
-  await expect(section(page).getByRole("radio", { name: /El paciente/ })).toBeChecked();
+  await expect(section(page).getByRole("radio", { name: /El ladrón paciente/ })).toBeChecked();
+  await expect(section(page).getByRole("radio", { name: "3 h", exact: true })).toBeChecked();
   await expect(amounts(page)).toHaveText(["$14,000", "$0"]);
   down = false;
   await section(page).getByRole("button", { name: "Reintentar" }).click();
-  await expect(section(page).getByRole("radio", { name: /Un solo celular/ })).toBeChecked();
+  await expect(section(page).getByRole("radio", { name: /El de la contraseña robada/ })).toBeChecked();
+  await expect(section(page).getByRole("radio", { name: "2 min", exact: true })).toBeChecked();
   await expect(section(page).getByRole("alert")).toHaveCount(0);
-  await expect(amounts(page)).toHaveText(["$19,500", "$0"]);
+  await expect(amounts(page)).toHaveText(["$9,000", "$0"]);
 });
 
 test("el enlace directo a la sección lleva a ella y se conserva al cambiar de idioma", async ({ page }) => {

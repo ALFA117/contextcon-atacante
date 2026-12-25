@@ -26,9 +26,9 @@ export function Button({
 }
 
 /** Interruptor de opciones: neutro a propósito, para no competir con el botón primario. */
-export function Segmented<T extends string | number | boolean>({ label, value, options, onChange, className = "" }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; className?: string }) {
+export function Segmented<T extends string | number | boolean>({ label, value, options, onChange, className = "", describedBy }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void; className?: string; describedBy?: string }) {
   return (
-    <div role="radiogroup" aria-label={label} onKeyDown={arrowRadio} className={`inline-flex rounded-control bg-surface p-1 ${className}`}>
+    <div role="radiogroup" aria-label={label} aria-describedby={describedBy} onKeyDown={arrowRadio} className={`inline-flex rounded-control bg-surface p-1 ${className}`}>
       {options.map((o) => (
         <button
           key={String(o.value)}
