@@ -381,10 +381,10 @@ test("la 404 tiene marca y salida, en los dos idiomas", async ({ page }) => {
 });
 
 for (const P of [
-  { path: "/como-funciona", lang: "es", h1: "Cómo funciona Mou Memory", cta: "Ver la repetición", home: "/", twitter: "Cómo funciona | Mou Memory" },
-  { path: "/en/how-it-works", lang: "en", h1: "How Mou Memory works", cta: "Watch the replay", home: "/en", twitter: "How it works | Mou Memory" },
+  { path: "/como-funciona", lang: "es", h1: "Cómo funciona Mou Memory", cta: "Ver la repetición", play: "Reproducir", home: "/", twitter: "Cómo funciona | Mou Memory" },
+  { path: "/en/how-it-works", lang: "en", h1: "How Mou Memory works", cta: "Watch the replay", play: "Play", home: "/en", twitter: "How it works | Mou Memory" },
 ] as const) {
-  test(`${P.path}: caso real, enlaces y accesibilidad`, async ({ page }) => {
+  test(`${P.path}: caso real y enlaces`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(P.path);
     await expect(page.locator("html")).toHaveAttribute("lang", P.lang);
@@ -395,10 +395,17 @@ for (const P of [
     await expect(caso).toContainText("$6,400");
     await expect(caso).toContainText("$12,500");
     await noOverflow(page);
-    const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-    expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
     await page.getByRole("link", { name: P.cta }).click();
     await expect(page).toHaveURL(new RegExp(`${P.home === "/" ? "/" : "/en"}#repeticion$`));
+    await expect(page.getByRole("button", { name: P.play })).toBeVisible();
+  });
+
+  test(`${P.path}: sin fallas graves de accesibilidad (axe)`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(P.path);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(P.h1);
+    const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    expect(r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
   });
 }
 

@@ -47,6 +47,13 @@ jobs:
   navegadores:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { proyecto: safari, motor: webkit }
+          - { proyecto: iphone, motor: webkit }
+          - { proyecto: firefox, motor: firefox }
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -56,13 +63,13 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm exec playwright install --with-deps webkit firefox
-      - run: pnpm test:e2e --project=safari --project=iphone --project=firefox
+      - run: pnpm exec playwright install --with-deps ${{ matrix.motor }}
+      - run: pnpm test:e2e --project=${{ matrix.proyecto }}
         env:
           NAVEGADORES: todos
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: playwright-trazas-navegadores
+          name: playwright-trazas-${{ matrix.proyecto }}
           path: test-results/
           retention-days: 7

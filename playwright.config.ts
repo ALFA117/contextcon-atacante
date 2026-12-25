@@ -19,7 +19,8 @@ export default defineConfig({
       ? [
           { name: "safari", use: { ...devices["Desktop Safari"], viewport: { width: 1440, height: 900 } } },
           { name: "iphone", use: { ...devices["iPhone 15"] } },
-          { name: "firefox", use: { ...devices["Desktop Firefox"], viewport: { width: 1440, height: 900 } } },
+          // Sin axe: el Firefox de Playwright se cierra durante ese análisis. La accesibilidad se mide en los otros cuatro.
+          { name: "firefox", grepInvert: /\(axe\)/, use: { ...devices["Desktop Firefox"], viewport: { width: 1440, height: 900 } } },
         ]
       : []),
   ],

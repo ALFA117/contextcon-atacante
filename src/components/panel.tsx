@@ -116,10 +116,11 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
         else setCursor(d.events.length - 1);
       })
       // Sin red, fetch lanza TypeError con un texto distinto en cada navegador («Failed to fetch», «Load failed»…), y un wifi
-      // que pide iniciar sesión responde con una página web, no con la corrida (SyntaxError).
+      // que pide iniciar sesión responde con una página web, no con la corrida (SyntaxError; en Safari es un DOMException con
+      // ese nombre, y por eso se compara el nombre y no la clase).
       .catch((e: Error) => {
         if (!alive) return;
-        const why = e instanceof TypeError ? base.error.offline : e instanceof SyntaxError ? base.error.notJson : e.message;
+        const why = e instanceof TypeError ? base.error.offline : e.name === "SyntaxError" ? base.error.notJson : e.message;
         if (loaded.current === null) setError(why);
         else setNotice(why);
       });

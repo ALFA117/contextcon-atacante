@@ -127,6 +127,10 @@ export function TryBank({ lang, initial }: { lang: Lang; initial: TryResult[] })
   return (
     <div
       ref={root}
+      // Con teclado, Safari a veces corta el desplazamiento al foco y el resumen pegado abajo lo tapa: al asentarse, se acerca lo justo.
+      onFocus={({ target }) => {
+        if (target.matches(":focus-visible")) setTimeout(() => document.activeElement === target && target.scrollIntoView({ block: "nearest" }), 400);
+      }}
       className="mt-8"
       aria-busy={status === "busy" || undefined}
       // Con el teclado (detail 0) la página no se mueve sola: quien recorre las opciones con las flechas no pierde su lugar.
