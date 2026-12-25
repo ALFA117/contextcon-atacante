@@ -33,6 +33,7 @@ export function confirmPatterns(ds: Dataset, run: Pick<RunResult, "decisions">, 
     const byKind = { device_farm: device, slow_campaign: subnet, ip_bruteforce: ip };
     for (const r of d.reasons) {
       if (!(r.kind in byKind)) continue;
+      if (r.kind === "device_farm" && r.points < 3) continue; // una posible tableta familiar no se aprende como granja
       const kind = r.kind as Pattern["kind"];
       const entity = byKind[kind];
       if (found.has(entity)) continue;

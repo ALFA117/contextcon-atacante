@@ -92,7 +92,8 @@ export class DeviceWatcher implements Watcher {
   readonly name = "vigilante-dispositivos" as const;
   private known = new Map<string, Set<string>>(); // usuario -> aparatos conocidos (perfil)
   private logins = new Map<string, number>(); // usuario -> accesos vistos (en los primeros 6 se aprenden sus aparatos)
-  private seen: { device: string; user: string; ms: number }[] = [];
+  private ips = new Map<string, Set<string>>(); // usuario -> IP desde las que ya entró (perfil: su conexión de casa)
+  private seen: { device: string; user: string; ip: string; homeIp: boolean; ms: number }[] = [];
 
   constructor(private readonly windowMs = WINDOW_MS) {}
 
@@ -106,18 +107,30 @@ export class DeviceWatcher implements Watcher {
     this.known.set(e.userId, mine);
     const n = (this.logins.get(e.userId) ?? 0) + 1;
     this.logins.set(e.userId, n);
+    const myIps = this.ips.get(e.userId) ?? new Set<string>();
+    this.ips.set(e.userId, myIps);
+    const homeIp = myIps.has(e.ip); // antes de sumar esta: una IP que estrena no es de casa
+    myIps.add(e.ip);
     const learning = n <= 6;
     if (learning) {
       mine.add(e.deviceId); // periodo de aprendizaje: sus aparatos habituales
     } else if (!mine.has(e.deviceId)) {
       mine.add(e.deviceId);
-      out.push(signal(this.name, e, "new_device", 1, [userE, devE], `La cuenta ${e.userId} entró con un aparato nuevo (${e.deviceId}) desde ${e.city}, IP ${e.ip}.`));
+      out.push({ ...signal(this.name, e, "new_device", 1, [userE, devE], `La cuenta ${e.userId} entró con un aparato nuevo (${e.deviceId}) desde ${e.city}, IP ${e.ip}.`), ip: e.ip, homeIp });
     }
     this.seen = this.seen.filter((s) => ms - s.ms <= this.windowMs);
-    this.seen.push({ device: e.deviceId, user: e.userId, ms });
-    const users = new Set(this.seen.filter((s) => s.device === e.deviceId).map((s) => s.user));
+    this.seen.push({ device: e.deviceId, user: e.userId, ip: e.ip, homeIp, ms });
+    const same = this.seen.filter((s) => s.device === e.deviceId);
+    const users = new Set(same.map((s) => s.user));
     if (users.size >= 3) {
-      out.push(signal(this.name, e, "device_shared", 3, [devE, userE], `El aparato ${e.deviceId} entró a ${users.size} cuentas distintas en menos de 2 horas.`));
+      // Todas desde una misma IP que cada cuenta ya usaba (su casa) parece una tableta familiar: 2 puntos y no 3,
+      // así que con el aparato nuevo (+1) llega a alerta (3) y no a bloqueo (4). Una IP de proxy nunca es la casa de sus víctimas.
+      const home = new Set(same.map((s) => s.ip)).size === 1 && same.every((s) => s.homeIp);
+      out.push(
+        home
+          ? signal(this.name, e, "device_shared", 2, [devE, userE], `El aparato ${e.deviceId} entró a ${users.size} cuentas distintas en menos de 2 horas, todas desde la IP ${e.ip}, que cada una ya usaba: puede ser un aparato de la familia.`)
+          : signal(this.name, e, "device_shared", 3, [devE, userE], `El aparato ${e.deviceId} entró a ${users.size} cuentas distintas en menos de 2 horas.`),
+      );
     }
     return out;
   }

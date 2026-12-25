@@ -16,7 +16,8 @@ Esta guía la consulta el Investigador para explicar sus decisiones. Cada patró
 ## Granja de dispositivos (device farm)
 - **Señales:** un mismo aparato aparece como nuevo (`new_device`) en 3 o más cuentas distintas, aunque cada acceso venga de una IP residencial distinta y de la ciudad de la víctima.
 - **Por qué es peligroso:** cada acceso por separado se ve normal. Solo se descubre recordando que el aparato ya entró a otras cuentas horas antes.
-- **Acción:** marcar el aparato y congelar toda cuenta a la que entre.
+- **No es fraude:** una tableta de la casa que usan varios de la familia. Todas las entradas llegan desde la misma IP, que cada cuenta ya usaba antes. Ahí el patrón suma 2 y no 3: se avisa a un analista en vez de congelar.
+- **Acción:** marcar el aparato y congelar toda cuenta a la que entre; si es una posible tableta familiar, avisar a un analista.
 
 ## Robo de cuenta por phishing (account takeover)
 - **Señales:** acceso a la primera con un aparato nuevo (`new_device`), seguido de cambios de MFA, correo o contraseña (`account_change`, `change_burst`) y un retiro poco después (`payout_after_change`).
@@ -32,4 +33,4 @@ Esta guía la consulta el Investigador para explicar sus decisiones. Cada patró
 - **BLOCK (4 puntos o más):** congelar la cuenta o bloquear el origen.
 - **ALERT (3 puntos):** avisar a un analista sin bloquear.
 - **ALLOW (menos de 3):** dejar pasar.
-- Cada tipo de señal cuenta una sola vez (la más grave). Los patrones de campaña lenta y granja suman 3 puntos.
+- Cada tipo de señal cuenta una sola vez (la más grave). Los patrones de campaña lenta y granja suman 3 puntos; la posible tableta familiar suma 2.

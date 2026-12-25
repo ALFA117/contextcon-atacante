@@ -54,8 +54,8 @@ const es = {
   pointsTitle: "Cuántos puntos suma cada cosa",
   points: [
     { p: "+1", t: "Señal leve", d: "Aparato nuevo, acceso desde el extranjero, cambio sensible." },
-    { p: "+2", t: "Señal media", d: "Varios cambios seguidos, retiro poco después de un cambio." },
-    { p: "+3", t: "Señal fuerte o patrón de la memoria", d: "Fuerza bruta, viaje imposible, campaña lenta, granja." },
+    { p: "+2", t: "Señal media", d: "Varios cambios seguidos, retiro poco después de un cambio, un aparato en 3 cuentas desde la IP de casa de todas (puede ser una familia)." },
+    { p: "+3", t: "Señal fuerte o patrón de la memoria", d: "Fuerza bruta, viaje imposible, campaña lenta, granja desde varias IP." },
   ],
   // Las reglas de caducidad están en investigator.ts (applies) y en los dos patrones de score().
   thresholds: "Cada tipo de señal cuenta una sola vez por evento, así que repetir la misma señal no infla la suma. Las señales caducan a las 24 horas, salvo los intentos fallidos desde otro país, que solo cuentan contra su IP y su subred, y las pistas de la campaña lenta y la granja. La señal de retiro poco después de un cambio solo cuenta en ese mismo retiro.",
@@ -119,8 +119,8 @@ const en: HowDict = {
   pointsTitle: "How many points each thing adds",
   points: [
     { p: "+1", t: "Weak signal", d: "New device, login from abroad, sensitive change." },
-    { p: "+2", t: "Medium signal", d: "Several changes in a row, withdrawal shortly after a change." },
-    { p: "+3", t: "Strong signal or memory pattern", d: "Brute force, impossible travel, slow campaign, farm." },
+    { p: "+2", t: "Medium signal", d: "Several changes in a row, withdrawal shortly after a change, one device on 3 accounts from the home IP they all share (could be a family)." },
+    { p: "+3", t: "Strong signal or memory pattern", d: "Brute force, impossible travel, slow campaign, farm from several IPs." },
   ],
   thresholds: "Each kind of signal counts once per event, so repeating the same signal does not inflate the total. Signals expire after 24 hours, except failed logins from abroad, which count only against their IP and subnet, and the clues behind the slow campaign and the farm. The withdrawal-shortly-after-a-change signal counts only on that withdrawal.",
   ctaTitle: "Now watch the full three days",
