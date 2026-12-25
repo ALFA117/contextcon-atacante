@@ -31,7 +31,7 @@ const SPEEDS = [
 ];
 
 /** Secciones que se pintan cuando llega la corrida: al cargar, el navegador todavía no puede desplazarse a ellas. */
-const LATE_SECTIONS = /^#(repeticion|ataques|decisiones|semana-2|semillas|revisa)$/;
+const LATE_SECTIONS = /^#(repeticion|ataques|decisiones|semana-2|semillas|intenta|revisa)$/;
 
 type Action = "BLOCK" | "ALERT" | "ALLOW";
 
@@ -247,7 +247,7 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
     return () => window.removeEventListener("keydown", onKey);
   }, [toggle]);
 
-  // Las secciones de después (semana 2, 200 corridas, «Revísalo») no dependen de la corrida:
+  // Las secciones de después (semana 2, 200 corridas, «Intenta robar», «Revísalo») no dependen de la corrida:
   // se pintan también mientras carga o si falla, así quedan en el HTML del servidor.
   if (error)
     return (

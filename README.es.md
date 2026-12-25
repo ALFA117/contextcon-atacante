@@ -79,6 +79,8 @@ La corrida 42 se grabó el 14-dic con las reglas que olvidan a la víctima y no 
 
 En la demo en vivo puedes cambiar entre los escenarios 1, 2 y 3, que son las semillas 42, 7 y 1337. La 42 es la corrida real en Meko, con explicaciones y trazas; la 7 y la 1337 son repeticiones locales con las reglas actuales, y la página lo dice.
 
+En [**Intenta robar**](https://mou-memory.vercel.app/#intenta) el ladrón eres tú: arma un ataque, elige cuánto esperar entre jugadas y mira qué hacen los agentes solos y los que comparten memoria, con las mismas reglas y una memoria local que corre en tu navegador (no se llama a Meko).
+
 La demo también está en inglés en [mou-memory.vercel.app/en](https://mou-memory.vercel.app/en), porque los jueces son internacionales. Los textos viven en `src/lib/i18n.ts`. Las explicaciones del modelo se generaron en español; en `/en` se muestran traducidas, con un aviso en cada tarjeta.
 
 **Enlaces directos a un momento.** En la semilla 42, `https://mou-memory.vercel.app/#evento-1653` abre la repetición en ese evento, con su decisión seleccionada y explicada. Al tocar un chip en «Decisiones» la dirección cambia sola, así que se puede copiar y mandar. Algunos útiles: `#evento-676` (granja), `#evento-1370` (phishing), `#evento-456` (campaña lenta), `#evento-1653` (el regreso por el proxy).
