@@ -23,7 +23,9 @@ export function Entrances() {
         if (!e.isIntersecting) continue;
         io.unobserve(e.target);
         if (first || reduce.matches) continue;
-        e.target.animate([{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }], { duration: 300, delay: 40 * n++, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
+        // Un panel con algo fijo adentro (el resumen de «Intenta robar») solo se aclara: si se mueve, lo fijo se sale de la pantalla.
+        const moves = !e.target.querySelector("[class*=sticky]");
+        e.target.animate(moves ? [{ opacity: 0, transform: "translateY(18px)" }, { opacity: 1, transform: "none" }] : [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 40 * n++, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
       }
     });
     const watch = (root: ParentNode) => {

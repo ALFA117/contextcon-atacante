@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 
 /**
  * Un ancla nativa (<a href="#repeticion">) crea una entrada del historial sin estado, y el router de Next ignora un
@@ -9,7 +9,8 @@ import { useEffect } from "react";
  * si se vuelve a una entrada sin estado de otra ruta, se recarga esa dirección y el navegador baja al #ancla. En la misma página ya lo hace solo.
  */
 export function HistoryGuard({ path }: { path: string }) {
-  useEffect(() => {
+  // En el mismo paso en que aparece la página: con useEffect, un «Atrás» inmediato podía llegar antes que este aviso.
+  useLayoutEffect(() => {
     const onPop = (e: PopStateEvent) => {
       if (e.state === null && location.pathname !== path) {
         // Sin esto, la recarga restaura la posición que dejó la otra página (casi siempre arriba) en vez de bajar al #ancla.

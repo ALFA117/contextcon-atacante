@@ -149,3 +149,24 @@ test("el clic derecho no deforma el interruptor", async ({ page }) => {
   await page.waitForTimeout(500);
   expect(await knob.evaluate((e) => (e as HTMLElement).style.clipPath)).toBe(before);
 });
+
+test("el panel que lleva el resumen fijo no se desplaza al entrar", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { mueven: number; entran: number };
+    w.mueven = w.entran = 0;
+    const real = Element.prototype.animate;
+    Element.prototype.animate = function (...a) {
+      if (this.querySelector("[data-summary]")) {
+        w.entran++;
+        if (JSON.stringify(a[0]).includes("transform")) w.mueven++;
+      }
+      return real.apply(this, a);
+    };
+  });
+  await page.goto("/");
+  await expect(page.getByRole("slider")).toBeVisible();
+  await page.locator("[data-summary]").scrollIntoViewIfNeeded();
+  const seen = () => page.evaluate(() => [(window as unknown as { entran: number }).entran, (window as unknown as { mueven: number }).mueven]);
+  await expect.poll(async () => (await seen())[0]).toBeGreaterThan(0);
+  expect((await seen())[1]).toBe(0);
+});
