@@ -140,7 +140,7 @@ for (const L of LANGS) {
       const bar = page.getByRole("navigation").getByRole("link", { name: L.nav, exact: true });
       if (info.project.name === "escritorio") await expect(bar).toBeVisible();
       const link = page.locator("#inicio").getByRole("link", { name: L.nav, exact: true });
-      await expect(link).toBeInViewport({ ratio: 1 });
+      await expect(link).toBeInViewport({ ratio: 0.99 }); // completo, salvo el redondeo de fracciones de píxel de Safari
       await link.click();
       await expect(section(page).locator("h2")).toBeInViewport();
     });

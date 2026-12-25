@@ -1,14 +1,17 @@
 "use client";
 
 import { useEffect } from "react";
+import { usePathname } from "next/navigation";
 
 const TARGETS = "h2, .panel, ol > li, dl > div";
 
 /* Entradas al bajar. El contenido nunca espera escondido: es visible desde el servidor y solo se anima en el momento en
    que asoma. Lo que ya estaba en pantalla al cargar no se toca, y sin JavaScript o con «reducir movimiento» no pasa nada. */
 export function Entrances() {
+  const path = usePathname();
   useEffect(() => {
-    const main = document.querySelector("main");
+    // Al cambiar de página, Next conserva la anterior escondida: se toma la que se ve.
+    const main = [...document.querySelectorAll("main")].find((m) => m.getClientRects().length);
     if (!main || !("IntersectionObserver" in window)) return;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)");
     const known = new WeakSet<Element>();
@@ -36,6 +39,6 @@ export function Entrances() {
       io.disconnect();
       mo.disconnect();
     };
-  }, []);
+  }, [path]);
   return null;
 }

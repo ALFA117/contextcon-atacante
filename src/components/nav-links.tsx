@@ -25,7 +25,7 @@ export function NavLinks({ links, item }: { links: { id: string; href: string; l
           <a href={l.href} aria-current={here === l.id ? "location" : undefined} className={`${item} aria-[current]:text-ink`}>
             {l.label}
           </a>
-          {here === l.id && <motion.span layoutId="aqui" aria-hidden className="pointer-events-none absolute inset-x-3 bottom-1 h-[3px] rounded-full bg-brand" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+          {here === l.id && <motion.span layoutId="aqui" data-aqui aria-hidden className="pointer-events-none absolute inset-x-3 bottom-1 h-[3px] rounded-full bg-brand" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
         </li>
       ))}
     </ul>

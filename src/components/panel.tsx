@@ -380,7 +380,7 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
                 <Segmented label={t.player.speed} value={speed} onChange={setSpeed} options={SPEEDS.map((s, i) => ({ value: i, label: s.label }))} />
               </div>
             </div>
-            <div className="mt-3">
+            <div className="mt-8">
               <Timeline data={data} cursor={cursor} onSeek={seek} onDrag={drag} t={t} />
             </div>
             <div className="small flex flex-wrap items-start justify-between gap-x-8 gap-y-2">

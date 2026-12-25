@@ -49,7 +49,7 @@ export function Switch({ checked, onChange, children }: { checked: boolean; onCh
       type="button"
       role="switch"
       aria-checked={checked}
-      onPointerDown={press}
+      onPointerDown={(e) => e.button === 0 && press()}
       onPointerLeave={release}
       onPointerCancel={release}
       onClick={() => onChange(!checked)}

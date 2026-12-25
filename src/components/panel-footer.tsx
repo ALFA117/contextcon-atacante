@@ -63,7 +63,7 @@ export function SkeletonShape({ t }: { t: Dict }) {
     <div className="wrap" aria-hidden>
       <p className="h2">{t.player.title}</p>
       <p className="lead mt-4">{t.player.sub}</p>
-      <Skeleton className="mt-10 h-[430px] sm:h-[300px]" />
+      <Skeleton className="mt-10 h-[450px] sm:h-[320px]" />
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
         <Skeleton className="h-[460px]" />
         <Skeleton className="h-[460px]" />

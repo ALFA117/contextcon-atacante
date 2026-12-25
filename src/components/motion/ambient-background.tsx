@@ -45,6 +45,38 @@ function palette() {
   return { mesh: v("--mesh"), brand: v("--brand"), lime: v("--brand-soft"), bad: v("--bad"), paper: v("--paper"), keep: Number(v("--mesh-keep")) };
 }
 
+const FADE = 110; // ancho de la orilla difuminada, en px
+const smooth = (k: number) => k * k * (3 - 2 * k);
+
+/* Lo que se borra de la malla debajo del texto: un rectángulo de orilla continua. Se calcula en chico (un punto cada 8 px) y
+   el navegador lo suaviza al agrandarlo; solo se repite si cambia el tamaño del texto o el tema. */
+function makeVeil() {
+  const mask = document.createElement("canvas");
+  let key = "";
+  return (width: number, height: number, keep: number) => {
+    const now = `${Math.round(width)} ${Math.round(height)} ${keep}`;
+    if (now === key) return mask;
+    key = now;
+    const [W, H] = [width + FADE * 2, height + FADE * 2];
+    mask.width = Math.ceil(W / 8);
+    mask.height = Math.ceil(H / 8);
+    const m = mask.getContext("2d");
+    if (!m) return mask;
+    const img = m.createImageData(mask.width, mask.height);
+    for (let j = 0; j < mask.height; j++)
+      for (let i = 0; i < mask.width; i++) {
+        const x = ((i + 0.5) / mask.width) * W;
+        const y = ((j + 0.5) / mask.height) * H;
+        const out = Math.hypot(Math.max(FADE - x, x - W + FADE, 0), Math.max(FADE - y, y - H + FADE, 0));
+        // Los primeros 12 px alrededor del texto se borran completos.
+        const k = Math.min(1, Math.max(0, (FADE - 4 - out) / (FADE - 16)));
+        img.data[(j * mask.width + i) * 4 + 3] = Math.round(255 * (1 - keep) * smooth(k));
+      }
+    m.putImageData(img, 0, 0);
+    return mask;
+  };
+}
+
 export function AmbientBackground() {
   const full = /^\/(en\/?)?$/.test(usePathname());
   const reduced = useReduced();
@@ -78,6 +110,7 @@ export function AmbientBackground() {
     const ripples: { dir: P3; born: number }[] = [];
     let lastRipple = 0;
     let turnOf = 0;
+    const veil = makeVeil();
 
     const draw = (ms: number) => {
       const t = reduced ? 9 : ms / 1000;
@@ -107,12 +140,12 @@ export function AmbientBackground() {
       // dibujada, y no figura por figura, para que ninguna línea que cruce o se encime llegue fuerte a una letra.
       const text = full ? scene.text?.getBoundingClientRect() : undefined;
       const end = text ? (scene.text?.closest("section")?.getBoundingClientRect().bottom ?? 0) : 0;
-      const veil = (left: number, top: number, right: number, bottom: number, keep: number) => {
-        const steps = 14; // orilla difuminada de 56 px
-        ctx.globalCompositeOperation = "destination-out";
-        ctx.globalAlpha = 1 - Math.pow(keep, 1 / steps);
-        for (let i = 0; i < steps; i++) ctx.fillRect(left - i * 4, top - i * 4, right - left + i * 8, bottom - top + i * 8);
-        ctx.globalCompositeOperation = "source-over";
+      // Qué tan lejos queda un punto del texto, de la barra, de las orillas y del final de la portada: 0 si estorba, 1 si está
+      // libre. Lo de color fuerte se desvanece antes de llegar, en vez de cortarse a la mitad.
+      const free = (x: number, y: number) => {
+        const edge = Math.min(x, w - x, y - 64, end - y) - 10;
+        const gap = text ? Math.hypot(Math.max(text.left - x, x - text.right, 0), Math.max(text.top - y, y - text.bottom, 0)) - 16 : 0;
+        return Math.max(0, Math.min(1, Math.min(edge, gap) / 34));
       };
 
       ctx.clearRect(0, 0, w, h);
@@ -161,21 +194,25 @@ export function AmbientBackground() {
         ctx.globalAlpha = front ? 0.42 : 0.1;
         ctx.stroke();
       }
-      if (text && end > 0) veil(text.left - 8, text.top - 8, text.right + 8, text.bottom + 8, C.keep);
-      veil(-40, end, w + 40, h + 40, mobile ? C.keep * 0.8 : C.keep);
-      // Lo que queda por dibujar es de color fuerte: solo en la portada y nunca detrás del texto.
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, w, Math.max(0, end));
-      if (text) ctx.rect(text.left - 16, text.top - 16, text.width + 32, text.height + 32);
-      ctx.clip("evenodd");
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.globalAlpha = 1;
+      if (text && end > 0) {
+        const mask = veil(text.width, text.height, C.keep);
+        ctx.drawImage(mask, text.left - FADE, text.top - FADE, text.width + FADE * 2, text.height + FADE * 2);
+      }
+      const rest = 1 - (mobile ? C.keep * 0.8 : C.keep);
+      const fade = ctx.createLinearGradient(0, end - FADE, 0, end);
+      for (let i = 0; i <= 4; i++) fade.addColorStop(i / 4, `rgb(0 0 0 / ${rest * smooth(i / 4)})`);
+      ctx.fillStyle = fade;
+      ctx.fillRect(0, Math.max(0, end - FADE), w, h);
+      ctx.globalCompositeOperation = "source-over";
       // Las cuentas vaciadas cuando los agentes trabajan solos.
       const at = NODES.map((n) => project(n, 1, false));
       ctx.fillStyle = C.bad;
       for (const i of scene.robbed) {
         const [x, y, z] = at[i] ?? [0, 0, 1];
         if (z > 0.25) continue;
-        ctx.globalAlpha = (0.35 + 0.65 * apart);
+        ctx.globalAlpha = (0.35 + 0.65 * apart) * free(x, y);
         ctx.beginPath();
         ctx.arc(x, y, 5 * (FOV / (FOV + z)), 0, 7);
         ctx.fill();
@@ -192,13 +229,16 @@ export function AmbientBackground() {
         const [nx, ny] = at[closest[i]];
         ctx.strokeStyle = C.brand;
         ctx.lineWidth = 1.5;
-        ctx.globalAlpha = lit * 0.7;
+        // La unión se ve solo si todo su recorrido está libre: así no queda un pedazo suelto.
+        let open = 1;
+        for (let k = 0; k <= 6; k++) open = Math.min(open, free(x + ((nx - x) * k) / 6, y + ((ny - y) * k) / 6));
+        ctx.globalAlpha = lit * 0.7 * open;
         ctx.beginPath();
         ctx.moveTo(x, y);
         ctx.lineTo(nx, ny);
         ctx.stroke();
         const r = 7 * (FOV / (FOV + z));
-        ctx.globalAlpha = 1;
+        ctx.globalAlpha = free(x, y);
         ctx.fillStyle = lit > 0.5 ? C.lime : C.paper;
         ctx.beginPath();
         ctx.arc(x, y, r, 0, 7);
@@ -206,7 +246,6 @@ export function AmbientBackground() {
         ctx.lineWidth = 2;
         ctx.stroke();
       });
-      ctx.restore();
       // Lo que guarda un agente recorre la pieza completa.
       if (!reduced && lit > 0.6 && ms - lastRipple > 2300) {
         lastRipple = ms;
@@ -248,13 +287,14 @@ export function AmbientBackground() {
     const scheme = matchMedia("(prefers-color-scheme: dark)");
     scheme.addEventListener("change", retheme);
     document.addEventListener("visibilitychange", wake);
-    const offLight = reduced ? memoryLight.on("change", () => draw(0)) : undefined;
+    // Con «reducir movimiento» la figura no se mueve, pero lo que se atenúa debajo del texto sí tiene que seguir a la página.
+    const still = reduced ? [memoryLight.on("change", () => draw(0)), scrollY.on("change", () => draw(0))] : [];
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
       scheme.removeEventListener("change", retheme);
       document.removeEventListener("visibilitychange", wake);
-      offLight?.();
+      still.forEach((off) => off());
     };
   }, [full, reduced, scrollY, sx, sy]);
 

@@ -232,7 +232,7 @@ export function MekoSection({ lang, d }: { lang: Lang; d: PanelData }) {
           </div>
           <dl className="grid content-start gap-4 sm:grid-cols-2">
             {parts.map((c) => (
-              <div key={c.k} className={`flex flex-col gap-2 rounded-panel p-5 ${c.wash ? "bg-brand-wash" : "border border-line"}`}>
+              <div key={c.k} className={`flex flex-col gap-2 rounded-panel p-5 ${c.wash ? "bg-brand-wash" : "border border-line bg-paper"}`}>
                 <dt className="font-semibold">{c.t}</dt>
                 <dd className="fig-2">{c.n}</dd>
                 <dd className="small">{c.d}</dd>

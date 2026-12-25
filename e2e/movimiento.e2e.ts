@@ -92,3 +92,60 @@ test("el esqueleto se descubre sin mover la página y se quita", async ({ page }
   await expect(page.locator("[data-sweep]")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Los mismos tres días, con y sin memoria" })).toHaveCount(1);
 });
+
+test("al angostar la ventana la página no queda más ancha que la pantalla", async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 800 });
+  await page.goto("/");
+  await expect(page.getByRole("slider")).toBeVisible();
+  for (const width of [700, 380, 900]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+  }
+});
+
+test("con «reducir movimiento» el fondo se atenúa también debajo de las demás secciones", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await expect(page.locator("h1 [data-on]")).toHaveAttribute("data-on", "true");
+  const strongest = () =>
+    page.locator("[data-ambient]").evaluate((el) => {
+      const c = el as HTMLCanvasElement;
+      const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
+      let max = 0;
+      for (let i = 3; i < d.length; i += 4) max = Math.max(max, d[i]);
+      return max;
+    });
+  const hero = await strongest();
+  await page.evaluate(() => document.getElementById("meko")!.scrollIntoView({ behavior: "instant" }));
+  await expect.poll(strongest).toBeLessThan(hero * 0.9);
+});
+
+test("las entradas también funcionan al llegar desde otra página del sitio", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { entradas: number };
+    w.entradas = 0;
+    const real = Element.prototype.animate;
+    Element.prototype.animate = function (...a) {
+      if (this.matches("h2, .panel, ol > li, dl > div")) w.entradas++;
+      return real.apply(this, a);
+    };
+  });
+  await page.goto("/");
+  await page.locator("main").getByRole("link", { name: "Cómo funciona" }).first().click();
+  await expect(page).toHaveURL(/como-funciona/);
+  await expect(page.locator("#pasos-titulo")).toBeAttached();
+  await page.evaluate(() => ((window as unknown as { entradas: number }).entradas = 0));
+  await page.locator("#puntos-titulo").scrollIntoViewIfNeeded();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { entradas: number }).entradas)).toBeGreaterThan(0);
+});
+
+test("el clic derecho no deforma el interruptor", async ({ page }) => {
+  await page.goto("/");
+  const knob = page.locator("[data-knob]");
+  await page.getByRole("switch").scrollIntoViewIfNeeded();
+  await page.waitForTimeout(400);
+  const before = await knob.evaluate((e) => (e as HTMLElement).style.clipPath);
+  await page.getByRole("switch").click({ button: "right" });
+  await page.waitForTimeout(500);
+  expect(await knob.evaluate((e) => (e as HTMLElement).style.clipPath)).toBe(before);
+});

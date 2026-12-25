@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { motion, useMotionValue, useSpring, useTransform, useVelocity } from "motion/react";
 import { useReduced } from "./use-reduced";
 
 /* 09 Inclinación por velocidad: el momento de la repetición cuelga del control y se inclina en contra del arrastre, como un
    letrero. Solo al arrastrar: con teclado, al tocar la pista o mientras se reproduce sola, no gira. */
+const EDGE = 16; // lo que puede asomarse la etiqueta inclinada a cada lado de la pista (-inset-x-4)
+
 export function TiltBubble({ at, dragging, children }: { at: number; dragging: boolean; children: ReactNode }) {
   const reduced = useReduced();
   const box = useRef<HTMLSpanElement>(null);
@@ -23,19 +25,33 @@ export function TiltBubble({ at, dragging, children }: { at: number; dragging: b
     const id = requestAnimationFrame(() => (on.current = dragging && !reduced));
     return () => cancelAnimationFrame(id);
   }, [dragging, reduced]);
-  useLayoutEffect(() => {
+  const last = useRef(at);
+  const place = useCallback((k: number, moving: boolean) => {
     if (!box.current || !label.current) return;
-    const w = box.current.clientWidth;
+    const w = box.current.clientWidth - EDGE * 2;
     const half = label.current.offsetWidth / 2;
-    const to = at * w;
+    const to = k * w;
     // En las orillas la etiqueta se queda dentro de la pista y solo el piquito sigue al control.
     shift.set(Math.max(half, Math.min(w - half, to)) - to);
-    if (on.current) x.set(to);
+    if (moving) x.set(to);
     else x.jump(to);
-  }, [at, dragging, x, shift]);
+  }, [x, shift]);
+  useLayoutEffect(() => {
+    last.current = at;
+    place(at, on.current);
+  }, [at, dragging, place]);
+  useEffect(() => {
+    if (!box.current) return;
+    // Al girar el celular o angostar la ventana se vuelve a medir: si no, la etiqueta se queda fuera y ensancha la página.
+    const ro = new ResizeObserver(() => place(last.current, false));
+    ro.observe(box.current);
+    return () => ro.disconnect();
+  }, [place]);
+  // El recorte lateral es para el instante entre que cambia el ancho y se vuelve a medir: en el celular bastaría para que la
+  // página se quedara alejada.
   return (
-    <span ref={box} aria-hidden className={`pointer-events-none absolute inset-x-0 bottom-[calc(50%+14px)] z-10 h-0 transition-opacity duration-150 ${dragging ? "opacity-100" : "opacity-0 group-focus-visible/line:opacity-100"}`}>
-      <motion.span className="absolute bottom-0 left-0 w-0" style={{ x }}>
+    <span ref={box} aria-hidden className={`pointer-events-none absolute -inset-x-4 [overflow-x:clip] bottom-[calc(50%+14px)] z-10 h-0 transition-opacity duration-150 ${dragging ? "opacity-100" : "opacity-0 group-focus-visible/line:opacity-100"}`}>
+      <motion.span className="absolute bottom-0 left-4 w-0" style={{ x }}>
         <motion.span data-bubble className="absolute bottom-0 left-0 grid w-max justify-items-center" style={{ x: useTransform(shift, (s) => `calc(-50% + ${s}px)`), rotate: reduced ? 0 : rotate, transformOrigin: origin }}>
           <span ref={label} className="rounded-control bg-ink px-3 py-1.5 text-[15px] font-semibold whitespace-nowrap text-paper">
             {children}

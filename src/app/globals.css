@@ -115,10 +115,17 @@ body {
 @media (hover: hover) { .lift:hover { translate: 0 -3px; } }
 /* Palabra del título marcada en lima: es lo que hace la memoria, y se marca cuando la memoria se prende. */
 .marca { position: relative; display: inline-block; margin-right: 0.05em; white-space: nowrap; }
-.marca::after { content: attr(data-t) / ""; position: absolute; inset: -0.01em -0.11em -0.07em; padding: 0.01em 0.11em 0.07em; border-radius: 0.14em; background: var(--brand-soft); color: var(--on-soft); clip-path: inset(0 100% 0 0 round 0.14em); transition: clip-path 620ms cubic-bezier(0.35, 0.1, 0.3, 1); }
-.marca[data-on="true"]::after { clip-path: inset(0 0 0 0 round 0.14em); }
+.marca::after { content: attr(data-t) / ""; position: absolute; inset: -0.01em -0.11em -0.07em; padding: 0.01em 0.11em 0.07em; border-radius: 0.14em; background: var(--brand-soft); color: var(--on-soft); clip-path: inset(0.07em 100% 0 0 round 0.14em); transition: clip-path 620ms cubic-bezier(0.35, 0.1, 0.3, 1); }
+/* Arriba empieza un poco más abajo, para no tapar la cola de la «g» del renglón anterior. */
+.marca[data-on="true"]::after { clip-path: inset(0.07em 0 0 0 round 0.14em); }
 /* Entrada de la portada: solo posición, nunca invisible, para que se lea desde el primer cuadro. */
-#inicio .small { text-wrap: pretty; }
+.small.sube { text-wrap: balance; }
+/* Alto contraste del sistema: ahí los fondos desaparecen, así que el estado se marca con contornos y colores del sistema. */
+@media (forced-colors: active) {
+  [role="radio"][aria-checked="true"]:not(:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }
+  [role="switch"] > span { outline: 1px solid ButtonText; }
+  [data-knob], [data-aqui] { forced-color-adjust: none; background: Highlight; }
+}
 .sube { animation: sube 520ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
 @keyframes sube { from { translate: 0 18px; } }
 /* Esqueleto con un brillo inclinado que cruza y descansa. */

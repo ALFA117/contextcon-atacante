@@ -48,6 +48,14 @@ No se pusieron «mantener para borrar», «botón a barra de progreso», «búsq
 
 **Lo que se descartó del buscador de estilos:** propuso *cyberpunk* con neón, Inter y sin modo claro. Se conservaron la paleta, la letra y los dos modos.
 
+**Lo que se corrigió al revisarlo:**
+
+- La etiqueta de la línea de tiempo se vuelve a medir al cambiar el ancho: al girar el celular dejaba la página más ancha que la pantalla.
+- Con «reducir movimiento» el fondo no se mueve, pero lo atenuado sigue al texto al bajar.
+- Los cuerpos y puntos del fondo se desvanecen cerca del texto y de las orillas, en vez de cortarse a la mitad.
+- Las entradas funcionan también al llegar desde otra página del sitio.
+- En alto contraste del sistema, lo elegido se marca con contornos.
+
 **Reglas:** el contenido nunca espera escondido una animación; solo se mueven posición, escala, opacidad y recorte.
 
 ## Prueba de 2 minutos en el celular
