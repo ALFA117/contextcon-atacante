@@ -1,4 +1,5 @@
-import type { Entity, Signal } from "./types";
+import { z } from "zod";
+import type { Entity, Signal, SignalKind } from "./types";
 import { MEKO_AGENT_ID, type Meko } from "../meko";
 
 export interface MemoryStats {
@@ -82,6 +83,38 @@ export class LocalSharedMemory implements SignalMemory {
   async close() {}
 }
 
+const KINDS = ["ip_bruteforce", "ip_known_bad", "foreign_fail", "foreign_login", "impossible_travel", "new_device", "device_shared", "account_change", "change_burst", "payout_after_change"] as const satisfies readonly SignalKind[];
+/** Lo que se lee de Meko decide bloqueos: una señal con otra forma detiene la corrida en vez de sumar puntos inventados. */
+const SIGNAL = z.object({
+  id: z.string(),
+  kind: z.enum(KINDS),
+  severity: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  agent: z.enum(["vigilante-login", "vigilante-dispositivos", "vigilante-comportamiento", "investigador"]),
+  seq: z.number().int(),
+  ts: z.string().refine((v) => Number.isFinite(Date.parse(v))),
+  userId: z.string(),
+  entities: z.array(z.string()),
+  text: z.string(),
+  ip: z.string().optional(),
+  homeIp: z.boolean().optional(),
+});
+
+function readSignal(raw: string, hitId: string): Signal {
+  let json: unknown;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    throw new Error(`Meko memory_search: la señal ${hitId} no es JSON.`);
+  }
+  const r = SIGNAL.safeParse(json);
+  if (!r.success) throw new Error(`Meko memory_search: la señal ${hitId} no tiene la forma esperada (${r.error.issues.map((i) => i.path.join(".")).join(", ")}).`);
+  return r.data;
+}
+
+const SEARCH_LIMIT = 40;
+/** Desde cuántas señales útiles se sospecha que la búsqueda se llenó. La mayor de las corridas publicadas trajo 20. */
+const SATURATED_AT = 30;
+
 interface MekoHit {
   id: string;
   memory: string;
@@ -90,7 +123,8 @@ interface MekoHit {
 
 /**
  * Memoria compartida real en Meko.
- * Cada señal es una memoria del run (run_id = conversación) con agent_id común, para que todos los agentes la lean.
+ * Cada señal se escribe en la conversación de la corrida (conversation_id) y se busca filtrando por run_id = conversación,
+ * con agent_id común, para que todos los agentes la lean. En memory_add, run_id es solo un dato de la traza: no delimita la escritura.
  * El índice local solo guarda QUÉ entidades tienen señales (para no gastar búsquedas en vano); el contenido se lee de Meko.
  */
 export class MekoMemory implements SignalMemory {
@@ -116,16 +150,27 @@ export class MekoMemory implements SignalMemory {
   async write(signal: Signal) {
     this.s.writes++;
     indexable(signal).forEach((e) => this.known.add(e));
-    await this.meko.call("memory_add", {
+    const res = await this.meko.call<{ results?: unknown }>("memory_add", {
       conversation_id: this.conversationId,
       run_id: this.conversationId,
       agent_id: MEKO_AGENT_ID,
       text: signal.text,
       metadata: JSON.stringify({ signal: JSON.stringify(signal) }),
     });
+    // Una respuesta con otra forma (una página de error, por ejemplo) no guardó nada: sin esto se perdería en silencio.
+    if (!Array.isArray(res?.results)) throw new Error("Meko memory_add: la respuesta no trae `results`; la señal no se guardó.");
   }
 
   async recall(entities: Entity[], atSeq: number) {
+    const out = await this.search(entities, atSeq);
+    // La búsqueda trae 40 resultados como máximo. Si volvió casi llena, alguien pudo inundar la memoria con intentos fallidos
+    // baratos para que no quepan las señales que importan: se repite por entidad, y cada una tiene su propio tope.
+    if (out.size >= SATURATED_AT) for (const e of entities) for (const [id, s] of await this.search([e], atSeq)) out.set(id, s);
+    this.s.hits += out.size;
+    return [...out.values()];
+  }
+
+  private async search(entities: Entity[], atSeq: number): Promise<Map<string, Signal>> {
     this.s.reads++;
     const query = `Señales de fraude sobre ${entities.map((e) => e.replace(":", " ")).join(", ")}`;
     const res = await this.meko.call<{ results?: MekoHit[] }>("memory_search", {
@@ -133,18 +178,19 @@ export class MekoMemory implements SignalMemory {
       run_id: this.conversationId,
       agent_id: MEKO_AGENT_ID,
       query,
-      limit: 40,
+      limit: SEARCH_LIMIT,
     });
+    // Una lista vacía es legítima; una respuesta sin lista, no: contarla como «sin recuerdos» daría los números de los agentes solos.
+    if (!Array.isArray(res?.results)) throw new Error("Meko memory_search: la respuesta no trae `results`.");
     const want = new Set(entities);
     const out = new Map<string, Signal>();
-    for (const hit of res.results ?? []) {
+    for (const hit of res.results) {
       const raw = hit.metadata?.signal;
       if (typeof raw !== "string") continue;
-      const sig = JSON.parse(raw) as Signal;
+      const sig = readSignal(raw, hit.id);
       if (sig.seq <= atSeq && sig.entities.some((e) => want.has(e))) out.set(sig.id, sig);
     }
-    this.s.hits += out.size;
-    return [...out.values()];
+    return out;
   }
 
   mightKnow(entities: Entity[]) {

@@ -7,11 +7,15 @@ import { entitiesOf, type Action, type Decision, type Reason, type Signal } from
 /** Lo que hizo una cuenta deja de pesar al día siguiente; la infraestructura del atacante (subred, aparato) no caduca. */
 export const ACCOUNT_EVIDENCE_MS = 24 * 3600_000;
 
-/** ¿Esta señal dice algo sobre el evento actual? */
-function applies(s: Signal, e: AuthEvent): boolean {
+/** ¿Esta señal dice algo sobre el evento actual? `fresh`: el evento usa un aparato que fue nuevo para la cuenta en las últimas 24 h. */
+function applies(s: Signal, e: AuthEvent, fresh: boolean): boolean {
   const [, ip, net] = entitiesOf(e);
   // Que alguien falle desde el extranjero el inicio de sesión de una cuenta no vuelve sospechoso a su dueño: solo cuenta contra ese origen.
   if (s.kind === "foreign_fail") return s.entities.includes(ip) || s.entities.includes(net);
+  // La fuerza bruta señala a esa IP, no a sus vecinos ni a la cuenta que atacó: si no, bastarían 6 contraseñas falladas para
+  // congelar a los clientes de la misma /24. Un vecino solo la hereda si además llega con un aparato recién estrenado: es lo
+  // que hace quien falla desde una IP y entra desde la de al lado.
+  if ((s.kind === "ip_bruteforce" || s.kind === "ip_known_bad") && !s.entities.includes(ip) && !(fresh && s.entities.includes(net))) return false;
   // «Retiró menos de una hora después de un cambio» describe ese retiro y nada más. Un retiro posterior dentro de esa
   // hora recibe su propia señal del vigilante; si se reusara 24 h, la regla de 1 hora se volvería de un día.
   if (s.kind === "payout_after_change") return s.seq === e.seq;
@@ -28,7 +32,7 @@ const pointsOf = (s: Signal, e: AuthEvent) => (leftHome(s, e) ? 3 : s.severity);
 /**
  * Junta las señales del evento actual con las que recuerda la memoria compartida y decide.
  * Cada tipo de señal cuenta una sola vez (la más grave), para que repetir lo mismo no infle el puntaje.
- * Dos patrones solo aparecen al juntar historia de varias horas y varios agentes:
+ * Dos patrones solo aparecen al juntar historia de muchas cuentas durante horas, más de lo que cabe en la ventana de un vigilante:
  *  - campaña lenta: intentos fallidos desde una misma subred en 5+ cuentas distintas;
  *  - granja: un mismo aparato nuevo en 3+ cuentas distintas. Si todas entraron desde una misma IP que ya era su casa
  *    y el evento actual también llega desde ahí, y no pasan de FAMILY_MAX, suma 2 y no 3 (puede ser una tableta familiar: sola, con el aparato nuevo, llega a alerta y no a bloqueo), y no se
@@ -40,9 +44,10 @@ export function score(current: Signal[], recalled: Signal[], e: AuthEvent, known
   const sigs = [...all.values()];
   const reasons: Reason[] = [];
 
+  const fresh = sigs.some((s) => s.kind === "new_device" && s.userId === e.userId && s.entities.includes(`device:${e.deviceId}`) && Date.parse(e.ts) - Date.parse(s.ts) <= ACCOUNT_EVIDENCE_MS);
   const best = new Map<string, Signal>();
   for (const s of sigs) {
-    if (!applies(s, e)) continue;
+    if (!applies(s, e, fresh)) continue;
     const prev = best.get(s.kind);
     // Con los puntos que valen para este evento: si no, el aviso de otra tableta en casa taparía el de la que ya salió.
     const [now, before] = [pointsOf(s, e), prev ? pointsOf(prev, e) : 0];
@@ -68,7 +73,7 @@ export function score(current: Signal[], recalled: Signal[], e: AuthEvent, known
   // La excepción exige que el evento actual también venga de esa única IP. Una señal sin IP (grabada antes de que
   // existiera el campo) cuenta como de otra IP: así la regla queda como siempre.
   const farmIps = new Set(farm.map((s) => s.ip));
-  const sharedHere = sigs.filter((s) => s.kind === "device_shared" && s.entities.includes(dev) && applies(s, e));
+  const sharedHere = sigs.filter((s) => s.kind === "device_shared" && s.entities.includes(dev) && applies(s, e, fresh));
   const home = farmUsers.size <= FAMILY_MAX && farmIps.size === 1 && farmIps.has(e.ip) && farm.every((s) => s.homeIp === true) && !sharedHere.some((s) => s.severity === 3);
   const oneIp = home ? [...farmIps][0] : null;
   // Una familia que estrena dos tabletas el mismo día es una sola sospecha: no suma el aviso de una y la granja de la otra.

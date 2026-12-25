@@ -81,6 +81,7 @@ Explica en español, en 2 o 3 frases y sin listas, por qué se tomó esta decisi
 
     const request = () => fetch(GROQ_URL, {
       method: "POST",
+      signal: AbortSignal.timeout(30_000),
       headers: { Authorization: `Bearer ${this.groqKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model: EXPLAIN_MODEL,
@@ -93,17 +94,25 @@ Explica en español, en 2 o 3 frases y sin listas, por qué se tomó esta decisi
         ],
       }),
     });
-    let res = await request();
-    for (let i = 0; i < 5 && res.status === 429; i++) {
-      await new Promise((r) => setTimeout(r, 1000 * (Number(res.headers.get("retry-after")) || 8))); // límite por minuto del plan gratis
-      res = await request();
-    }
-    if (!res.ok) throw new Error(`Groq ${res.status}: ${await res.text()}`);
-    const json = (await res.json()) as {
-      choices: Array<{ message: { content: string } }>;
-      usage?: { prompt_tokens?: number; completion_tokens?: number };
+    const ask = async () => {
+      let res = await request();
+      for (let i = 0; i < 5 && res.status === 429; i++) {
+        // Límite por minuto del plan gratis. Con tope: el del día pide esperar horas y dejaría el comando colgado.
+        await new Promise((r) => setTimeout(r, 1000 * Math.min(Number(res.headers.get("retry-after")) || 8, 60)));
+        res = await request();
+      }
+      if (!res.ok) throw new Error(`Groq ${res.status}: ${await res.text()}`);
+      const json = (await res.json()) as {
+        choices?: Array<{ message?: { content?: string | null }; finish_reason?: string }>;
+        usage?: { prompt_tokens?: number; completion_tokens?: number };
+      };
+      return { json, text: json.choices?.[0]?.message?.content?.trim() ?? "", cut: json.choices?.[0]?.finish_reason === "length" };
     };
-    const text = json.choices[0]?.message.content.trim() ?? "";
+    // Una explicación vacía o cortada no se guarda en Meko como buena: se pide otra vez y, si se repite, se avisa.
+    let answer = await ask();
+    if (!answer.text || answer.cut) answer = await ask();
+    if (!answer.text || answer.cut) throw new Error(`El modelo devolvió una explicación ${answer.cut ? "cortada" : "vacía"} para el evento #${e.seq}; no se guardó nada de esa decisión en Meko.`);
+    const { json, text } = answer;
     const inputTokens = json.usage?.prompt_tokens ?? 0;
     const outputTokens = json.usage?.completion_tokens ?? 0;
     this.totals.calls++;

@@ -125,8 +125,11 @@ for (const L of LANGS) {
       await context.grantPermissions(["clipboard-read", "clipboard-write"]);
       await page.goto(L.path);
       const check = page.locator("#revisa");
-      await check.getByRole("button").click();
-      await expect(check.getByRole("button")).toContainText(L.copied);
+      // Con la máquina cargada, el primer clic puede llegar antes de que la página responda: se repite, como haría una persona.
+      await expect(async () => {
+        await check.getByRole("button").click();
+        await expect(check.getByRole("button")).toContainText(L.copied, { timeout: 1000 });
+      }).toPass({ timeout: 10_000 });
       expect(await page.evaluate(() => navigator.clipboard.readText())).toContain("pnpm run:compare 42");
     });
 

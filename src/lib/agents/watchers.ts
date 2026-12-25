@@ -38,6 +38,7 @@ export class LoginWatcher implements Watcher {
   private fails: { ip: string; user: string; ms: number }[] = [];
   private badIps = new Map<string, number>(); // ip -> ms en que se marcó
   private lastLogin = new Map<string, AuthEvent>(); // perfil del usuario (último acceso)
+  private usual = new Map<string, Set<string>>(); // usuario -> «aparato|subred» con los que ya entró
 
   constructor(
     private readonly windowMs = WINDOW_MS,
@@ -58,7 +59,9 @@ export class LoginWatcher implements Watcher {
     }
 
     if (e.type === "login_fail") {
-      this.fails.push({ ip: e.ip, user: e.userId, ms });
+      // Equivocarse de contraseña con el aparato y la red de siempre no es relleno de credenciales: si contara, 6 empleados
+      // distraídos dejarían fuera a toda su oficina. Se piden las dos cosas porque el nombre del aparato se puede copiar.
+      if (!this.usual.get(e.userId)?.has(`${e.deviceId}|${subnet(e.ip)}`)) this.fails.push({ ip: e.ip, user: e.userId, ms });
       const recent = this.fails.filter((f) => f.ip === e.ip && ms - f.ms <= 10 * 60_000);
       const users = new Set(recent.map((f) => f.user));
       if (users.size >= 5 && !this.badIps.has(e.ip)) {
@@ -82,6 +85,7 @@ export class LoginWatcher implements Watcher {
       if (e.country !== this.home) {
         out.push(signal(this.name, e, "foreign_login", 1, [userE, ipE, netE], `Inicio de sesión de ${e.userId} desde ${e.city} (${e.country}), IP ${e.ip}.`));
       }
+      this.usual.set(e.userId, (this.usual.get(e.userId) ?? new Set<string>()).add(`${e.deviceId}|${subnet(e.ip)}`));
       this.lastLogin.set(e.userId, e);
     }
     return out;

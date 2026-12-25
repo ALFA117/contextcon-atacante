@@ -12,8 +12,12 @@ export const MEKO_AGENT_ID = "contextcon:atacante";
 
 /** Meko devuelve algunos fallos como respuesta normal ({ error, detail }): sin esto se pierden en silencio. */
 export function assertOk(name: string, out: unknown) {
-  const error = (out as { error?: unknown } | null)?.error;
-  if (typeof error === "string" && error) throw new Error(`Meko ${name}: ${error} ${(out as { detail?: string }).detail ?? ""}`);
+  if (typeof out !== "object" || out === null) return;
+  const { error, status, detail } = out as { error?: unknown; status?: unknown; detail?: unknown };
+  const failed = error !== undefined && error !== null && error !== false && error !== "";
+  if (!failed && status !== "error") return;
+  const say = (v: unknown) => (typeof v === "string" ? v : v === undefined ? "" : JSON.stringify(v));
+  throw new Error(`Meko ${name}: ${failed ? say(error) : "status error"} ${say(detail)}`);
 }
 
 /**

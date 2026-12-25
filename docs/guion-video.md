@@ -83,9 +83,9 @@
 
 **En pantalla:** la tarjeta de la decisión #1653 en el bloque **«Decisiones · Cada bloqueo se explica»**: la insignia **BLOQUEO**, la explicación, la lista de señales con su agente y puntos, y la etiqueta **«recordado de Meko»**. Remata con la diapositiva 8 («Every block explains itself in 20 seconds»).
 
-> **EN:** Every alert and block comes with an explanation a judge can read in twenty seconds: which agents saw what, in which event, and which pattern from our fraud guide in Meko's knowledge base applies. Every decision is also stored in Meko as a trace, with a full incident report.
+> **EN:** Every alert and block comes with an explanation a judge can read in twenty seconds: which agents saw what, in which event, and which pattern from our fraud guide in Meko's knowledge base applies. Each one is also stored in Meko as a trace, and every block leaves an incident report.
 >
-> *ES: Cada alerta y bloqueo trae una explicación que un juez lee en veinte segundos: qué agentes vieron qué, en qué evento y qué patrón de nuestra guía de fraude, en la base de conocimiento de Meko, aplica. Cada decisión también queda en Meko como traza, con un reporte del incidente.*
+> *ES: Cada alerta y bloqueo trae una explicación que un juez lee en veinte segundos: qué agentes vieron qué, en qué evento y qué patrón de nuestra guía de fraude, en la base de conocimiento de Meko, aplica. Cada una queda también en Meko como traza, y cada bloqueo deja un reporte del incidente.*
 
 ---
 
@@ -93,9 +93,9 @@
 
 **En pantalla:** la sección de la semana 2: primero el número de la izquierda (sin recordar) y luego el resaltado en lima (recordando).
 
-> **EN:** A week later, the same gang comes back for different customers. But confirmed patterns now live in their own Meko datapack, as collective memory. Without them, the farm gets into two accounts. With them, zero. And a memory alone never blocks anyone: it always takes a signal from today.
+> **EN:** A week later, the same gang comes back for different customers. But confirmed patterns now live in their own Meko datapack, as collective memory. Without them, the farm gets into two accounts. With them, zero. And a pattern from last week never blocks anyone by itself.
 >
-> *ES: Una semana después, la misma banda vuelve contra otros clientes. Pero los patrones confirmados ya viven en su propio datapack de Meko, como memoria colectiva. Sin ellos, la granja entra a dos cuentas. Con ellos, a ninguna. Y un recuerdo solo nunca bloquea a nadie: siempre hace falta una señal de hoy.*
+> *ES: Una semana después, la misma banda vuelve contra otros clientes. Pero los patrones confirmados ya viven en su propio datapack de Meko, como memoria colectiva. Sin ellos, la granja entra a dos cuentas. Con ellos, a ninguna. Y un patrón de la semana pasada, por sí solo, nunca bloquea a nadie.*
 
 ---
 

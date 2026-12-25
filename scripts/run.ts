@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { basename, dirname, extname } from "node:path";
 import { parseArgs } from "node:util";
 import { generateDataset } from "../src/lib/data/generator";
-import { EventsFileError, parseEvents, toDataset, type EventsFile } from "../src/lib/data/events-file";
+import { EventsFileError, parseEvents, printable, toDataset, type EventsFile } from "../src/lib/data/events-file";
 import type { AuthEvent } from "../src/lib/data/types";
 import { HOME_COUNTRY } from "../src/lib/agents/constants";
 import { IsolatedMemory, LocalSharedMemory, MekoMemory, type SignalMemory } from "../src/lib/agents/memory";
@@ -80,14 +80,14 @@ function readEvents(file: string, home: string): EventsFile {
   try {
     raw = JSON.parse(readFileSync(file, "utf8"));
   } catch (e) {
-    console.error(`No se pudo leer ${file} como JSON: ${(e as Error).message}`);
+    console.error(`No se pudo leer ${file} como JSON: ${printable((e as Error).message)}`);
     process.exit(2);
   }
   try {
     return parseEvents(raw, { homeCountry: home });
   } catch (e) {
     if (!(e instanceof EventsFileError)) throw e;
-    console.error(`${file}: ${e.message}`);
+    console.error(`${file}: ${printable(e.message)}`);
     process.exit(2);
   }
 }
