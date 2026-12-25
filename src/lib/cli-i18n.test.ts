@@ -1,8 +1,9 @@
+import { parseArgs } from "node:util";
 import { describe, expect, it } from "vitest";
 import { IsolatedMemory, LocalSharedMemory, MekoMemory } from "./agents/memory";
 import { compareTable, decisionsTable, measure } from "./agents/metrics";
 import { runStream } from "./agents/pipeline";
-import { CLI, cliLang } from "./cli-i18n";
+import { argsError, CLI, cliLang } from "./cli-i18n";
 import { EventsFileError, parseEvents } from "./data/events-file";
 import { generateDataset } from "./data/generator";
 import type { Meko } from "./meko";
@@ -35,6 +36,25 @@ describe("textos de la terminal (inglés; con --es, español)", () => {
         expect(table("en")).not.toMatch(SPANISH);
       }
     }
+  });
+
+  it("los errores de opciones salen en el idioma de la terminal, no con el texto de Node", () => {
+    const error = (args: string[], allowPositionals = true) => {
+      try {
+        parseArgs({ args, options: { events: { type: "string" }, limit: { type: "string" }, es: { type: "boolean" } }, allowPositionals });
+      } catch (e) {
+        return [argsError(e, "en"), argsError(e, "es")];
+      }
+    };
+    const both = (f: (c: typeof CLI.es) => string) => [f(CLI.en), f(CLI.es)];
+    expect(error(["--events", "--es"])).toEqual(both((c) => c.compare.eventsPath));
+    expect(error(["--events"])).toEqual(both((c) => c.compare.eventsPath));
+    expect(error(["--foo=3"])).toEqual(["Unknown option --foo.", "No existe la opción --foo."]);
+    expect(error(["-x"])).toEqual(both((c) => c.args.unknown("-x")));
+    expect(error(["--limit", "-1"])).toEqual(both((c) => c.args.needsValue("--limit")));
+    expect(error(["--es=1"])).toEqual(both((c) => c.args.noValue("--es")));
+    expect(error(["it's"], false)).toEqual(both((c) => c.args.unexpected("it's")));
+    expect(argsError(new Error("otra cosa"), "es")).toBe("otra cosa");
   });
 
   it("los errores de --events salen completos en los dos idiomas", () => {

@@ -7,6 +7,14 @@ const es = {
   oneSeed: (n: number, got: string) => `Solo se acepta una semilla y llegaron ${n}: ${got}.`,
   badSeed: (got: string) => `La semilla debe ser un número entero: ${got}.`,
 
+  // Errores de parseArgs, que Node solo da en inglés (los traduce argsError, abajo).
+  args: {
+    unknown: (option: string) => `No existe la opción ${option}.`,
+    needsValue: (option: string) => `${option} necesita un valor. Si empieza con guion, escríbelo así: ${option}=valor.`,
+    noValue: (option: string) => `${option} no lleva valor.`,
+    unexpected: (arg: string) => `Sobra «${arg}»: este comando solo acepta opciones.`,
+  },
+
   // Nombre de cada corrida (SignalMemory.label), que en los archivos va en español.
   runLabel: (label: string) => label,
 
@@ -34,6 +42,12 @@ const es = {
     prevented: "Eventos impedidos",
     payoutsStopped: "Retiros detenidos",
     frozen: "Cuentas congeladas",
+  },
+
+  // pnpm data:gen
+  dataGen: {
+    seed: (seed: number, events: number, attack: number) => `Semilla ${seed}: ${events} eventos (${attack} de ataque)`,
+    attack: (id: string, first: number, damage: number | null, stolen: string) => `  ${id.padEnd(24)} desde #${first}  ${damage === null ? "sin daño" : `daño en #${damage}`}  robado ${stolen}`,
   },
 
   // pnpm run:compare
@@ -183,6 +197,12 @@ const en: CliDict = {
   usage: "Usage:",
   oneSeed: (n, got) => `Only one seed is accepted, got ${n}: ${got}.`,
   badSeed: (got) => `The seed must be a whole number: ${got}.`,
+  args: {
+    unknown: (option) => `Unknown option ${option}.`,
+    needsValue: (option) => `${option} needs a value. If it starts with a dash, write it like this: ${option}=value.`,
+    noValue: (option) => `${option} does not take a value.`,
+    unexpected: (arg) => `Unexpected argument "${arg}": this command only takes options.`,
+  },
   runLabel: (label) => RUN_LABELS[label] ?? label,
   table: {
     metric: "Metric",
@@ -207,6 +227,10 @@ const en: CliDict = {
     prevented: "Events prevented",
     payoutsStopped: "Withdrawals stopped",
     frozen: "Accounts frozen",
+  },
+  dataGen: {
+    seed: (seed, events, attack) => `Seed ${seed}: ${s(events, "event")} (${attack} from attacks)`,
+    attack: (id, first, damage, stolen) => `  ${id.padEnd(24)} from #${first}  ${damage === null ? "no damage" : `damage at #${damage}`}  stolen ${stolen}`,
   },
   compare: {
     usage: ["[seed] [--meko] [--explain] [--panel --out file.json] [--limit N] [--es]", "--events file.json [--home MX] [--limit N] [--es]"],
@@ -255,7 +279,7 @@ const en: CliDict = {
     twins: (field, n, example) => `${field === "userId" ? s(n, "user") : s(n, "device")} written with different upper and lower case (${example}): each spelling counts as a different one. If they are the same, always write them the same way.`,
     repeated: (n) => `${s(n, "repeated event")} (same id and same content): counted only once.`,
     reused: (n, example) => `${s(n, "id")} used by different events (${example}): all of them count.`,
-    trimmed: (n) => `${s(n, "text")} had spaces at the edges or letters composed in another form: read already cleaned.`,
+    trimmed: (n) => `${s(n, "text value")} had leading or trailing spaces, or accented letters encoded differently: cleaned up before reading.`,
     allForeign: (home) => `No event is from ${home}: they all count as foreign. Check --home or the country field.`,
   },
   robustness: {
@@ -335,3 +359,18 @@ export const CLI: Record<Lang, CliDict> = { es, en };
 
 /** Idioma de la terminal: se mira antes de validar los argumentos, para que los errores también salgan en él. */
 export const cliLang = (args: string[]): Lang => (args.includes("--es") ? "es" : "en");
+
+/** El error de parseArgs en el idioma de la terminal. La opción o el argumento sale del texto de Node; si no se reconoce, queda ese texto. */
+export function argsError(e: unknown, lang: Lang): string {
+  const { code, message } = e as Error & { code?: string };
+  const T = CLI[lang];
+  const option = message.match(/'(-[^\s'=]*)/)?.[1];
+  const extra = message.match(/^Unexpected argument '([^]*?)'\. /)?.[1];
+  if (code === "ERR_PARSE_ARGS_UNEXPECTED_POSITIONAL" && extra !== undefined) return T.args.unexpected(extra);
+  if (code === "ERR_PARSE_ARGS_UNKNOWN_OPTION" && option) return T.args.unknown(option);
+  if (code === "ERR_PARSE_ARGS_INVALID_OPTION_VALUE" && option) {
+    if (message.includes("does not take an argument")) return T.args.noValue(option);
+    return option === "--events" ? T.compare.eventsPath : T.args.needsValue(option);
+  }
+  return message;
+}

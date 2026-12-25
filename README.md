@@ -199,7 +199,7 @@ pnpm run:robustness    # 200 seeds (301 to 500); "pnpm run:robustness 101 300" f
 pnpm run:week2 7       # the gang returns, locally
 pnpm data:gen          # optional, to look at the events: writes data/events-seed{42,7,1337}.json, the --events format
 ```
-The `run:` commands above print in English; add `--es` for Spanish. The files they write to `results/` stay in Spanish. Expected from `pnpm run:compare 42`: stopped in time 2 → 5, stolen $84,500 → $0, false alerts 0 → 1, the same as the Meko run ([details](#meko-vs-an-exact-local-memory)).
+The `run:` and `data:gen` commands above print in English; add `--es` for Spanish. The files the `run:` commands write to `results/` stay in Spanish. Expected from `pnpm run:compare 42`: stopped in time 2 → 5, stolen $84,500 → $0, false alerts 0 → 1, the same as the Meko run ([details](#meko-vs-an-exact-local-memory)).
 
 **Lighthouse 12** (live site, Dec 18–19, 2026): 100 in accessibility, best practices and SEO on every run; performance 96–100 on phone (simulated slow 4G) and 99–100 on desktop, depending on the run.
 
@@ -258,7 +258,7 @@ pnpm verify:meko               # reads it all back from Meko
 - Real login logs instead of synthetic ones.
 
 ## What we fixed along the way
-- **The rules blamed the victim.** When a stranger failed an account's password, its owner became a suspect. Now that attempt only counts against where it came from, and other signals stop counting after 24 hours. Figures in [How it works](#how-it-works).
+- **The rules blamed the victim.** When a stranger failed an account's password, its owner became a suspect. Now that attempt only counts against where it came from, and other signals stop counting after 24 hours, except the history behind the slow-campaign and device-farm patterns. Figures in [How it works](#how-it-works).
 - **The one-hour rule lasted a day.** The signal for a withdrawal right after a sensitive change kept adding points for 24 hours. Now it counts only on its own withdrawal. Figures in [How it works](#how-it-works).
 - **Our scoring hid the customers we protect most.** Any account the attacker ever touched counted as a victim, so freezing its owner did not count as freezing an honest customer. Now it does, unless the attacker was already inside.
 - **A network drop killed the run.** The Meko client now reconnects and tries up to 3 times, with a 30-second limit.

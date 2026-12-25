@@ -12,7 +12,7 @@ import { HOME_COUNTRY } from "../src/lib/agents/constants";
 import { IsolatedMemory, LocalSharedMemory, MekoMemory, type SignalMemory } from "../src/lib/agents/memory";
 import { runStream, type RunResult } from "../src/lib/agents/pipeline";
 import { compareTable, decisionsTable, measure } from "../src/lib/agents/metrics";
-import { CLI, cliLang } from "../src/lib/cli-i18n";
+import { argsError, CLI, cliLang } from "../src/lib/cli-i18n";
 import type { Lang } from "../src/lib/i18n";
 import { Meko } from "../src/lib/meko";
 import { Explainer, EXPLAIN_MODEL } from "../src/lib/agents/explainer";
@@ -47,7 +47,7 @@ function options() {
       allowPositionals: true,
     });
   } catch (e) {
-    return fail((e as Error).message);
+    return fail(argsError(e, LANG));
   }
   const { values, positionals } = parsed;
   if (positionals.length > 1) fail(T.oneSeed(positionals.length, positionals.join(" ")));

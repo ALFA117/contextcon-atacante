@@ -6,7 +6,7 @@ import { generateDataset } from "../src/lib/data/generator";
 import { IsolatedMemory, LocalSharedMemory } from "../src/lib/agents/memory";
 import { measure, type Metrics } from "../src/lib/agents/metrics";
 import { runStream } from "../src/lib/agents/pipeline";
-import { CLI, cliLang } from "../src/lib/cli-i18n";
+import { argsError, CLI, cliLang } from "../src/lib/cli-i18n";
 import { money } from "../src/lib/format";
 
 const KINDS = ["credential_stuffing", "impossible_travel", "device_farm", "full_ato", "low_and_slow"] as const;
@@ -16,7 +16,8 @@ const SYSTEMS = {
   shared: { label: "Shared memory, 2 h each", memory: () => new LocalSharedMemory(), windowMs: undefined },
 };
 
-const T = CLI[cliLang(process.argv.slice(2))];
+const LANG = cliLang(process.argv.slice(2));
+const T = CLI[LANG];
 const R = T.robustness;
 
 /** Lee y valida los argumentos antes de correr nada, igual que scripts/run.ts. */
@@ -29,7 +30,7 @@ function range(): [number, number] {
   try {
     args = parseArgs({ args: process.argv.slice(2), options: { es: { type: "boolean" } }, allowPositionals: true }).positionals;
   } catch (e) {
-    return fail((e as Error).message);
+    return fail(argsError(e, LANG));
   }
   const [from, to] = [Number(args[0] ?? 301), Number(args[1] ?? 500)];
   if (args.length > 2 || args.some((a) => !/^\d+$/.test(a)) || from > to) fail(R.badRange);

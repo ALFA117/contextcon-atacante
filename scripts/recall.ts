@@ -9,7 +9,7 @@ import { LocalSharedMemory } from "../src/lib/agents/memory";
 import type { Metrics } from "../src/lib/agents/metrics";
 import { runStream } from "../src/lib/agents/pipeline";
 import type { Decision, Entity, Reason, Signal } from "../src/lib/agents/types";
-import { CLI, cliLang } from "../src/lib/cli-i18n";
+import { argsError, CLI, cliLang } from "../src/lib/cli-i18n";
 import { generateDataset } from "../src/lib/data/generator";
 import type { AuthEvent } from "../src/lib/data/types";
 import type { PanelData } from "../src/lib/panel-format";
@@ -45,7 +45,7 @@ async function main() {
   try {
     parseArgs({ args: process.argv.slice(2), options: { es: { type: "boolean" } } });
   } catch (e) {
-    console.error(`${(e as Error).message}\n${CLI[LANG].usage} pnpm run:recall [--es]`);
+    console.error(`${argsError(e, LANG)}\n${CLI[LANG].usage} pnpm run:recall [--es]`);
     process.exit(2);
   }
   const official = json<{ shared: Metrics; decisions: Decision[] }>(`results/seed${SEED}-meko.json`);

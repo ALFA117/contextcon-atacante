@@ -8,11 +8,12 @@ import { measure } from "../src/lib/agents/metrics";
 import { runStream, type RunResult } from "../src/lib/agents/pipeline";
 import { confirmPatterns, LocalPlaybook, MekoPlaybook, type Playbook } from "../src/lib/agents/playbook";
 import { returnOutcome, weekTwo } from "../src/lib/agents/week2";
-import { CLI, cliLang } from "../src/lib/cli-i18n";
+import { argsError, CLI, cliLang } from "../src/lib/cli-i18n";
 import { money } from "../src/lib/format";
 import { Meko } from "../src/lib/meko";
 
-const T = CLI[cliLang(process.argv.slice(2))];
+const LANG = cliLang(process.argv.slice(2));
+const T = CLI[LANG];
 const W = T.week2;
 const USAGE = `${T.usage} pnpm run:week2 ${W.usage}`;
 
@@ -26,7 +27,7 @@ function options() {
   try {
     parsed = parseArgs({ args: process.argv.slice(2), options: { meko: { type: "boolean" }, es: { type: "boolean" } }, allowPositionals: true });
   } catch (e) {
-    return fail((e as Error).message);
+    return fail(argsError(e, LANG));
   }
   const { values, positionals } = parsed;
   if (positionals.length > 1) fail(T.oneSeed(positionals.length, positionals.join(" ")));

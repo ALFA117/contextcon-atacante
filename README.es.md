@@ -197,9 +197,9 @@ pnpm run:recall --es        # cuánto recuperó la búsqueda de Meko en la corri
 pnpm run:context --es       # cuánto contexto lee cada agente, en tokens
 pnpm run:robustness --es    # 200 semillas (301 a 500); «pnpm run:robustness 101 300 --es» para las semillas 101 a 300
 pnpm run:week2 7 --es       # la banda vuelve, en local
-pnpm data:gen               # opcional, para mirar los eventos: escribe data/events-seed{42,7,1337}.json, el formato de --events
+pnpm data:gen --es          # opcional, para mirar los eventos: escribe data/events-seed{42,7,1337}.json, el formato de --events
 ```
-Esos comandos imprimen en inglés; con `--es`, en español. Lo que escriben en `results/` va siempre en español. Lo que imprime `pnpm run:compare 42 --es`: frenados a tiempo 2 → 5, robado $84,500 → $0, alertas falsas 0 → 1, igual que la corrida en Meko ([detalle](#meko-contra-una-memoria-local-exacta)).
+Los comandos `run:` y `data:gen` de arriba imprimen en inglés; con `--es`, en español. Lo que los `run:` escriben en `results/` va siempre en español. Lo que imprime `pnpm run:compare 42 --es`: frenados a tiempo 2 → 5, robado $84,500 → $0, alertas falsas 0 → 1, igual que la corrida en Meko ([detalle](#meko-contra-una-memoria-local-exacta)).
 
 **Lighthouse 12** (sitio en vivo, 18 y 19 de diciembre de 2026): 100 en accesibilidad, buenas prácticas y SEO en todas las corridas; rendimiento de 96 a 100 en celular (4G lenta simulada) y de 99 a 100 en escritorio, según la corrida.
 

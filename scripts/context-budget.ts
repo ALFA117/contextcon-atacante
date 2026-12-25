@@ -3,7 +3,7 @@
 // Uso: pnpm run:context [--es]   → imprime el resumen y escribe results/context-budget.json
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
-import { CLI, cliLang } from "../src/lib/cli-i18n";
+import { argsError, CLI, cliLang } from "../src/lib/cli-i18n";
 import { contextBudget, contextSummary, type ContextBudgetInput } from "../src/lib/context-budget";
 
 const OUT = "results/context-budget.json";
@@ -14,7 +14,7 @@ async function main() {
   try {
     parseArgs({ args: process.argv.slice(2), options: { es: { type: "boolean" } } });
   } catch (e) {
-    console.error(`${(e as Error).message}\n${CLI[LANG].usage} pnpm run:context [--es]`);
+    console.error(`${argsError(e, LANG)}\n${CLI[LANG].usage} pnpm run:context [--es]`);
     process.exit(2);
   }
   const budget = await contextBudget({
