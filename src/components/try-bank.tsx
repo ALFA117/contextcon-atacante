@@ -39,7 +39,8 @@ export function TryBank({ lang, initial }: { lang: Lang; initial: TryResult[] })
   const reveal = useRef(false); // el último toque fue en un plan o en una opción: hay que ver el resultado
   const focusRow = useRef<number | null>(null);
   const list = useRef<HTMLDivElement>(null);
-  const listTop = useRef<number | null>(null); // dónde estaba la lista justo antes del cambio
+  const adds = useRef<HTMLDivElement>(null);
+  const hold = useRef<{ el: HTMLElement; top: number } | null>(null); // lo que se queda quieto en la pantalla durante el cambio, y dónde estaba
 
   useEffect(() => {
     const io = new IntersectionObserver(
@@ -54,13 +55,16 @@ export function TryBank({ lang, initial }: { lang: Lang; initial: TryResult[] })
     return () => io.disconnect();
   }, []);
 
-  // Safari no compensa cuando crece lo de arriba (el resultado y su explicación): la lista se iría cientos de pixeles abajo del
-  // dedo. Se regresa a donde estaba. Los demás navegadores ya lo hacen solos.
+  // Al cambiar las jugadas crece o se encoge el resultado de arriba, y cada navegador compensa distinto: en Safari la lista
+  // brincaba cientos de pixeles y el resumen se salía de la pantalla. Aquí se compensa igual en todos, con lo suyo apagado mientras.
   useLayoutEffect(() => {
-    if (listTop.current === null) return;
-    const moved = list.current!.getBoundingClientRect().top - listTop.current;
-    listTop.current = null;
-    if (Math.abs(moved) > 1) window.scrollBy({ top: moved, behavior: "instant" });
+    if (!hold.current) return;
+    const { el, top } = hold.current;
+    hold.current = null;
+    const page = document.documentElement.style;
+    page.overflowAnchor = "none"; // antes de medir: la medida ya acomoda la página
+    window.scrollBy({ top: el.getBoundingClientRect().top - top, behavior: "instant" });
+    requestAnimationFrame(() => requestAnimationFrame(() => (page.overflowAnchor = "")));
   }, [view]);
 
   // Al quitar una jugada su botón desaparece: el foco pasa a la que queda en su lugar, y si no queda ninguna, a «Agregar».
@@ -78,7 +82,7 @@ export function TryBank({ lang, initial }: { lang: Lang; initial: TryResult[] })
     reveal.current = false;
   }, [view]);
 
-  const run = useCallback(async (next: Wanted) => {
+  const run = useCallback(async (next: Wanted, still?: HTMLElement | null) => {
     want.current = next;
     if (next.plan === "own") own.current = { moves: next.moves, origin: next.origin };
     setTouched(true);
@@ -87,8 +91,7 @@ export function TryBank({ lang, initial }: { lang: Lang; initial: TryResult[] })
     try {
       const runs = await (await engine()).tryWaits({ moves: next.moves, origin: next.origin });
       if (want.current !== next) return;
-      const top = list.current!.getBoundingClientRect().top;
-      if (!reveal.current && top < innerHeight && !CSS.supports("overflow-anchor", "auto")) listTop.current = top;
+      hold.current = still ? { el: still, top: still.getBoundingClientRect().top } : null;
       setView({ ...next, runs });
       setStatus("idle");
     } catch {
@@ -111,9 +114,9 @@ export function TryBank({ lang, initial }: { lang: Lang; initial: TryResult[] })
     setView((v) => ({ ...v, waitMin, note: undefined }));
   };
   // Cualquier cambio en las jugadas o en la conexión ya es un plan propio.
-  const edit = (change: Partial<Wanted>) => {
+  const edit = (change: Partial<Wanted>, still?: HTMLElement | null) => {
     const { moves, origin, waitMin } = base();
-    run({ moves, origin, waitMin, ...change, plan: "own" });
+    run({ moves, origin, waitMin, ...change, plan: "own" }, still);
   };
   const describe = ({ kind, who }: Move) => t.moves.did[kind](CUSTOMERS[who].name, money(CUSTOMERS[who].payout));
   const add = (kind: MoveKind) => {
@@ -122,14 +125,14 @@ export function TryBank({ lang, initial }: { lang: Lang; initial: TryResult[] })
     // Con la última jugada posible estos botones se apagan: el foco pasa a la lista.
     if (moves.length + 1 === MAX_MOVES) focusRow.current = moves.length;
     const next = addMove(moves, kind);
-    edit({ moves: next, note: { text: t.moves.added(next.length, MAX_MOVES, describe(next[moves.length])), visible: false } });
+    edit({ moves: next, note: { text: t.moves.added(next.length, MAX_MOVES, describe(next[moves.length])), visible: false } }, adds.current); // el botón se queda bajo el dedo
   };
   const remove = (i: number) => {
     const { moves } = base();
     if (!moves[i]) return;
     focusRow.current = i;
     const next = removeMove(moves, i);
-    edit({ moves: next, note: { text: t.moves.removed(i + 1, describe(moves[i]), moves.length - 1 - next.length, next.length), visible: true } });
+    edit({ moves: next, note: { text: t.moves.removed(i + 1, describe(moves[i]), moves.length - 1 - next.length, next.length), visible: true } }, list.current);
   };
 
   const now = view.runs[(WAITS as readonly number[]).indexOf(view.waitMin)];
@@ -269,7 +272,7 @@ export function TryBank({ lang, initial }: { lang: Lang; initial: TryResult[] })
                 ))}
               </ol>
             )}
-            <div role="group" aria-labelledby="intenta-agregar" className="solo-js mt-5">
+            <div ref={adds} role="group" aria-labelledby="intenta-agregar" className="solo-js mt-5">
               <p id="intenta-agregar" className="font-semibold">
                 {t.moves.add}
               </p>

@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // «Intenta robar»: el visitante arma su ataque y las reglas corren en su navegador.
 
@@ -174,34 +174,37 @@ for (const L of LANGS) {
       await seen();
     });
 
-    test("al agregar una jugada la lista no se va de debajo del dedo, tampoco en Safari", async ({ page }) => {
-      // Los demás navegadores compensan solos: aquí se les quita eso para probar lo mismo que ve Safari.
-      await page.addInitScript(() => {
-        const real = CSS.supports.bind(CSS) as (...a: string[]) => boolean;
-        CSS.supports = ((...a: string[]) => !a[0].includes("overflow-anchor") && real(...a)) as typeof CSS.supports;
-      });
+    test("al agregar, el botón se queda bajo el dedo, y al quitar, la lista; el resumen no se corta", async ({ page }) => {
       await open(page, L.path);
-      await page.addStyleTag({ content: "* { overflow-anchor: none !important }" });
       const s = section(page);
       await pick(page, L.own);
-      const title = s.locator("#intenta-agregar").locator("xpath=../preceding-sibling::div[1]");
-      const top = () => title.evaluate((e) => e.getBoundingClientRect().top);
       const button = s.getByRole("button", { name: L.login, exact: true });
-      await expect(s.locator("ol > li")).toHaveCount(0);
+      const title = s.locator("#intenta-agregar").locator("xpath=../preceding-sibling::div[1]");
+      const top = (l: Locator) => l.evaluate((e) => e.getBoundingClientRect().top);
+      const height = page.viewportSize()!.height;
       // Elegir el plan acerca el resultado con un desplazamiento suave: se espera a que la página esté quieta.
-      const still = async () => {
-        const y = await page.evaluate(() => scrollY);
-        await page.waitForTimeout(250);
-        return y === (await page.evaluate(() => scrollY));
-      };
-      await expect.poll(still).toBe(true);
-      await button.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
-      await expect.poll(still).toBe(true);
-      const before = await top();
-      await button.click();
-      await expect(s.locator("ol > li")).toHaveCount(1);
-      expect(Math.abs((await top()) - before)).toBeLessThan(2);
-      await expect(s.locator("[data-summary]")).toBeInViewport({ ratio: 1 });
+      await expect(s.getByText(L.empty).first()).toBeVisible();
+      await expect
+        .poll(async () => {
+          const y = await page.evaluate(() => scrollY);
+          await page.waitForTimeout(250);
+          return y === (await page.evaluate(() => scrollY));
+        })
+        .toBe(true);
+      // En Safari dependía de dónde estuviera el botón: de la mitad para abajo, el resumen se salía de la pantalla.
+      for (const at of [0.2, 0.45, 0.6, 0.75, 0.9]) {
+        await button.evaluate((e, y) => window.scrollBy({ top: e.getBoundingClientRect().top - y, behavior: "instant" }), height * at);
+        const before = await top(button);
+        await button.dispatchEvent("click", { detail: 1 }); // sin que Playwright acomode la página antes
+        await expect(s.locator("ol > li")).toHaveCount(1);
+        expect(Math.abs((await top(button)) - before), `el botón, al ${at * 100} % de la pantalla`).toBeLessThan(2);
+        await expect(s.locator("[data-summary]")).toBeInViewport({ ratio: 0.99 });
+        const list = await top(title);
+        await s.getByRole("button", { name: L.remove(1) }).dispatchEvent("click", { detail: 1 });
+        await expect(s.locator("ol > li")).toHaveCount(0);
+        // Más arriba, el foco pasa a «Agregar» y la página baja lo justo para que la barra no lo tape; más abajo, el botón de quitar queda fuera.
+        if (at > 0.4 && at < 0.7) expect(Math.abs((await top(title)) - list), `la lista, al ${at * 100} % de la pantalla`).toBeLessThan(2);
+      }
     });
 
     test("al armar las jugadas, el resultado acompaña a la lista y cada cambio se anuncia", async ({ page }) => {
