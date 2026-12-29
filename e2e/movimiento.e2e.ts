@@ -115,6 +115,8 @@ test("con «reducir movimiento» el fondo se atenúa también debajo de las dem�
       for (let i = 3; i < d.length; i += 4) max = Math.max(max, d[i]);
       return max;
     });
+  // Primero hay que esperar la portada ya pintada: el primer dibujo sale antes de saber dónde está el texto, todo atenuado (alfa 71).
+  await expect.poll(strongest).toBeGreaterThan(150);
   const hero = await strongest();
   await page.evaluate(() => document.getElementById("meko")!.scrollIntoView({ behavior: "instant" }));
   await expect.poll(strongest).toBeLessThan(hero * 0.9);
