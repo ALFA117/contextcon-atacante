@@ -12,6 +12,7 @@ class FakeMeko extends Meko {
   calls: [string, Args][] = [];
   memories: { id: string; memory: string; pack: string; conv: string; metadata: Args; promoted: boolean }[] = [];
   agents = new Map<string, string>();
+  broken = "";
   recallWorks = true;
 
   constructor() {
@@ -21,6 +22,7 @@ class FakeMeko extends Meko {
 
   protected override async request(name: string, args: Args) {
     this.calls.push([name, args]);
+    if (name === this.broken) return { content: [{ type: "text" as const, text: "<html>502</html>" }] } as never;
     return { content: [{ type: "text" as const, text: JSON.stringify(this.answer(name, args)) }] } as never;
   }
 
@@ -90,6 +92,21 @@ describe("agentes sobre Meko (contrato simulado)", () => {
     const book = await MekoPlaybook.open(meko, "p", "semana 2");
     const farm = week1.events.find((e) => e.deviceId === week1.attacks.find((a) => a.kind === "device_farm")!.devices[0])!;
     expect(await book.match(farm)).toBeNull();
+  });
+
+  it("una respuesta con otra forma detiene la semana 2, en vez de contarse como «no recordó nada»", async () => {
+    const patterns = confirmPatterns(week1, await runStream(week1, new LocalSharedMemory()), "semana 1");
+    const farm = week1.events.find((e) => e.deviceId === week1.attacks.find((a) => a.kind === "device_farm")!.devices[0])!;
+    const meko = new FakeMeko();
+    meko.broken = "memory_add";
+    await expect(MekoPlaybook.learn(meko, "p", patterns, "x")).rejects.toThrow(/no se guardó/);
+    meko.broken = "";
+    await MekoPlaybook.learn(meko, "p", patterns, "x");
+    const book = await MekoPlaybook.open(meko, "p", "semana 2");
+    meko.broken = "context_search";
+    await expect(book.match(farm)).rejects.toThrow(/context_search/);
+    meko.broken = "memory_get_all";
+    await expect(MekoPlaybook.open(meko, "p", "semana 2")).rejects.toThrow(/memory_get_all/);
   });
 
   it("escribir con otro agente lanza error en vez de perderse en silencio", async () => {

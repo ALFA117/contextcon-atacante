@@ -254,6 +254,30 @@ test("enlace directo a un evento abre su explicación, y cambiar de idioma la co
   await expect(card).toBeInViewport();
 });
 
+test("un enlace a un evento deja el título de la tarjeta completo bajo la barra", async ({ page }) => {
+  for (const url of ["/#evento-456", "/en#evento-676"]) {
+    await page.goto("about:blank");
+    await page.goto(url);
+    const title = page.locator("#decisiones article h3");
+    await expect(title).toBeInViewport({ ratio: 0.99 });
+    // Se mide cuando ya no se mueve nada: la entrada del panel dura 300 ms y antes empujaba la tarjeta bajo la barra.
+    await page.waitForTimeout(1200);
+    const [top, bar] = await page.evaluate(() => [document.querySelector("#decisiones article h3")!.getBoundingClientRect().top, document.querySelector("header")!.getBoundingClientRect().bottom]);
+    expect(top, url).toBeGreaterThanOrEqual(bar);
+  }
+});
+
+test("«Reiniciar» y «Ver el final» conservan el foco del teclado", async ({ page }) => {
+  await page.goto("/");
+  for (const name of ["Reiniciar", "Ver el final"]) {
+    const button = page.getByRole("button", { name });
+    await button.focus();
+    await page.keyboard.press("Enter");
+    await expect(button).toHaveAttribute("aria-disabled", "true");
+    await expect(button).toBeFocused();
+  }
+});
+
 test("enlace directo a una permitida la muestra, rotulada como reconstruida", async ({ page }) => {
   await page.goto("/#evento-1123");
   await expect(page.getByRole("switch", { name: "Ver también las permitidas" })).toHaveAttribute("aria-checked", "true");
@@ -345,6 +369,16 @@ test("en celular, el menú abre las secciones y se cierra al elegir una", async 
   await expect(page).toHaveURL(/#meko$/);
   await expect(button).toHaveAttribute("aria-expanded", "false");
   await expect(page.locator("#meko h2")).toBeInViewport();
+});
+
+test("con el celular en horizontal, el menú se puede recorrer hasta el último enlace", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "en escritorio no hay menú");
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.goto("/en");
+  await page.getByRole("button", { name: "Menu" }).click();
+  const last = page.getByRole("navigation").getByRole("link", { name: "GitHub" }).last();
+  await last.scrollIntoViewIfNeeded();
+  await expect(last).toBeInViewport({ ratio: 0.99 });
 });
 
 test("a 320 px ninguna página desborda y las cifras del héroe no se enciman", async ({ page }) => {

@@ -166,7 +166,11 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
       setTimeout(() => {
         const el = target();
         if (!el) return;
-        const align = () => el.scrollIntoView({ block: "start", behavior: "instant" });
+        // Si el panel va entrando (Entrances lo sube 18 px), se termina antes de medir: si no, el título acaba bajo la barra.
+        const align = () => {
+          for (const a of el.closest(".panel")?.getAnimations() ?? []) a.finish();
+          el.scrollIntoView({ block: "start", behavior: "instant" });
+        };
         align();
         requestAnimationFrame(() => requestAnimationFrame(align));
       }, 150);
@@ -259,8 +263,9 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
   if (error)
     return (
       <>
-      {/* Con su id, para que «Repetición» en la barra siga llevando a algún lado. */}
+      {/* Con sus ids, para que «Repetición» y «Decisiones» en la barra sigan llevando a algún lado. */}
       <section id="repeticion" aria-label={t.player.title}>
+        <span id="decisiones" />
         <ErrorState
           cause={t.error.cause(error)}
           fix={t.error.fix}
@@ -353,23 +358,25 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
               <Button
                 variant="ghost"
                 onClick={() => {
+                  if (done) return;
                   setPlaying(false);
                   setCursor(total - 1);
                   setToast(true);
                 }}
-                disabled={done}
+                aria-disabled={done || undefined}
               >
                 {t.player.end}
               </Button>
               <Button
                 variant="ghost"
                 onClick={() => {
+                  if (cursor < 0) return;
                   setPlaying(false);
                   setToast(false);
                   setCursor(-1);
                   setSelected(null);
                 }}
-                disabled={cursor < 0}
+                aria-disabled={cursor < 0 || undefined}
               >
                 {t.player.reset}
               </Button>

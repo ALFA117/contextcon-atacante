@@ -51,6 +51,14 @@ export function Footer({ t: tr, data }: { t: Dict; data: PanelData }) {
 export function PanelSkeleton({ t }: { t: Dict }) {
   return (
     <section id="repeticion" aria-busy="true" aria-label={t.player.loading} className="section border-t border-line bg-surface">
+      <noscript>
+        <p className="wrap mb-8">
+          {t.player.noJs}{" "}
+          <a className="link" href={`https://github.com/ALFA117/contextcon-atacante${t.home === "/" ? "/blob/main/README.es.md" : "#readme"}`}>
+            README
+          </a>
+        </p>
+      </noscript>
       <SkeletonShape t={t} />
       <span className="sr-only">{t.player.loading}…</span>
     </section>

@@ -25,7 +25,7 @@ function Head({ t, title, e }: { t: Dict; title: string; e: Ev }) {
   return (
     <>
       <h3 className="text-[1.5rem] font-bold leading-tight tracking-[-0.02em]">{title}</h3>
-      <p className="mt-1 text-ink-2">{t.decisions.meta(t.names.event[e[3]], e[2], e[4])}</p>
+      <p className="mt-1 text-ink-2">{t.decisions.meta(t.names.event[e[3]], e[2], t.names.city[e[4]] ?? e[4])}</p>
     </>
   );
 }
@@ -74,7 +74,7 @@ function FlaggedCard({ t, data, d }: { t: Dict; data: PanelData; d: PanelDecisio
   const model = (data.explainModel ?? "").split("/").pop() ?? "";
   const block = d.action === "BLOCK";
   return (
-    <article>
+    <article className="scroll-mt-5">
       <Head t={t} title={t.decisions.head(block, d.seq)} e={e} />
       {!e[9] && (
         <p className="mt-3">
@@ -91,6 +91,7 @@ function FlaggedCard({ t, data, d }: { t: Dict; data: PanelData; d: PanelDecisio
             {t.decisions.modelNote(model)}
             {tr && t.decisions.translated ? ` ${t.decisions.translated}` : ""}
           </p>
+          {data.seed === 42 && d.seq === 1653 && <p className="small mt-2 max-w-[68ch] font-medium text-ink">{t.decisions.nineAccounts}</p>}
           {!e[9] && <p className="small mt-2 max-w-[68ch] font-medium text-warn">{block ? t.decisions.wrongAttackerBlock : t.decisions.wrongAttacker}</p>}
         </>
       ) : (
@@ -107,7 +108,7 @@ function AllowedCard({ t, data, a, rebuilt }: { t: Dict; data: PanelData; a: All
   // Como con las alertas falsas, el error contrario también se dice: un paso del atacante que pasó sin alerta.
   const payout = e[3] === "payout";
   return (
-    <article>
+    <article className="scroll-mt-5">
       <Head t={t} title={t.decisions.headAllowed(a.seq)} e={e} />
       {e[9] !== null && (
         <p className="mt-3">
@@ -139,7 +140,7 @@ function NoDecisionCard({ t, e, verdict }: { t: Dict; e: Ev; verdict: Verdict })
   // memoryOnly sí pasó por el Investigador (casi siempre con un ALLOW que no quedó grabado): no es «sin decisión».
   const title = verdict.kind === "memoryOnly" ? t.decisions.headMemoryOnly(e[0]) : t.decisions.headNone(e[0]);
   return (
-    <article>
+    <article className="scroll-mt-5">
       <Head t={t} title={title} e={e} />
       <Did t={t}>{text}</Did>
     </article>

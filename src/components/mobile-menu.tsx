@@ -67,7 +67,7 @@ export function MobileMenu({ label, links, className = "" }: { label: string; li
             initial="closed"
             animate="open"
             exit="gone"
-            className="absolute inset-x-0 top-full border-b border-line bg-paper px-5 py-2 shadow-[0_12px_24px_rgb(20_32_27/.08)]"
+            className="absolute inset-x-0 top-full max-h-[calc(100dvh-64px)] overflow-y-auto overscroll-contain border-b border-line bg-paper px-5 py-2 shadow-[0_12px_24px_rgb(20_32_27/.08)]"
           >
             {links.map((l) => (
               <motion.li key={l.href} variants={reduced ? undefined : { closed: { y: -4, opacity: 0 }, open: { y: 0, opacity: 1, transition: { duration: 0.18 } } }}>

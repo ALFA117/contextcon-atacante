@@ -6,7 +6,7 @@ Ojo con el calendario: Stellar Hacks (Leash Orbit Mou) cierra el **29 de diciemb
 ## 1. Para poder entregar (solo tú puedes hacerlo)
 | Qué | Cómo | Tiempo |
 |---|---|---|
-| Subir el video a YouTube como «no listado» | `video/mou-memory-final-en.mp4` (4:10, con voz y subtítulos) | 10 min |
+| Subir el video a YouTube como «no listado» | El grabado con el diseño nuevo, con sus subtítulos en inglés (no `video/mou-memory-final-en.mp4`, que muestra el sitio anterior) | 10 min |
 | Poner la vista previa del repositorio | GitHub → Settings → General → Social preview → sube `docs/marca/github-preview.png` | 2 min |
 | Abrir sesión en HackerEarth | En el navegador del panel; yo lleno el formulario con `docs/entrega-hackerearth.md` y tú pulsas «Publish» | 20 min |
 | (Opcional) Grabar tu voz | Encima de `video/maqueta-sin-voz-en.mp4`, leyendo los subtítulos | 30 min |
