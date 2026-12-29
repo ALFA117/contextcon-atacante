@@ -205,7 +205,7 @@ pnpm data:gen          # optional, to look at the events: writes data/events-see
 ```
 The `run:` and `data:gen` commands above print in English; add `--es` for Spanish. The files the `run:` commands write to `results/` stay in Spanish. Expected from `pnpm run:compare 42`: stopped in time 2 → 5, stolen $84,500 → $0, false alerts 0 → 1, the same as the Meko run ([details](#meko-vs-an-exact-local-memory)).
 
-**Lighthouse 12** (live site, Dec 18–19, 2026): 100 in accessibility, best practices and SEO on every run; performance 96–100 on phone (simulated slow 4G) and 99–100 on desktop, depending on the run.
+**Lighthouse 12** (live site, Dec 29, 2026; 3 runs each of `/` and `/en`): 100 in accessibility, best practices and SEO on every run; performance 96–100 on phone (simulated slow 4G) and 100 on desktop.
 
 ### With your own events
 `pnpm run:compare --events file.json` runs the same rules on your own login events, locally and without keys: once with agents alone and once with local shared memory. Try it with [examples/eventos-ejemplo.json](examples/eventos-ejemplo.json), 20 unlabeled events with a slow campaign, an account takeover and an impossible trip. With shared memory it blocks the campaign (#10), the $45,000 withdrawal (#15) and the trip (#17); alone it only blocks the trip, and the $45,000 leaves. [examples/familia-tableta.json](examples/familia-tableta.json) is the opposite case: two families, each sharing a tablet at home (one within 2 hours, one spread over the evening), and neither gets frozen: with shared memory each third login and its withdrawal get an alert instead; alone, only the first family's third login does.
