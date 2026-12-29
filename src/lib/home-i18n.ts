@@ -59,7 +59,7 @@ const es = {
     measured: { t: "Meko medido contra una memoria exacta", d: (m: number, x: number) => `${m} señales recuperadas contra ${x}.` },
     dev: "Para desarrolladores",
     devText: (conv: string, pack: string) =>
-      `Herramientas: memory_add y memory_search (señales), knowledgebase_search (guía), artifact_put (reportes), memory_promote y context_search (patrones), y una traza por decisión. Conversación ${conv}, datapack ${pack}. No usa AMP: todo pasa por las herramientas MCP del datapack.`,
+      `Herramientas: memory_add y memory_search (señales), knowledgebase_search (guía), artifact_put (reportes), memory_promote y context_search (patrones), y una traza por cada alerta y cada bloqueo. Conversación ${conv}, datapack ${pack}. No usa AMP: todo pasa por las herramientas MCP del datapack.`,
   },
   analyst: {
     who: "Para el equipo de riesgo de una fintech, un neobanco o una billetera: abre la alerta, revisa pistas, puntos y traza, y la confirma o la libera.",
@@ -145,7 +145,7 @@ const en: HomeDict = {
     measured: { t: "Meko measured against an exact memory", d: (m, x) => `${m} signals recalled against ${x}.` },
     dev: "For developers",
     devText: (conv, pack) =>
-      `Tools: memory_add and memory_search (signals), knowledgebase_search (guide), artifact_put (reports), memory_promote and context_search (patterns), and one trace per decision. Conversation ${conv}, datapack ${pack}. No AMP: everything goes through the datapack's MCP tools.`,
+      `Tools: memory_add and memory_search (signals), knowledgebase_search (guide), artifact_put (reports), memory_promote and context_search (patterns), and one trace per alert and block. Conversation ${conv}, datapack ${pack}. No AMP: everything goes through the datapack's MCP tools.`,
   },
   analyst: {
     who: "For the risk team at a fintech, a neobank or a wallet: open the alert, check clues, points and trace, and confirm or release it.",

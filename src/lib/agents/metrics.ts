@@ -79,7 +79,8 @@ export function measure(ds: Truth, run: RunResult): Metrics {
       blockedSeq,
       // No basta con un bloqueo anterior en otra cuenta (la granja sigue en las demás), ni cuenta un retiro que se evitó
       // de suerte, por congelar a la víctima en un evento legítimo: el bloqueo que lo impidió debe ser de este ataque.
-      blockedBeforeDamage: decisiveBlockSeq !== null && label(decisiveBlockSeq) === a.id,
+      // Si el ataque nunca intentó retirar (eventos propios o una corrida cortada), basta con haberlo bloqueado.
+      blockedBeforeDamage: damage === null ? blockedSeq !== null : decisiveBlockSeq !== null && label(decisiveBlockSeq) === a.id,
       eventsAhead: blockedSeq !== null && a.damageSeq !== null ? a.damageSeq - blockedSeq : null,
       attempted: payouts.reduce((s, e) => s + (e.amount ?? 0), 0),
       stolen,

@@ -42,6 +42,7 @@ Result on a real Meko run (1,998 synthetic events, 5 hidden attacks, amounts in 
 - Attacks stopped before any money left: 2 of 5 alone, 5 of 5 with Meko
 - Money stolen: $84,500 alone, $0 with Meko
 - Cost: 1 false alert, no honest customer frozen
+- How early: attacker steps left before the first withdrawal when the block came: credential stuffing 12, impossible travel 2, device farm 1, phishing 2, slow campaign 1
 Proof that sharing is what matters: over 200 more simulated runs with a local shared memory, agents alone that remember all 3 days still lose $45,127 on average. With shared memory, $470.
 
 WHY THIS IS A BEST USE OF SHARED MEMORY
@@ -58,7 +59,7 @@ WHO USES IT
 The risk team at a fintech, a neobank or a wallet. The analyst opens an alert or a block, sees which clues counted, which agent saw them and which were remembered from Meko, and opens the trace. In the demo, Confirm fraud and Release only act in that browser and save nothing.
 
 WHAT IT COSTS AND WHERE IT FAILS
-Over the 200 local runs, shared memory stops 4.9 of 5 attacks on average, raises 1.4 false alerts per run, and in 12 of 200 runs an honest customer is frozen. On real Meko we ran 3 seeds: stolen money drops from $251,000 to $4,500 (-98%). In one seed the farm takes $4,500 before its third sighting as a new device. All events are synthetic.
+Over the 200 local runs, shared memory stops 4.9 of 5 attacks on average, raises 1.4 false alerts per run, and in 12 of 200 runs an honest customer is frozen. On real Meko we ran 3 seeds: stolen money drops from $251,000 to $4,500 (-98%). In one seed the farm takes $4,500 before its third sighting as a new device. Across the three: 0 to 5 false alerts, and one honest customer frozen in seed 7. Seeds 7 and 1337 were recorded with earlier rules. A phisher who already has the password and waits 3 hours or more between moves on one account still beats shared memory. All events are synthetic: logins, devices, withdrawals, and password, email and MFA changes. Password-reset requests are not simulated yet.
 
 TRY IT
 - https://mou-memory.vercel.app/en opens on the final result; every alert and block opens with its clues and trace.
@@ -75,7 +76,7 @@ Every part has a job, and leaves evidence you can check:
 - Memory (memory_add, memory_search): signals from the 3 watchers, read by the Investigator by account, IP, subnet and device. 75 signals, 105 searches.
 - Knowledge base (knowledgebase_search): our fraud guide, cited by each explanation. 7 searches.
 - Hybrid retrieval: our query names the exact account, IP, subnet and device, and we keep only results that share one of them.
-- Conversations: one trace per alert and block, with input, explanation, reasoning and plan. 12 traces.
+- Conversations: one trace per alert and block, with input, explanation, reasoning and plan. 12 traces. An ALLOW has no trace; decision 4 of the walkthroughs explains one from its signals.
 - Artifacts: one incident report per block, fetched back by its SHA-256 hash. 11 reports.
 - Token tracking: the cost of each explanation. 10,930 tokens.
 - Second datapack and collective memory (memory_promote, context_search): only patterns that ended in a block, recalled the next week. 3 patterns.
@@ -103,7 +104,7 @@ TypeScript, Next.js 16 (App Router), React 19, Tailwind CSS 4, Motion, Vitest, P
 - A fair comparison. Both runs use the same agents, rules and 2-hour windows, so the easy attacks fall in both and the difference comes only from memory.
 - Blaming the victim. A stranger failing a password made the real owner look suspicious. Our own audit found it; that is where "forget victims, not attackers" comes from. On 200 development seeds, separate from the test ones, false alerts went from 5.2 to 1.8 per run and runs that froze an honest customer from 66 to 12, with the same detection.
 - Trusting our own counters. Our first version reported 13 traces saved, but Meko had rejected all of them inside a normal response. Now the client fails on any error payload, and a script reads every trace back.
-- Cheap memory. An index of which accounts, IPs, subnets and devices already have signals skips the searches that cannot add a point: 105 searches instead of 210, with the same decisions.
+- Cheap memory. An index of which accounts, IPs, subnets and devices already have signals skips the searches that cannot add a point: 105 searches instead of 210, with the same alerts, blocks and money.
 - Explaining, not just scoring. A person should be able to read any decision in about 20 seconds, with its evidence and the events behind it.
 ```
 
@@ -128,4 +129,4 @@ Edgar López (ALFA117) · solo developer
 - [ ] https://mou-memory.vercel.app/en abre en inglés, la repetición abre en su final y «Play from the start» la reproduce.
 - [ ] https://mou-memory.vercel.app/en/how-it-works abre y el botón «Watch the replay» lleva a la repetición.
 - [ ] El repositorio es **público** en GitHub.
-- [ ] Enviado antes del **16 de enero** (hay dos cierres publicados: la página del reto dice 17 de enero a las **11:30 AM, hora de CDMX**, y la página de aterrizaje, 11:59 PM del Pacífico; se toma el primero).
+- [ ] Enviado a más tardar el **16 de enero**. Cierre oficial: 17 de enero de 2027, 9:30 AM del Pacífico (**11:30 AM, hora de CDMX**).

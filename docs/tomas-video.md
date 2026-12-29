@@ -1,11 +1,13 @@
 # Tomas y corte guía del video
 
+> **Versión anterior (18-dic).** El video de la entrega ya es otro, grabado con el diseño nuevo; este corte y sus archivos no se suben.
+
 Todo se genera solo desde el sitio en producción. Los archivos quedan en `video/`, que **no** se sube al repo ni a Vercel.
 
 ## Qué hay en `video/`
 | Archivo | Qué es |
 |---|---|
-| `mou-memory-final-en.mp4` | **Video listo para subir (4:11)**: narración en inglés con voz neuronal (en-US-AndrewNeural), subtítulos sincronizados con la voz y el volumen a −16 LUFS, el estándar de YouTube. Es el respaldo si no alcanzas a grabar tu voz. |
+| `mou-memory-final-en.mp4` | Versión anterior del video (4:11): narración en inglés con voz neuronal (en-US-AndrewNeural), subtítulos sincronizados con la voz y el volumen a −16 LUFS, el estándar de YouTube. Es el respaldo si no alcanzas a grabar tu voz. |
 | `narracion-en.m4a` | Solo la narración, por si quieres usarla en otro editor. |
 | `maqueta-sin-voz-en.mp4` | El mismo corte sin audio, para que grabes tu voz encima leyendo los subtítulos. |
 | `mp4/*.mp4` | Las 9 tomas de pantalla sueltas (1920×1080, 30 fps), para editarlas a tu gusto. |

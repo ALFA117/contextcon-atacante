@@ -114,6 +114,7 @@ export class MekoPlaybook implements Playbook {
 
   static async promoted(meko: Meko, datapackId: string, conversationId: string): Promise<Pattern[]> {
     const res = await meko.call<{ promoted_memories?: Array<{ data: string }> }>("memory_get_all", { datapack_id: datapackId, conversation_id: conversationId, agent_id: MEKO_AGENT_ID, promoted: true, page_size: 100 });
+    if (!res || typeof res !== "object") throw new Error("Meko memory_get_all: la respuesta no es un objeto; no se sabe qué patrones hay.");
     return (res.promoted_memories ?? []).flatMap((m) => parsePatterns(m.data));
   }
 
@@ -124,7 +125,8 @@ export class MekoPlaybook implements Playbook {
     const facts = JSON.stringify(await meko.call("memory_get_all", { ...base, page_size: 100 }));
     const add = async (p: Pattern, text: string) => {
       const res = await meko.call<{ results?: Array<{ id: string }> }>("memory_add", { ...base, text, metadata: JSON.stringify({ pattern: p.kind, entity: p.entity, week: p.week, seq: p.seq }) });
-      return (res.results ?? []).map((r) => r.id);
+      if (!Array.isArray(res?.results)) throw new Error("Meko memory_add: la respuesta no trae `results`; el patrón no se guardó.");
+      return res.results.map((r) => r.id);
     };
     const toPromote: string[] = [];
     let added = 0;
@@ -158,6 +160,7 @@ export class MekoPlaybook implements Playbook {
         query: recallQuery(entity),
         limit: 5,
       });
+      if (!res || typeof res !== "object") throw new Error("Meko context_search: la respuesta no es un objeto; no cuenta como «no recordó nada».");
       // Solo memoria y base de conocimiento: el texto de la consulta no puede confirmarse a sí mismo.
       const found = JSON.stringify([res.results?.memory, res.results?.knowledge_base]);
       if (found.includes(inJson(entity.slice(entity.indexOf(":") + 1)))) this.recalled.add(entity);

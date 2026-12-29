@@ -139,4 +139,11 @@ describe("ataque lento con un aparato propio (variante local; no es una corrida 
     expect(a5(own)).toMatchObject({ detectedSeq: a5(orig).blockedSeq, blockedSeq: a5(orig).blockedSeq, decisiveBlockSeq: null, attackStepsAhead: null, blockedBeforeDamage: false, stolen: 27_000 });
     expect([own.caught, own.blockedInTime, own.stolen]).toEqual([orig.caught, orig.blockedInTime - 1, orig.stolen + 27_000]);
   });
+
+  it("un ataque bloqueado que nunca intentó retirar cuenta como frenado; uno sin bloqueo, no", () => {
+    const ds = dataset([["u1", "login_fail", "A"], ["u2", "login_fail", "B"]]);
+    const m = measure(ds, run(ds, [[0, "BLOCK"], [1, "ALERT"]]));
+    expect(m.attacks.map((a) => a.blockedBeforeDamage)).toEqual([true, false]);
+    expect(m.blockedInTime).toBe(1);
+  });
 });
