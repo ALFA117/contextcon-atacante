@@ -1,9 +1,10 @@
 // Guarda la evidencia de Meko que caduca: el catálogo de herramientas y lo que muestra la pestaña Self-learning.
-// Sin --verify solo lee: no escribe memorias, conversaciones ni documentos y no gasta búsquedas.
+// Sin --verify no escribe memorias ni documentos y no gasta búsquedas. Lo único que crea es una conversación propia por
+// datapack («Evidencia de Self-learning»), porque Meko pide conversation_id para leer esa pestaña; al repetir se reusa la misma.
 // Uso: pnpm meko:evidence            (guarda results/meko-evidence-AAAA-MM-DD.json, sin pisar uno anterior, y, si llegó completo, actualiza docs/meko-tools.json)
 //      pnpm meko:evidence --verify   (solo si la lectura no encontró las cifras: repite hasta 2 pruebas guardadas del datapack de patrones)
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { Meko } from "../src/lib/meko";
+import { MEKO_AGENT_ID, Meko } from "../src/lib/meko";
 import { TODO_IDS, diffTools, evidenceFile, findScores, readPages, redactor, replayedPrompts, safeToReplaceTools, type Paged } from "../src/lib/meko-evidence";
 
 const WINDOW = "30d"; // el registro guarda unos 30 días; la pestaña muestra 14
@@ -63,12 +64,29 @@ const rowsIn = (r: Row) => Object.values(r).filter(Array.isArray).reduce((n, a) 
 const describe = (p: Paged) =>
   `${p.responses.reduce((n, r) => n + rowsIn(r), 0)} filas` + (p.truncated ? `, cortado (${p.error ?? `${MAX_PAGES} páginas`})` : "") + (p.noHasMore ? ", sin has_more: puede faltar el resto" : "");
 
+/**
+ * Meko anota cada lectura en una conversación. Se usa una aparte para no mezclarla con las de las corridas publicadas;
+ * con el mismo session_id, Meko devuelve la que ya existe en vez de crear otra.
+ */
+async function evidenceConversation(meko: Meko, datapack_id: string) {
+  const { id } = await meko.call<{ id?: string }>("conversation_create", {
+    datapack_id,
+    agent_id: MEKO_AGENT_ID,
+    session_id: `mou-memory-evidence-${datapack_id}`,
+    title: "Evidencia de Self-learning",
+  });
+  if (!id) throw new Error("Meko conversation_create: la respuesta no trae `id`.");
+  return id;
+}
+
 async function selfLearning(meko: Meko, datapack_id: string, canVerify: boolean, budget: { left: number }) {
   console.log(`\nDatapack ${datapack_id}${canVerify ? " (patrones)" : " (señales)"}`);
-  const status = await withWindow("selflearning_status", (last) => meko.call<Row>("selflearning_status", { datapack_id, ...(last ? { last } : {}) }));
-  const log = await withWindow("selflearning_query_log", (last) => paged(meko, "selflearning_query_log", { datapack_id, band: "all" }, last));
+  const conversation = await safe("conversation_create", () => evidenceConversation(meko, datapack_id));
+  const base: Row = { datapack_id, ...(conversation.ok ? { conversation_id: conversation.data } : {}) };
+  const status = await withWindow("selflearning_status", (last) => meko.call<Row>("selflearning_status", { ...base, ...(last ? { last } : {}) }));
+  const log = await withWindow("selflearning_query_log", (last) => paged(meko, "selflearning_query_log", { ...base, band: "all" }, last));
   const shortfalls: Record<string, unknown> = {};
-  for (const todo_id of TODO_IDS) shortfalls[todo_id] = await withWindow(`selflearning_shortfalls ${todo_id}`, (last) => paged(meko, "selflearning_shortfalls", { datapack_id, todo_id }, last));
+  for (const todo_id of TODO_IDS) shortfalls[todo_id] = await withWindow(`selflearning_shortfalls ${todo_id}`, (last) => paged(meko, "selflearning_shortfalls", { ...base, todo_id }, last));
   const found = { status, log, shortfalls };
 
   const hits = findScores(found, TARGETS);
@@ -81,7 +99,7 @@ async function selfLearning(meko: Meko, datapack_id: string, canVerify: boolean,
   for (const h of hits) if (typeof h.context.log_id === "string") logIds.add(h.context.log_id);
   for (const p of prompts) if (p.log_id) logIds.add(p.log_id);
   const details: Record<string, unknown> = {};
-  for (const log_id of logIds) details[log_id] = await safe(`selflearning_query_log ${log_id}`, () => meko.call("selflearning_query_log", { datapack_id, log_id }));
+  for (const log_id of logIds) details[log_id] = await safe(`selflearning_query_log ${log_id}`, () => meko.call("selflearning_query_log", { ...base, log_id }));
 
   // --verify: solo en patrones, solo si la lectura no encontró las cifras y con un tope de 2 repeticiones.
   const replays: Record<string, unknown> = {};
@@ -92,7 +110,7 @@ async function selfLearning(meko: Meko, datapack_id: string, canVerify: boolean,
       if (i) await new Promise((r) => setTimeout(r, 6_500)); // Meko admite 10 repeticiones por minuto
       budget.left--;
       console.log(`  → selflearning_verify ${p.test_prompt_id} (1 búsqueda; quedan ${budget.left} en el tope)`);
-      replays[p.test_prompt_id] = await safe(`selflearning_verify ${p.test_prompt_id}`, () => meko.call("selflearning_verify", { datapack_id, test_prompt_id: p.test_prompt_id }));
+      replays[p.test_prompt_id] = await safe(`selflearning_verify ${p.test_prompt_id}`, () => meko.call("selflearning_verify", { ...base, test_prompt_id: p.test_prompt_id }));
     }
   } else if (verify && canVerify) console.log("  --verify no hizo falta: la lectura ya encontró las cifras (no se gastó ninguna búsqueda).");
   const replayHits = findScores(replays, TARGETS, { path: "replays" });

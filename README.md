@@ -157,7 +157,7 @@ Different customers and traffic, same device and subnet. Real Meko run, seed 7:
 - **Rules.** Seed 7 was recorded with the earlier rules; with the current ones, the decisions that used a remembered pattern are identical.
 
 ### Learning loop
-The first version stored each pattern as a long paragraph, and `context_search` did not return it. Meko's Self-learning tab showed why: there were matches, but all below the quality floor. We added one short fact per pattern, and `selflearning_verify` replayed the same searches: they went from **low to high (0.86 and 0.94)**.
+The first version stored each pattern as a long paragraph, and `context_search` did not return it. Meko's Self-learning tab showed why: there were matches, but all below the quality floor. We added one short fact per pattern, and `selflearning_verify` replayed the same searches: they went from **low to high (0.86 and 0.94)**. What Meko returned is saved in [results/meko-evidence-2026-12-29.json](results/meko-evidence-2026-12-29.json): the 5 searches before the fix are low, and the 2 after it are high.
 
 ## What we use from Meko
 | Meko feature | What for |

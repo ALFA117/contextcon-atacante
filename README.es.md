@@ -157,7 +157,7 @@ La banda de la semana 1 vuelve contra otros clientes y con otro tráfico, pero c
 - **Reglas.** La semilla 7 se grabó con las reglas anteriores; con las actuales, las decisiones que usaron un patrón recordado son idénticas.
 
 ### Ciclo de aprendizaje
-La primera versión guardaba cada patrón como un párrafo largo y `context_search` no lo devolvía. La pestaña Self-learning de Meko lo diagnosticó: «coincidencias, pero todas por debajo del piso de calidad». Agregamos un hecho corto por patrón y `selflearning_verify` repitió las mismas búsquedas: pasaron de **low a high (0.86 y 0.94)**.
+La primera versión guardaba cada patrón como un párrafo largo y `context_search` no lo devolvía. La pestaña Self-learning de Meko lo diagnosticó: «coincidencias, pero todas por debajo del piso de calidad». Agregamos un hecho corto por patrón y `selflearning_verify` repitió las mismas búsquedas: pasaron de **low a high (0.86 y 0.94)**. Lo que devolvió Meko está en [results/meko-evidence-2026-12-29.json](results/meko-evidence-2026-12-29.json): las 5 búsquedas de antes del arreglo salen «low» y las 2 de después, «high».
 
 ## Las partes de Meko que usamos
 | Parte de Meko | Para qué |

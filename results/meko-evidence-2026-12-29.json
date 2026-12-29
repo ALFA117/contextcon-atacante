@@ -1,0 +1,897 @@
+{
+  "capturedAt": "2026-12-29T23:04:36.045Z",
+  "note": "Lectura de Meko con pnpm meko:evidence. Self-learning solo cuenta las búsquedas hechas con context_search; las repeticiones de selflearning_verify no quedan en el registro, así que su banda se lee en selflearning_shortfalls (latest_run).",
+  "mcpHost": "mcp.mekodata.ai",
+  "window": "30d",
+  "verifyRan": false,
+  "replaysUsed": 0,
+  "tools": {
+    "count": 49,
+    "added": [],
+    "removed": [],
+    "watched": [
+      "datapack_share",
+      "datapack_share_revoke",
+      "project_add_datapack",
+      "project_change_role",
+      "project_create",
+      "project_delete",
+      "project_describe",
+      "project_folder_create",
+      "project_folder_delete",
+      "project_folder_update",
+      "project_list",
+      "project_members",
+      "project_remove_datapack",
+      "project_share",
+      "project_stats",
+      "project_unshare",
+      "project_update"
+    ],
+    "watchedNew": [],
+    "amp": false
+  },
+  "datapacks": {
+    "signals": {
+      "datapack_id": "d4b28f60-4763-43bf-935e-02fe62afb77b",
+      "status": {
+        "ok": true,
+        "data": {
+          "datapack_id": "d4b28f60-4763-43bf-935e-02fe62afb77b",
+          "window": {
+            "from": "2026-11-30T00:00:00Z",
+            "to": "2026-12-30T00:00:00Z"
+          },
+          "quality": {
+            "pct": null,
+            "potential_pct": null,
+            "searches": 0,
+            "high": 0
+          },
+          "todos": [
+            {
+              "id": "add_content",
+              "group": "setup",
+              "state": "done",
+              "title": "Add your first document or memory",
+              "why": "Searches need something to find. Upload a document or add a memory so your agents have context to search.",
+              "searches": 0,
+              "points": 0,
+              "shortfall": [],
+              "examples": []
+            },
+            {
+              "id": "first_searches",
+              "group": "setup",
+              "state": "todo",
+              "title": "Run your first searches from an agent",
+              "why": "The list can only tell you what to fix once agents have searched. Connect an agent and run a few searches.",
+              "searches": 0,
+              "points": 0,
+              "shortfall": [],
+              "examples": []
+            },
+            {
+              "id": "add_context",
+              "group": "improve",
+              "state": "locked",
+              "title": "Add context for searches that found little or nothing",
+              "why": null,
+              "searches": 0,
+              "points": 0,
+              "shortfall": [],
+              "examples": []
+            },
+            {
+              "id": "clarify_prompts",
+              "group": "improve",
+              "state": "locked",
+              "title": "Make vague prompts more specific",
+              "why": null,
+              "searches": 0,
+              "points": 0,
+              "shortfall": [],
+              "examples": []
+            },
+            {
+              "id": "refresh_sources",
+              "group": "improve",
+              "state": "locked",
+              "title": "Refresh out-of-date sources",
+              "why": null,
+              "searches": 0,
+              "points": 0,
+              "shortfall": [],
+              "examples": []
+            },
+            {
+              "id": "check_source_errors",
+              "group": "improve",
+              "state": "locked",
+              "title": "Look at searches where a source failed",
+              "why": null,
+              "searches": 0,
+              "points": 0,
+              "shortfall": [],
+              "examples": []
+            }
+          ],
+          "open_fixes": [],
+          "breakdown": {
+            "totals": {
+              "avg_score": null,
+              "avg_elapsed_ms": null,
+              "searches": 0,
+              "zero_results": 0
+            },
+            "by_band": {
+              "high": 0,
+              "mid": 0,
+              "low": 0
+            },
+            "by_category": [],
+            "by_reason": []
+          },
+          "history": [
+            {
+              "id": "add_content",
+              "kind": "completed",
+              "title": "Add your first document or memory",
+              "completed_at": "2026-12-15T03:21:04.398183Z"
+            }
+          ],
+          "hint": "Nothing to fix in this window."
+        },
+        "window": "30d"
+      },
+      "log": {
+        "ok": true,
+        "data": {
+          "responses": [
+            {
+              "datapack_id": "d4b28f60-4763-43bf-935e-02fe62afb77b",
+              "band": "all",
+              "last": "30d",
+              "page": 1,
+              "page_size": 10,
+              "total": 0,
+              "has_more": false,
+              "rows": []
+            }
+          ],
+          "truncated": false
+        },
+        "window": "30d"
+      },
+      "shortfalls": {
+        "add_context": {
+          "ok": true,
+          "data": {
+            "responses": [
+              {
+                "datapack_id": "d4b28f60-4763-43bf-935e-02fe62afb77b",
+                "todo": "add_context",
+                "page": 1,
+                "page_size": 10,
+                "total": 0,
+                "has_more": false,
+                "searches": []
+              }
+            ],
+            "truncated": false
+          },
+          "window": "30d"
+        },
+        "clarify_prompts": {
+          "ok": true,
+          "data": {
+            "responses": [
+              {
+                "datapack_id": "d4b28f60-4763-43bf-935e-02fe62afb77b",
+                "todo": "clarify_prompts",
+                "page": 1,
+                "page_size": 10,
+                "total": 0,
+                "has_more": false,
+                "searches": []
+              }
+            ],
+            "truncated": false
+          },
+          "window": "30d"
+        },
+        "refresh_sources": {
+          "ok": true,
+          "data": {
+            "responses": [
+              {
+                "datapack_id": "d4b28f60-4763-43bf-935e-02fe62afb77b",
+                "todo": "refresh_sources",
+                "page": 1,
+                "page_size": 10,
+                "total": 0,
+                "has_more": false,
+                "searches": []
+              }
+            ],
+            "truncated": false
+          },
+          "window": "30d"
+        },
+        "check_source_errors": {
+          "ok": true,
+          "data": {
+            "responses": [
+              {
+                "datapack_id": "d4b28f60-4763-43bf-935e-02fe62afb77b",
+                "todo": "check_source_errors",
+                "page": 1,
+                "page_size": 10,
+                "total": 0,
+                "has_more": false,
+                "searches": []
+              }
+            ],
+            "truncated": false
+          },
+          "window": "30d"
+        }
+      },
+      "hits": [],
+      "nearMisses": [],
+      "prompts": [],
+      "details": {},
+      "replays": {},
+      "replayHits": [],
+      "shortfallsOk": true
+    },
+    "patterns": {
+      "datapack_id": "1a6bd164-c5d4-4539-b41f-562b270d08d9",
+      "status": {
+        "ok": true,
+        "data": {
+          "datapack_id": "1a6bd164-c5d4-4539-b41f-562b270d08d9",
+          "window": {
+            "from": "2026-11-30T00:00:00Z",
+            "to": "2026-12-30T00:00:00Z"
+          },
+          "quality": {
+            "pct": 29,
+            "potential_pct": 100,
+            "searches": 7,
+            "high": 2
+          },
+          "todos": [
+            {
+              "id": "add_content",
+              "group": "setup",
+              "state": "done",
+              "title": "Add your first document or memory",
+              "why": "Searches need something to find. Upload a document or add a memory so your agents have context to search.",
+              "searches": 0,
+              "points": 0,
+              "shortfall": [],
+              "examples": []
+            },
+            {
+              "id": "first_searches",
+              "group": "setup",
+              "state": "done",
+              "title": "Run your first searches from an agent",
+              "why": "The list can only tell you what to fix once agents have searched. Connect an agent and run a few searches.",
+              "searches": 0,
+              "points": 0,
+              "shortfall": [],
+              "examples": []
+            },
+            {
+              "id": "add_context",
+              "group": "improve",
+              "state": "todo",
+              "title": "Add context for 5 searches that found little or nothing",
+              "why": "These searches found little or nothing, usually because the datapack does not cover the topic yet. Add a memory or a document that answers them, then re-run them to check.",
+              "searches": 5,
+              "points": 71,
+              "shortfall": [
+                {
+                  "field": "category",
+                  "op": "eq",
+                  "value": "coverage"
+                }
+              ],
+              "examples": [
+                {
+                  "log_id": "96d470d7-d075-4449-b19b-064f34b2f9e5",
+                  "label": "Patrón de ataque confirmado con device dev-07d33f",
+                  "detail": "below the quality floor",
+                  "count": 2
+                },
+                {
+                  "log_id": "57bc8139-485b-4c33-b586-06219ecb34b5",
+                  "label": "confirmed attack pattern: device farm, device dev-07d33f seen as new on several ",
+                  "detail": "below the quality floor",
+                  "count": 1
+                },
+                {
+                  "log_id": "a4e30cb8-4646-4db7-be41-5d7903d733e6",
+                  "label": "¿Qué sabemos del aparato dev-07d33f?",
+                  "detail": "below the quality floor",
+                  "count": 1
+                }
+              ]
+            },
+            {
+              "id": "rerun_test_prompts",
+              "group": "maintain",
+              "state": "todo",
+              "title": "Re-run 2 saved test prompts",
+              "why": "You added context since these saved searches last ran. Re-run them to see whether the results improved.",
+              "searches": 0,
+              "points": 0,
+              "shortfall": [],
+              "examples": []
+            }
+          ],
+          "open_fixes": [
+            "add_context"
+          ],
+          "breakdown": {
+            "totals": {
+              "avg_score": 0.8459,
+              "avg_elapsed_ms": 1107.3,
+              "searches": 7,
+              "zero_results": 5
+            },
+            "by_band": {
+              "high": 2,
+              "mid": 0,
+              "low": 5
+            },
+            "by_category": [
+              {
+                "category": "coverage",
+                "count": 5
+              }
+            ],
+            "by_reason": [
+              {
+                "reason": "below_floor",
+                "category": "coverage",
+                "sub_types": [
+                  {
+                    "sub_type": "memory",
+                    "count": 3
+                  },
+                  {
+                    "sub_type": "knowledge_base",
+                    "count": 2
+                  }
+                ],
+                "count": 5
+              }
+            ]
+          },
+          "history": [
+            {
+              "id": "save_test_prompts",
+              "kind": "completed",
+              "title": "Save a search as a test prompt",
+              "completed_at": "2026-12-15T03:27:44.570384Z"
+            },
+            {
+              "id": "add_content",
+              "kind": "completed",
+              "title": "Add your first document or memory",
+              "completed_at": "2026-12-15T03:27:44.546267Z"
+            },
+            {
+              "id": "first_searches",
+              "kind": "completed",
+              "title": "Run your first searches from an agent",
+              "completed_at": "2026-12-15T03:23:14.345747Z"
+            }
+          ],
+          "hint": "Read the searches behind a to-do with selflearning_shortfalls(todo_id=...), fix with memory_add or knowledgebase_upload_document, then check it with selflearning_verify."
+        },
+        "window": "30d"
+      },
+      "log": {
+        "ok": true,
+        "data": {
+          "responses": [
+            {
+              "datapack_id": "1a6bd164-c5d4-4539-b41f-562b270d08d9",
+              "band": "all",
+              "last": "30d",
+              "page": 1,
+              "page_size": 10,
+              "total": 7,
+              "has_more": false,
+              "rows": [
+                {
+                  "id": "febc62f0-e448-43bf-8a6b-268d1fcd56cf",
+                  "searched_at": "2026-12-15T03:24:20.927015Z",
+                  "query": "Patrón de ataque confirmado con device dev-07d33f",
+                  "band": "high",
+                  "best_score": 0.8595,
+                  "best_source": "memory",
+                  "result_count": 3,
+                  "reason": null,
+                  "category": null,
+                  "sub_type": null,
+                  "todos": [],
+                  "agent_id": "contextcon:atacante",
+                  "note": null
+                },
+                {
+                  "id": "81720b09-2e24-4d44-9cae-600aef8b000e",
+                  "searched_at": "2026-12-15T03:24:03.262368Z",
+                  "query": "Patrón de ataque confirmado con subnet 185.220.103",
+                  "band": "high",
+                  "best_score": 0.8323,
+                  "best_source": "memory",
+                  "result_count": 3,
+                  "reason": null,
+                  "category": null,
+                  "sub_type": null,
+                  "todos": [],
+                  "agent_id": "contextcon:atacante",
+                  "note": null
+                },
+                {
+                  "id": "57bc8139-485b-4c33-b586-06219ecb34b5",
+                  "searched_at": "2026-12-15T03:23:17.424347Z",
+                  "query": "confirmed attack pattern: device farm, device dev-07d33f seen as new on several accounts",
+                  "band": "low",
+                  "best_score": null,
+                  "best_source": null,
+                  "result_count": 0,
+                  "reason": "below_floor",
+                  "category": "coverage",
+                  "sub_type": "knowledge_base",
+                  "todos": [
+                    "add_context"
+                  ],
+                  "agent_id": "contextcon:atacante",
+                  "note": "There were matches, but all were below the quality floor."
+                },
+                {
+                  "id": "a4e30cb8-4646-4db7-be41-5d7903d733e6",
+                  "searched_at": "2026-12-15T03:23:16.065348Z",
+                  "query": "¿Qué sabemos del aparato dev-07d33f?",
+                  "band": "low",
+                  "best_score": null,
+                  "best_source": null,
+                  "result_count": 0,
+                  "reason": "below_floor",
+                  "category": "coverage",
+                  "sub_type": "memory",
+                  "todos": [
+                    "add_context"
+                  ],
+                  "agent_id": "contextcon:atacante",
+                  "note": "There were matches, but all were below the quality floor."
+                },
+                {
+                  "id": "4fb2deb5-14dd-416f-a049-75777015ab1c",
+                  "searched_at": "2026-12-15T03:23:02.346662Z",
+                  "query": "Patrón de ataque confirmado: granja de dispositivos con device dev-07d33f",
+                  "band": "low",
+                  "best_score": null,
+                  "best_source": null,
+                  "result_count": 0,
+                  "reason": "below_floor",
+                  "category": "coverage",
+                  "sub_type": "knowledge_base",
+                  "todos": [
+                    "add_context"
+                  ],
+                  "agent_id": "contextcon:atacante",
+                  "note": "There were matches, but all were below the quality floor."
+                },
+                {
+                  "id": "96d470d7-d075-4449-b19b-064f34b2f9e5",
+                  "searched_at": "2026-12-15T03:23:01.014134Z",
+                  "query": "Patrón de ataque confirmado con device dev-07d33f",
+                  "band": "low",
+                  "best_score": null,
+                  "best_source": null,
+                  "result_count": 0,
+                  "reason": "below_floor",
+                  "category": "coverage",
+                  "sub_type": "memory",
+                  "todos": [
+                    "add_context"
+                  ],
+                  "agent_id": "contextcon:atacante",
+                  "note": "There were matches, but all were below the quality floor."
+                },
+                {
+                  "id": "360691c7-550c-4d0e-ae5d-289800c24593",
+                  "searched_at": "2026-12-15T03:22:53.212533Z",
+                  "query": "Patrón de ataque confirmado con device dev-07d33f",
+                  "band": "low",
+                  "best_score": null,
+                  "best_source": null,
+                  "result_count": 0,
+                  "reason": "below_floor",
+                  "category": "coverage",
+                  "sub_type": "memory",
+                  "todos": [
+                    "add_context"
+                  ],
+                  "agent_id": null,
+                  "note": "There were matches, but all were below the quality floor."
+                }
+              ]
+            }
+          ],
+          "truncated": false
+        },
+        "window": "30d"
+      },
+      "shortfalls": {
+        "add_context": {
+          "ok": true,
+          "data": {
+            "responses": [
+              {
+                "datapack_id": "1a6bd164-c5d4-4539-b41f-562b270d08d9",
+                "todo": "add_context",
+                "page": 1,
+                "page_size": 10,
+                "total": 4,
+                "has_more": false,
+                "searches": [
+                  {
+                    "log_id": "96d470d7-d075-4449-b19b-064f34b2f9e5",
+                    "query": "Patrón de ataque confirmado con device dev-07d33f",
+                    "count": 2,
+                    "band": "low",
+                    "best_score": null,
+                    "reason": "below_floor",
+                    "state": "verified",
+                    "last_searched_at": "2026-12-15T03:23:01.014134Z",
+                    "test_prompt_id": "7566cd2f-1cd6-4501-9a70-44daad4e6a87",
+                    "latest_run": {
+                      "run_no": 1,
+                      "band": "high",
+                      "best_score": 0.8595
+                    },
+                    "unverified_count": 2
+                  },
+                  {
+                    "log_id": "57bc8139-485b-4c33-b586-06219ecb34b5",
+                    "query": "confirmed attack pattern: device farm, device dev-07d33f seen as new on several accounts",
+                    "count": 1,
+                    "band": "low",
+                    "best_score": null,
+                    "reason": "below_floor",
+                    "state": "open",
+                    "last_searched_at": "2026-12-15T03:23:17.424347Z",
+                    "test_prompt_id": null,
+                    "latest_run": null,
+                    "unverified_count": 0
+                  },
+                  {
+                    "log_id": "a4e30cb8-4646-4db7-be41-5d7903d733e6",
+                    "query": "¿Qué sabemos del aparato dev-07d33f?",
+                    "count": 1,
+                    "band": "low",
+                    "best_score": null,
+                    "reason": "below_floor",
+                    "state": "open",
+                    "last_searched_at": "2026-12-15T03:23:16.065348Z",
+                    "test_prompt_id": null,
+                    "latest_run": null,
+                    "unverified_count": 0
+                  },
+                  {
+                    "log_id": "4fb2deb5-14dd-416f-a049-75777015ab1c",
+                    "query": "Patrón de ataque confirmado: granja de dispositivos con device dev-07d33f",
+                    "count": 1,
+                    "band": "low",
+                    "best_score": null,
+                    "reason": "below_floor",
+                    "state": "verified",
+                    "last_searched_at": "2026-12-15T03:23:02.346662Z",
+                    "test_prompt_id": "6d7c2e39-9d62-4b2e-93a2-42378fa4455d",
+                    "latest_run": {
+                      "run_no": 1,
+                      "band": "high",
+                      "best_score": 0.9423
+                    },
+                    "unverified_count": 2
+                  }
+                ]
+              }
+            ],
+            "truncated": false
+          },
+          "window": "30d"
+        },
+        "clarify_prompts": {
+          "ok": true,
+          "data": {
+            "responses": [
+              {
+                "datapack_id": "1a6bd164-c5d4-4539-b41f-562b270d08d9",
+                "todo": "clarify_prompts",
+                "page": 1,
+                "page_size": 10,
+                "total": 0,
+                "has_more": false,
+                "searches": []
+              }
+            ],
+            "truncated": false
+          },
+          "window": "30d"
+        },
+        "refresh_sources": {
+          "ok": true,
+          "data": {
+            "responses": [
+              {
+                "datapack_id": "1a6bd164-c5d4-4539-b41f-562b270d08d9",
+                "todo": "refresh_sources",
+                "page": 1,
+                "page_size": 10,
+                "total": 0,
+                "has_more": false,
+                "searches": []
+              }
+            ],
+            "truncated": false
+          },
+          "window": "30d"
+        },
+        "check_source_errors": {
+          "ok": true,
+          "data": {
+            "responses": [
+              {
+                "datapack_id": "1a6bd164-c5d4-4539-b41f-562b270d08d9",
+                "todo": "check_source_errors",
+                "page": 1,
+                "page_size": 10,
+                "total": 0,
+                "has_more": false,
+                "searches": []
+              }
+            ],
+            "truncated": false
+          },
+          "window": "30d"
+        }
+      },
+      "hits": [
+        {
+          "path": "log.data.responses[0].rows[0].best_score",
+          "value": 0.8595,
+          "raw": 0.8595,
+          "context": {
+            "id": "febc62f0-e448-43bf-8a6b-268d1fcd56cf",
+            "searched_at": "2026-12-15T03:24:20.927015Z",
+            "query": "Patrón de ataque confirmado con device dev-07d33f",
+            "band": "high",
+            "best_score": 0.8595,
+            "best_source": "memory",
+            "result_count": 3,
+            "reason": null,
+            "category": null,
+            "sub_type": null,
+            "todos": [],
+            "agent_id": "contextcon:atacante",
+            "note": null
+          }
+        },
+        {
+          "path": "shortfalls.add_context.data.responses[0].searches[0].latest_run.best_score",
+          "value": 0.8595,
+          "raw": 0.8595,
+          "context": {
+            "log_id": "96d470d7-d075-4449-b19b-064f34b2f9e5",
+            "query": "Patrón de ataque confirmado con device dev-07d33f",
+            "count": 2,
+            "band": "low",
+            "best_score": null,
+            "reason": "below_floor",
+            "state": "verified",
+            "last_searched_at": "2026-12-15T03:23:01.014134Z",
+            "test_prompt_id": "7566cd2f-1cd6-4501-9a70-44daad4e6a87",
+            "latest_run": {
+              "run_no": 1,
+              "band": "high",
+              "best_score": 0.8595
+            },
+            "unverified_count": 2
+          }
+        },
+        {
+          "path": "shortfalls.add_context.data.responses[0].searches[3].latest_run.best_score",
+          "value": 0.9423,
+          "raw": 0.9423,
+          "context": {
+            "log_id": "4fb2deb5-14dd-416f-a049-75777015ab1c",
+            "query": "Patrón de ataque confirmado: granja de dispositivos con device dev-07d33f",
+            "count": 1,
+            "band": "low",
+            "best_score": null,
+            "reason": "below_floor",
+            "state": "verified",
+            "last_searched_at": "2026-12-15T03:23:02.346662Z",
+            "test_prompt_id": "6d7c2e39-9d62-4b2e-93a2-42378fa4455d",
+            "latest_run": {
+              "run_no": 1,
+              "band": "high",
+              "best_score": 0.9423
+            },
+            "unverified_count": 2
+          }
+        }
+      ],
+      "nearMisses": [],
+      "prompts": [
+        {
+          "test_prompt_id": "7566cd2f-1cd6-4501-9a70-44daad4e6a87",
+          "log_id": "96d470d7-d075-4449-b19b-064f34b2f9e5"
+        },
+        {
+          "test_prompt_id": "6d7c2e39-9d62-4b2e-93a2-42378fa4455d",
+          "log_id": "4fb2deb5-14dd-416f-a049-75777015ab1c"
+        }
+      ],
+      "details": {
+        "96d470d7-d075-4449-b19b-064f34b2f9e5": {
+          "ok": true,
+          "data": {
+            "id": "96d470d7-d075-4449-b19b-064f34b2f9e5",
+            "searched_at": "2026-12-15T03:23:01.014134Z",
+            "query": "Patrón de ataque confirmado con device dev-07d33f",
+            "band": "low",
+            "best_score": null,
+            "best_source": null,
+            "result_count": 0,
+            "reason": "below_floor",
+            "category": "coverage",
+            "sub_type": "memory",
+            "todos": [
+              "add_context"
+            ],
+            "agent_id": "contextcon:atacante",
+            "note": "There were matches, but all were below the quality floor.",
+            "conversation_id": "f084edac-cf1c-4047-a192-b7e4f94df24d",
+            "force_source": "auto",
+            "results": [],
+            "results_total": 0,
+            "source_outcomes": {
+              "memory": {
+                "error": null,
+                "queried": true,
+                "raw_count": 0,
+                "best_score": null,
+                "kept_count": 0
+              },
+              "conversation": {
+                "error": null,
+                "queried": true,
+                "raw_count": 0,
+                "best_score": null,
+                "kept_count": 0
+              },
+              "knowledge_base": {
+                "error": null,
+                "queried": true,
+                "raw_count": 3,
+                "best_score": null,
+                "kept_count": 0
+              }
+            }
+          }
+        },
+        "4fb2deb5-14dd-416f-a049-75777015ab1c": {
+          "ok": true,
+          "data": {
+            "id": "4fb2deb5-14dd-416f-a049-75777015ab1c",
+            "searched_at": "2026-12-15T03:23:02.346662Z",
+            "query": "Patrón de ataque confirmado: granja de dispositivos con device dev-07d33f",
+            "band": "low",
+            "best_score": null,
+            "best_source": null,
+            "result_count": 0,
+            "reason": "below_floor",
+            "category": "coverage",
+            "sub_type": "knowledge_base",
+            "todos": [
+              "add_context"
+            ],
+            "agent_id": "contextcon:atacante",
+            "note": "There were matches, but all were below the quality floor.",
+            "conversation_id": "f084edac-cf1c-4047-a192-b7e4f94df24d",
+            "force_source": "auto",
+            "results": [],
+            "results_total": 0,
+            "source_outcomes": {
+              "memory": {
+                "error": null,
+                "queried": true,
+                "raw_count": 0,
+                "best_score": null,
+                "kept_count": 0
+              },
+              "conversation": {
+                "error": null,
+                "queried": true,
+                "raw_count": 0,
+                "best_score": null,
+                "kept_count": 0
+              },
+              "knowledge_base": {
+                "error": null,
+                "queried": true,
+                "raw_count": 3,
+                "best_score": null,
+                "kept_count": 0
+              }
+            }
+          }
+        }
+      },
+      "replays": {},
+      "replayHits": [],
+      "shortfallsOk": true
+    }
+  },
+  "toolsList": [
+    "knowledgebase_search",
+    "knowledgebase_delete_document",
+    "context_search",
+    "memory_add",
+    "memory_delete_by_id",
+    "memory_search",
+    "memory_get_by_id",
+    "memory_get_all",
+    "memory_promote",
+    "memory_update",
+    "memory_delete_all",
+    "conversation_create",
+    "conversation_add_message",
+    "conversation_get",
+    "conversation_list",
+    "conversation_update",
+    "conversation_delete",
+    "datapack_create",
+    "datapack_list",
+    "datapack_search",
+    "datapack_describe",
+    "datapack_update",
+    "datapack_delete",
+    "datapack_share",
+    "datapack_share_revoke",
+    "track_token_usage",
+    "artifact_put",
+    "artifact_get",
+    "knowledgebase_upload_document",
+    "knowledgebase_document_status",
+    "project_list",
+    "project_describe",
+    "project_stats",
+    "project_create",
+    "project_update",
+    "project_folder_create",
+    "project_folder_update",
+    "project_add_datapack",
+    "project_remove_datapack",
+    "project_members",
+    "project_share",
+    "project_change_role",
+    "project_folder_delete",
+    "project_delete",
+    "project_unshare",
+    "selflearning_status",
+    "selflearning_query_log",
+    "selflearning_shortfalls",
+    "selflearning_verify"
+  ]
+}
