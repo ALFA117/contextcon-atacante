@@ -274,4 +274,4 @@ pnpm verify:meko               # reads it all back from Meko
 - **Phones.** The graph becomes a list, because the drawing did not fit legibly; every touch target is 44 px or more and no text is under 12 px.
 - **Dark mode.** It follows the system setting (lime on black), with contrast tests in CI.
 
-Design notes (in Spanish): [docs/notas-de-diseno.md](docs/notas-de-diseno.md). Built by Edgar López ([ALFA117](https://github.com/ALFA117)).
+Design notes (in Spanish): [docs/notas-de-diseno.md](docs/notas-de-diseno.md). Built by ALFA, Mongli DAO ([ALFA117](https://github.com/ALFA117)).

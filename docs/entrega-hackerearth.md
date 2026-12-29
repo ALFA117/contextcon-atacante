@@ -117,7 +117,7 @@ TypeScript, Next.js 16 (App Router), React 19, Tailwind CSS 4, Motion, Vitest, P
 
 ## Team
 ```
-Edgar López (ALFA117) · solo developer
+ALFA, Mongli DAO · solo developer
 ```
 
 ---

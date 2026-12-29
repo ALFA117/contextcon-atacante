@@ -82,7 +82,7 @@ const es = {
     walk: "Recorridos de decisiones",
   },
   footer: {
-    by: "Hecho por Edgar López (ALFA117) para ContextCon, reto 3: Remember the Attacker.",
+    by: "Hecho por ALFA, Mongli DAO, para ContextCon, reto 3: Remember the Attacker.",
     materials: "Materiales",
   },
 };
@@ -168,7 +168,7 @@ const en: HomeDict = {
     walk: "Decision walkthroughs",
   },
   footer: {
-    by: "Made by Edgar López (ALFA117) for ContextCon, challenge 3: Remember the Attacker.",
+    by: "Made by ALFA, Mongli DAO, for ContextCon, challenge 3: Remember the Attacker.",
     materials: "Materials",
   },
 };

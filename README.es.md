@@ -274,4 +274,4 @@ pnpm verify:meko               # lo lee todo de vuelta desde Meko
 - **Celular:** el grafo se muestra como lista porque el dibujo no cabía legible; todo lo táctil mide 44 px o más y nada mide menos de 12 px.
 - **Modo oscuro:** sigue la preferencia del sistema (lima sobre negro), con pruebas de contraste en CI.
 
-Diseño, paleta y prueba en el celular: [docs/notas-de-diseno.md](docs/notas-de-diseno.md). Hecho por Edgar López ([ALFA117](https://github.com/ALFA117)).
+Diseño, paleta y prueba en el celular: [docs/notas-de-diseno.md](docs/notas-de-diseno.md). Hecho por ALFA, Mongli DAO ([ALFA117](https://github.com/ALFA117)).
