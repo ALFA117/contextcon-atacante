@@ -28,7 +28,9 @@
   --mark-face: #d6f25c;
   --wall: #bdb9b2;
   --veil: rgb(226 223 216 / 0.62);
-  --shadow: 0 1px 2px rgb(52 47 38 / 0.06), 0 18px 40px -22px rgb(52 47 38 / 0.28);
+  --shadow-edge: 0 0 #0000;
+  --shadow-drop: 0 18px 40px -22px rgb(52 47 38 / 0.28);
+  --shadow: 0 1px 2px rgb(52 47 38 / 0.06), var(--shadow-drop);
   --shine: rgb(255 255 255 / 0.85);
   /* Resorte (rigidez 500, amortiguación 26) para lo que se presiona: se hunde y regresa con un rebote mínimo. */
   --spring: linear(0, 0.21, 0.55, 0.82, 0.97, 1.03, 1.04, 1.03, 1.01, 1);
@@ -54,7 +56,9 @@
     --mark-face: #121312;
     --wall: #222322;
     --veil: rgb(24 25 24 / 0.5);
-    --shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 18px 40px -22px rgb(0 0 0 / 0.8);
+    --shadow-drop: 0 18px 40px -22px rgb(0 0 0 / 0.8);
+    --shadow-edge: inset 0 1px 0 rgb(255 255 255 / 0.05);
+    --shadow: var(--shadow-edge), var(--shadow-drop);
     --shine: rgb(255 255 255 / 0.1);
   }
 }
@@ -107,7 +111,12 @@ body {
 .section { padding-block: 64px; }
 @media (min-width: 1024px) { .section { padding-block: 72px; } }
 /* Tarjeta: superficie clara que se levanta del piso con luz, no con contorno. */
-.panel { border-radius: var(--radius-panel); background: var(--paper); box-shadow: var(--shadow); }
+.panel { position: relative; border-radius: var(--radius-panel); background: var(--paper); box-shadow: var(--shadow-edge); }
+/* La sombra solo se nota en la orilla de abajo, así que se dibuja en una franja corta. En la tarjeta completa, Safari la volvía a
+   calcular entera con cada cambio de alto: en «Intenta robar», medio segundo por cuadro en iPhone. */
+.panel:not(.overflow-hidden)::after { content: ""; position: absolute; inset: auto 0 0; height: min(100%, 120px); border-radius: inherit; box-shadow: var(--shadow-drop); pointer-events: none; }
+/* Las que recortan su foto no pueden sacar la franja, pero tampoco cambian de tamaño. */
+.panel.overflow-hidden { box-shadow: var(--shadow); }
 /* Escena: las fotos del orangután, a lo ancho y con las esquinas de la marca. */
 .scene { position: relative; isolation: isolate; overflow: hidden; border-radius: 28px; margin-inline: auto; width: calc(100% - 16px); max-width: 1760px; }
 @media (min-width: 640px) { .scene { width: calc(100% - 32px); } }
