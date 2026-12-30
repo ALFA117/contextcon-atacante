@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowRight, Ban, Check, Database, Eye, Search, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { Outcome } from "@/components/outcome";
+import { Photo } from "./scene-image";
 import { SiteNav } from "@/components/site-nav";
 import { buttonClass } from "@/components/button-class";
 import { money } from "@/lib/format";
@@ -37,22 +38,31 @@ export async function HowPage({ lang }: { lang: Lang }) {
       </a>
       <SiteNav lang={lang} page="how" otherHref={other} />
       <main id="contenido" tabIndex={-1} className="outline-none">
-        <section aria-labelledby="como-titulo" className="wrap pt-12 pb-16 lg:pt-20 lg:pb-24">
-          <h1 id="como-titulo" className="h1 max-w-[20ch]">
-            {h.h1}
-          </h1>
-          <p className="lead mt-5 max-w-[56ch]">{h.lead}</p>
-          <Diagram h={h} />
+        <section aria-labelledby="como-titulo" className="pb-12">
+          <div className="wrap grid items-center gap-x-12 gap-y-8 pt-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:pt-6">
+            <div>
+              <h1 id="como-titulo" className="h1 h1-hero">
+                {h.h1}
+              </h1>
+              <p className="lead mt-5 max-w-[40ch] lg:mt-7">{h.lead}</p>
+            </div>
+            <div className="aspect-[9/7] overflow-hidden rounded-[28px]">
+              <Photo name="tejedor" width={1152} height={896} first />
+            </div>
+          </div>
+          <div className="wrap">
+            <Diagram h={h} />
+          </div>
         </section>
 
-        <section aria-labelledby="pasos-titulo" className="section border-t border-line">
+        <section aria-labelledby="pasos-titulo" className="section">
           <div className="wrap">
             <h2 id="pasos-titulo" className="h2">
               {h.stepsTitle}
             </h2>
-            <ol className="mt-12 grid gap-x-16 gap-y-12 md:grid-cols-2">
+            <ol className="mt-10 grid gap-5 md:grid-cols-2">
               {h.steps.map((s, i) => (
-                <li key={s.t} className="grid grid-cols-[auto_1fr] gap-x-5">
+                <li key={s.t} className="panel grid grid-cols-[auto_1fr] gap-x-4 p-5 sm:gap-x-5 sm:p-7">
                   <span aria-hidden className="grid size-11 place-items-center rounded-full bg-brand text-[18px] font-bold text-paper">
                     {i + 1}
                   </span>
@@ -67,7 +77,7 @@ export async function HowPage({ lang }: { lang: Lang }) {
           </div>
         </section>
 
-        <section id="caso" aria-labelledby="caso-titulo" className="section bg-surface">
+        <section id="caso" aria-labelledby="caso-titulo" className="section">
           <div className="wrap">
             <h2 id="caso-titulo" className="h2 max-w-[26ch]">
               {h.caseTitle}
@@ -107,7 +117,7 @@ export async function HowPage({ lang }: { lang: Lang }) {
             </h2>
             <dl className="mt-10 grid gap-8 md:grid-cols-3">
               {h.points.map((p) => (
-                <div key={p.p} className="border-t-2 border-ink pt-5">
+                <div key={p.p} className="panel p-5 sm:p-7">
                   <dt className="flex items-baseline gap-3">
                     <span className="fig-1">{p.p}</span>
                     <span className="font-semibold">{p.t}</span>
@@ -128,8 +138,10 @@ export async function HowPage({ lang }: { lang: Lang }) {
           </div>
         </section>
 
-        <section aria-labelledby="cta-titulo" className="section border-t border-line bg-brand-wash">
-          <div className="wrap flex flex-col items-start gap-6">
+        <section aria-labelledby="cta-titulo" className="section">
+          <div className="wrap">
+            <div className="grid overflow-hidden rounded-[28px] bg-paper shadow-(--shadow) lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+            <div className="flex flex-col items-start justify-center gap-6 p-6 sm:p-10 lg:p-14">
             <h2 id="cta-titulo" className="h2 max-w-[24ch]">
               {h.ctaTitle}
             </h2>
@@ -143,6 +155,11 @@ export async function HowPage({ lang }: { lang: Lang }) {
               </a>
             </div>
             <p className="small max-w-[64ch]">{h.honesty}</p>
+            </div>
+            <div className="max-lg:order-first max-lg:aspect-[16/9]">
+              <Photo name="retrato" width={1024} height={1024} className="object-[50%_30%]" />
+            </div>
+            </div>
           </div>
         </section>
       </main>

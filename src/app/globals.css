@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ─── Mou Memory ───────────────────────────────────────────────────────────────
-   Negro y lima. Negro = marca, botones y lo que la memoria detuvo; lima = resaltado de lo que
+   Estudio, negro y lima. El fondo es el piso de piedra de las fotos y las tarjetas se levantan de él. Negro = marca, botones y lo que la memoria detuvo; lima = resaltado de lo que
    hizo la memoria ($0, «Recordado de Meko»); rojo = atacante o dinero robado; ámbar = alerta.
    Letra: cinco tamaños (.h1 .h2 .h3 .lead y cuerpo) y dos cifras (.fig-1 .fig-2).
    Botones: tres niveles (primary, secondary, ghost) en components/ui.tsx.
@@ -9,24 +9,28 @@
    sobre lima siempre es oscuro (--on-soft). */
 :root {
   color-scheme: light dark;
+  --base: #e9e8e3; /* el piso del estudio: el fondo de la página */
   --paper: #ffffff;
-  --surface: #f4f5f1;
-  --line: #dcdfd5;
+  --surface: #f3f3ef;
+  --line: #dbdad3;
   --line-strong: #83877a;
   --ink: #15170f;
   --ink-2: #51554a;
   --brand: #15170f;
   --brand-strong: #3a3e30;
   --brand-soft: #d6f25c;
-  --brand-wash: #f3fbd2;
   --bad: #c42a1a;
   --bad-soft: #fbe8e4;
   --warn: #875000;
   --warn-soft: #fcf0d9;
   --on-soft: #15170f;
   --dot: #bcc0b2;
-  --mesh: #6f7466;
-  --mesh-keep: 0.36; /* cuánto queda de la malla debajo del texto: medido para no bajar de 4.5:1 */
+  --mark-face: #d6f25c;
+  --wall: #bdb9b2;
+  --veil: rgb(226 223 216 / 0.62);
+  --shadow-edge: 0 0 #0000;
+  --shadow-drop: 0 18px 40px -22px rgb(52 47 38 / 0.28);
+  --shadow: 0 1px 2px rgb(52 47 38 / 0.06), var(--shadow-drop);
   --shine: rgb(255 255 255 / 0.85);
   /* Resorte (rigidez 500, amortiguación 26) para lo que se presiona: se hunde y regresa con un rebote mínimo. */
   --spring: linear(0, 0.21, 0.55, 0.82, 0.97, 1.03, 1.04, 1.03, 1.01, 1);
@@ -34,28 +38,33 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #111310;
-    --surface: #1a1d17;
-    --line: #2f332a;
+    --base: #121312;
+    --paper: #1c1e1b;
+    --surface: #272a25;
+    --line: #363a32;
     --line-strong: #767b6c;
     --ink: #eef0e8;
     --ink-2: #a9ae9f;
     --brand: #d6f25c;
     --brand-strong: #e4f78f;
     --brand-soft: #d6f25c;
-    --brand-wash: #181d0c;
     --bad: #ff7262;
     --bad-soft: #3a1611;
     --warn: #f2b84f;
     --warn-soft: #33260e;
     --dot: #4b5044;
-    --mesh: #8b917f;
-    --mesh-keep: 0.2;
+    --mark-face: #121312;
+    --wall: #222322;
+    --veil: rgb(24 25 24 / 0.5);
+    --shadow-drop: 0 18px 40px -22px rgb(0 0 0 / 0.8);
+    --shadow-edge: inset 0 1px 0 rgb(255 255 255 / 0.05);
+    --shadow: var(--shadow-edge), var(--shadow-drop);
     --shine: rgb(255 255 255 / 0.1);
   }
 }
 
 @theme inline {
+  --color-base: var(--base);
   --color-paper: var(--paper);
   --color-surface: var(--surface);
   --color-line: var(--line);
@@ -65,7 +74,6 @@
   --color-brand: var(--brand);
   --color-brand-strong: var(--brand-strong);
   --color-brand-soft: var(--brand-soft);
-  --color-brand-wash: var(--brand-wash);
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
   --color-warn: var(--warn);
@@ -73,26 +81,26 @@
   --color-on-soft: var(--on-soft);
   --font-sans: var(--font-schibsted);
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --radius-control: 8px;
-  --radius-panel: 14px;
+  --radius-control: 12px;
+  --radius-panel: 24px;
 }
 
-html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
 body {
-  background: var(--paper);
+  background: var(--base);
   color: var(--ink);
   font-family: var(--font-schibsted), system-ui, sans-serif;
   font-size: 17px;
   line-height: 1.55;
   min-height: 100dvh;
-  isolation: isolate; /* el fondo 3D (z-index negativo) queda encima del papel y debajo de todo lo demás */
   -webkit-tap-highlight-color: transparent;
 }
 
 @layer components {
 .h1 { font-size: clamp(2.375rem, 3.7vw, 3.35rem); font-weight: 700; letter-spacing: -0.032em; line-height: 1.07; text-wrap: balance; }
-.h1-hero { font-size: clamp(2.375rem, 4vw, 3.6rem); font-weight: 750; letter-spacing: -0.038em; line-height: 1.08; }
-.h2 { font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 700; letter-spacing: -0.024em; line-height: 1.12; text-wrap: balance; }
+.h1-hero { font-size: clamp(1.75rem, 9.2vw, 2.375rem); font-weight: 800; letter-spacing: -0.038em; line-height: 1.03; }
+@media (min-width: 640px) { .h1-hero { font-size: clamp(2.375rem, 3.75vw, 3.75rem); } }
+.h2 { font-size: clamp(2rem, 3.6vw, 3.125rem); font-weight: 750; letter-spacing: -0.036em; line-height: 1.06; text-wrap: balance; }
 .h3 { font-size: 1.25rem; font-weight: 650; letter-spacing: -0.01em; line-height: 1.3; }
 .lead { font-size: clamp(1.125rem, 1.4vw, 1.25rem); line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
 .small { font-size: 15px; line-height: 1.45; color: var(--ink-2); }
@@ -101,8 +109,40 @@ body {
 .wrap { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: 20px; }
 @media (min-width: 640px) { .wrap { padding-inline: 32px; } }
 .section { padding-block: 64px; }
-@media (min-width: 1024px) { .section { padding-block: 104px; } }
-.panel { border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--paper); }
+@media (min-width: 1024px) { .section { padding-block: 72px; } }
+/* Tarjeta: superficie clara que se levanta del piso con luz, no con contorno. */
+.panel { position: relative; border-radius: var(--radius-panel); background: var(--paper); box-shadow: var(--shadow-edge); }
+/* La sombra solo se nota en la orilla de abajo, así que se dibuja en una franja corta. En la tarjeta completa, Safari la volvía a
+   calcular entera con cada cambio de alto: en «Intenta robar», medio segundo por cuadro en iPhone. */
+.panel:not(.overflow-hidden)::after { content: ""; position: absolute; inset: auto 0 0; height: min(100%, 120px); border-radius: inherit; box-shadow: var(--shadow-drop); pointer-events: none; }
+/* Las que recortan su foto no pueden sacar la franja, pero tampoco cambian de tamaño. */
+.panel.overflow-hidden { box-shadow: var(--shadow); }
+/* Escena: las fotos del orangután, a lo ancho y con las esquinas de la marca. */
+.scene { position: relative; isolation: isolate; overflow: hidden; border-radius: 28px; margin-inline: auto; width: calc(100% - 16px); max-width: 1760px; }
+@media (min-width: 640px) { .scene { width: calc(100% - 32px); } }
+.scene-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 100%; }
+/* Bloque lima: es lima en los dos modos, así que adentro mandan los colores del modo claro. */
+.en-lima { background: var(--brand-soft); color: var(--on-soft); --ink: #15170f; --ink-2: #3a3e30; --brand: #15170f; --brand-strong: #3a3e30; --paper: #ffffff; --surface: #f3f3ef; --line-strong: #15170f; }
+.scene-hero { background: var(--wall); min-height: clamp(600px, calc(100svh - 180px), 820px); }
+/* La escena se corre a la derecha para que la mano no toque el texto. */
+@media (min-width: 1024px) {
+  .scene-img { width: 108%; max-width: none; object-position: 50% 100%; }
+  /* Aclara el muro detrás del texto: el contraste se midió línea por línea. */
+  .scene-veil { position: absolute; inset: 0; background: linear-gradient(90deg, var(--veil) 18%, transparent 52%); mask-image: linear-gradient(#000 66%, transparent 82%); }
+}
+/* En celular y tableta el texto va arriba y la foto abajo, con la orilla fundida en el color del muro. */
+@media (max-width: 1023px) {
+  .scene-hero { min-height: 0; padding-bottom: 50vw; }
+  .scene-img { inset: auto 0 0; height: auto; aspect-ratio: 1600 / 896; mask-image: linear-gradient(transparent, #000 26%); }
+}
+@media (max-width: 639px) {
+  .scene-hero { padding-bottom: 80vw; }
+  .scene-img { aspect-ratio: 900 / 802; }
+}
+/* La escena sin memoria está debajo; la de la memoria aparece encima cuando se prende. */
+.scene-lit { transition: opacity 900ms cubic-bezier(0.35, 0.1, 0.3, 1); }
+.scene-lit[data-on="false"] { opacity: 0; }
+/* En modo oscuro las fotos de detalle bajan la luz para no deslumbrar. */
 .link { display: inline-flex; min-height: 44px; align-items: center; font-weight: 600; color: var(--brand); text-underline-offset: 4px; }
 .link { text-decoration: underline; text-decoration-color: var(--line-strong); }
 .link:hover { text-decoration-color: currentColor; }
@@ -115,15 +155,16 @@ body {
 @media (hover: hover) { .lift:hover { translate: 0 -3px; } }
 /* Palabra del título marcada en lima: es lo que hace la memoria, y se marca cuando la memoria se prende. */
 .marca { position: relative; display: inline-block; margin-right: 0.05em; white-space: nowrap; }
+@media (min-width: 1024px) { .marca { margin-left: 0.07em; } }
 .marca::after { content: attr(data-t) / ""; position: absolute; inset: -0.01em -0.11em -0.07em; padding: 0.01em 0.11em 0.07em; border-radius: 0.14em; background: var(--brand-soft); color: var(--on-soft); clip-path: inset(0.07em 100% 0 0 round 0.14em); transition: clip-path 620ms cubic-bezier(0.35, 0.1, 0.3, 1); }
 /* Arriba empieza un poco más abajo, para no tapar la cola de la «g» del renglón anterior. */
 .marca[data-on="true"]::after { clip-path: inset(0.07em 0 0 0 round 0.14em); }
 /* Entrada de la portada: solo posición, nunca invisible, para que se lea desde el primer cuadro. */
-.small.sube { text-wrap: balance; }
 /* Alto contraste del sistema: ahí los fondos desaparecen, así que el estado se marca con contornos y colores del sistema. */
 @media (forced-colors: active) {
   [role="radio"][aria-checked="true"]:not(:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }
   [role="switch"] > span { outline: 1px solid ButtonText; }
+  .panel, .en-lima, .rounded-panel, .bg-paper { outline: 1px solid CanvasText; outline-offset: -1px; }
   [data-knob], [data-aqui] { forced-color-adjust: none; background: Highlight; }
 }
 .sube { animation: sube 520ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
@@ -138,9 +179,10 @@ body {
 :where(a, button, summary, [role="slider"], [tabindex]):focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 3px;
-  border-radius: 4px;
 }
 ::selection { background: var(--brand-soft); color: var(--on-soft); }
+/* Sobre lima la selección normal no se vería: se invierte. */
+:is(.en-lima, .bg-brand-soft, .memo)::selection, :is(.en-lima, .bg-brand-soft, .memo) :not(.panel, .panel *)::selection { background: var(--on-soft); color: var(--brand-soft); }
 
 .skip-link {
   position: fixed; left: 16px; top: -80px; z-index: 100;

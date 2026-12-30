@@ -39,7 +39,7 @@ export function Attacks({ t, data, iso, sha, cursor }: { t: Dict; data: PanelDat
     if (alert) return { text: t.attacks.alert, notes: [t.attacks.atEvent(alert.seq, total)], tone: "warn", icon: <TriangleAlert className={icon} strokeWidth={SW} aria-hidden /> };
     return { text: t.attacks.unseen, tone: "plain", icon: <EyeOff className={icon} strokeWidth={SW} aria-hidden /> };
   };
-  const cols = "lg:grid-cols-[280px_1fr_200px_200px] lg:items-center";
+  const cols = "lg:grid-cols-[260px_1fr_190px_190px] lg:items-center";
   // Dos grupos: los que también frenan los agentes solos y los que solo frena la memoria compartida (y, si hubiera, los que nadie frena a tiempo).
   const inTime = (r: PanelData["isolated"], a: Attack) => r.metrics.attacks.find((x) => x.id === a.id)?.blockedBeforeDamage ?? false;
   const groups = [

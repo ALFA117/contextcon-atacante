@@ -40,11 +40,14 @@ export function MagneticLink({ href, className = "", wrapClassName = "", childre
     addEventListener("pointermove", onMove, { passive: true });
     document.documentElement.addEventListener("pointerleave", rest);
     addEventListener("blur", rest);
+    // Al bajar la página el botón se aleja del cursor sin que el cursor se mueva: vuelve a su lugar.
+    addEventListener("scroll", rest, { passive: true });
     return () => {
       rest();
       removeEventListener("pointermove", onMove);
       document.documentElement.removeEventListener("pointerleave", rest);
       removeEventListener("blur", rest);
+      removeEventListener("scroll", rest);
     };
   }, [reduced, tx, ty, lx, ly]);
   return (

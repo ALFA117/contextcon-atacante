@@ -14,7 +14,7 @@ export default function NotFound() {
     <RootHtml lang="es">
       <div className="flex min-h-dvh flex-col">
         <header className="border-b border-line">
-          <div className="wrap flex h-16 items-center">
+          <div className="wrap flex h-[72px] items-center">
             <Link href="/" className="flex min-h-11 items-center" aria-label="Mou Memory, inicio">
               <Logo />
             </Link>

@@ -18,7 +18,7 @@ export async function TrySection({ lang }: { lang: Lang }) {
   const t = TRY[lang];
   const runs = await plannedRuns();
   return (
-    <section id="intenta" aria-labelledby="intenta-titulo" className="section border-t border-line bg-surface">
+    <section id="intenta" aria-labelledby="intenta-titulo" className="section">
       <div className="wrap">
         <h2 id="intenta-titulo" className="h2">
           {t.title}

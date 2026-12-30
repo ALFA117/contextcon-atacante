@@ -32,9 +32,9 @@ export function Side({ t, title, sub, tone, state, end, events, users, v, cursor
   const meko = tone === "meko";
 
   return (
-    <section aria-label={title} className="panel relative flex min-w-0 flex-col gap-6 overflow-hidden p-5 sm:p-7">
+    <section aria-label={title} className="panel flex min-w-0 flex-col gap-6 p-5 sm:p-7">
       <AnimatePresence>
-        {flash > 0 && <motion.span key={flash} aria-hidden className="pointer-events-none absolute inset-0 z-10 bg-bad" initial={{ opacity: 0.22 }} animate={{ opacity: 0 }} transition={{ duration: 0.8, ease: "easeOut" }} />}
+        {flash > 0 && <motion.span key={flash} aria-hidden className="pointer-events-none absolute inset-0 z-10 rounded-panel bg-bad" initial={{ opacity: 0.22 }} animate={{ opacity: 0 }} transition={{ duration: 0.8, ease: "easeOut" }} />}
       </AnimatePresence>
       <div>
         <h3 className={`h3 ${meko ? "text-brand" : ""}`}>{title}</h3>

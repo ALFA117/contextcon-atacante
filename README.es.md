@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/marca/elefante.svg" width="88" alt="Logo de Mou Memory: un elefante, porque nunca olvida"></p>
+<p align="center"><img src="docs/marca/orangutan.svg" width="88" alt="Logo de Mou Memory: la cara de un orangután que vigila"></p>
 <h1 align="center">Mou Memory</h1>
 
 **Agentes antifraude que comparten una memoria en Meko, para que un atacante paciente no se esconda entre sus ventanas de contexto.**
@@ -6,7 +6,7 @@ ContextCon · Reto 3, *Remember the Attacker* · [Read this in English](README.m
 
 ### ▶ [Demo en vivo](https://mou-memory.vercel.app): la repetición abre con el resultado final; abre cualquier decisión
 
-[![Portada de Mou Memory: $84,500 MXN robados con agentes solos contra $0 con memoria compartida en Meko](docs/capturas/portada-es.png)](https://mou-memory.vercel.app)
+[![Portada de Mou Memory: $84,500 MXN robados con agentes solos contra $0 con memoria compartida en Meko](docs/capturas/portada-es.jpg)](https://mou-memory.vercel.app)
 
 | Corrida real en Meko, semilla 42 (1,998 eventos, 5 ataques ocultos) | Agentes solos | Compartiendo memoria en Meko |
 |---|---|---|

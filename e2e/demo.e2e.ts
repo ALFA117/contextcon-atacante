@@ -333,9 +333,9 @@ test("un enlace a una sección que se pinta tarde lleva a ella", async ({ page }
   await expect(page.locator("#decisiones h2")).toBeInViewport();
 });
 
-/** La sección queda pegada bajo la barra (scroll-padding-top: 64px), no a medio camino. */
+/** La sección queda pegada bajo la barra (scroll-padding-top: 72px), no a medio camino. */
 async function expectAtTop(page: Page, selector: string) {
-  await expect.poll(() => page.locator(selector).evaluate((el) => Math.abs(el.getBoundingClientRect().top - 64) <= 8)).toBe(true);
+  await expect.poll(() => page.locator(selector).evaluate((el) => Math.abs(el.getBoundingClientRect().top - 72) <= 8)).toBe(true);
 }
 
 test("un enlace a la repetición la deja arriba, aunque al cargar solo estaba su esqueleto", async ({ page }) => {
@@ -447,7 +447,7 @@ for (const path of ["/", "/en", "/como-funciona", "/en/how-it-works"]) {
   test(`${path} en modo oscuro: contraste y sin fallas graves (axe)`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
     await page.goto(path);
-    await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(17, 19, 16)");
+    await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).toBe("rgb(18, 19, 18)");
     if (path === "/" || path === "/en") await expect(page.locator("#decisiones article").locator("xpath=..")).toHaveCSS("opacity", "1");
     const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
     const serious = r.violations.filter((v) => v.impact === "serious" || v.impact === "critical");

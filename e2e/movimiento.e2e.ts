@@ -1,31 +1,46 @@
 import { expect, test, type Page } from "@playwright/test";
 
-/* Las animaciones no pueden estorbar: el fondo no tapa clics, nada queda escondido y con «reducir movimiento» todo está quieto. */
-const frame = (page: Page) => page.locator("[data-ambient]").evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+/* Las animaciones no pueden estorbar: la escena no tapa clics, nada queda escondido y con «reducir movimiento» todo está quieto. */
+const lit = (page: Page) => page.locator("#inicio .scene-lit");
 
-test("el fondo se mueve, no recibe clics y es decorativo", async ({ page }) => {
+test("la escena sigue al interruptor y es decorativa", async ({ page }) => {
   await page.goto("/");
-  const bg = page.locator("[data-ambient]");
-  await expect(bg).toHaveAttribute("aria-hidden", "true");
-  await expect(bg).toHaveCSS("pointer-events", "none");
-  const before = await frame(page);
-  await expect.poll(async () => (await frame(page)) !== before).toBe(true);
+  const hero = page.locator("#inicio");
+  await expect(lit(page)).toHaveAttribute("aria-hidden", "true");
+  for (const img of await hero.locator("img").all()) await expect(img).toHaveAttribute("alt", "");
+  await hero.getByRole("radio", { name: "Con Meko" }).click();
+  await expect(lit(page)).toHaveCSS("opacity", "1");
+  await hero.getByRole("radio", { name: "Agentes solos" }).click();
+  await expect(lit(page)).toHaveCSS("opacity", "0");
 });
 
-test("con «reducir movimiento» el fondo es una imagen fija y el título ya está marcado", async ({ page }) => {
+test("las fotos del sitio cargan, de día y de noche", async ({ page }) => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    for (const path of ["/", "/como-funciona"]) {
+      await page.goto(path);
+      const photos = page.locator("main picture img");
+      expect(await photos.count()).toBeGreaterThan(0);
+      for (const img of await photos.all()) {
+        await img.scrollIntoViewIfNeeded();
+        await expect.poll(() => img.evaluate((e) => (e as HTMLImageElement).naturalWidth)).toBeGreaterThan(400);
+      }
+      const file = await photos.first().evaluate((e) => (e as HTMLImageElement).currentSrc);
+      if (path === "/") expect(file).toContain(colorScheme === "dark" ? "/noche-" : "/dia-");
+    }
+  }
+});
+
+test("con «reducir movimiento» la escena cambia de golpe y el título ya está marcado", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await expect(page.locator("h1 [data-on]")).toHaveAttribute("data-on", "true");
-  await page.waitForTimeout(300);
-  const before = await frame(page);
-  expect(before.length).toBeGreaterThan(5000); // no está en blanco
-  await page.waitForTimeout(400);
-  expect(await frame(page)).toBe(before);
+  expect(await lit(page).evaluate((e) => parseFloat(getComputedStyle(e).transitionDuration))).toBeLessThan(0.02);
 });
 
 test("el título se lee una sola vez y su marca sigue al interruptor", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Agentes antifraude que recuerdan al\satacante\.$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Agentes antifraude\sque recuerdan\sal\satacante\.$/);
   const hero = page.locator("#inicio");
   await hero.getByRole("radio", { name: "Con Meko" }).click();
   await expect(page.locator("h1 [data-on]")).toHaveAttribute("data-on", "true");
@@ -101,25 +116,6 @@ test("al angostar la ventana la página no queda más ancha que la pantalla", as
     await page.setViewportSize({ width, height: 800 });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   }
-});
-
-test("con «reducir movimiento» el fondo se atenúa también debajo de las demás secciones", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  await expect(page.locator("h1 [data-on]")).toHaveAttribute("data-on", "true");
-  const strongest = () =>
-    page.locator("[data-ambient]").evaluate((el) => {
-      const c = el as HTMLCanvasElement;
-      const d = c.getContext("2d")!.getImageData(0, 0, c.width, c.height).data;
-      let max = 0;
-      for (let i = 3; i < d.length; i += 4) max = Math.max(max, d[i]);
-      return max;
-    });
-  // Primero hay que esperar la portada ya pintada: el primer dibujo sale antes de saber dónde está el texto, todo atenuado (alfa de 56 a 71; ya pintada, 104 o más).
-  await expect.poll(strongest).toBeGreaterThan(95);
-  const hero = await strongest();
-  await page.evaluate(() => document.getElementById("meko")!.scrollIntoView({ behavior: "instant" }));
-  await expect.poll(strongest).toBeLessThan(hero * 0.9);
 });
 
 test("las entradas también funcionan al llegar desde otra página del sitio", async ({ page }) => {

@@ -2,14 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { animate } from "motion/react";
 import { ArrowRight } from "lucide-react";
 import { HOW } from "@/lib/how-i18n";
 import { DICT, money, type Lang } from "@/lib/i18n";
 import type { FieldData } from "./field-data";
 import { MagneticLink } from "./motion/magnetic-link";
-import { memoryLight, scene } from "./motion/memory-light";
 import { useReduced } from "./motion/use-reduced";
+import { SceneImage } from "./scene-image";
 import { buttonClass, Segmented } from "./ui";
 
 const SWEEP_MS = 7000; // lo que tarda la luz en recorrer las 72 horas
@@ -30,22 +29,6 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
   const touched = useRef(false);
   const pointer = useRef<number | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const text = useRef<HTMLDivElement>(null);
-
-  // El fondo cuenta lo mismo que la gráfica: con la memoria prendida, la pieza rota se junta.
-  useEffect(() => {
-    const a = animate(memoryLight, lit ? 1 : 0, { duration: reduced ? 0 : 0.9, ease: "easeOut" });
-    return () => a.stop();
-  }, [lit, reduced]);
-  useEffect(() => {
-    scene.text = text.current;
-    scene.robbed = field.robbed;
-    return () => {
-      scene.text = null;
-      scene.robbed = [];
-      memoryLight.set(0);
-    };
-  }, [field]);
 
   useEffect(() => {
     const cv = canvas.current;
@@ -56,10 +39,11 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
     let w = 0;
     let h = 0;
     const P = palette();
-    const start = performance.now();
+    // El reloj arranca cuando la gráfica se ve, no al cargar: si no, la pasada a oscuras y los hilos corren sin público.
+    let start = 0;
 
     const draw = (now: number) => {
-      const el = now - start;
+      const el = start ? Math.max(0, now - start) : 0;
       const padX = 16;
       const x = (v: number) => padX + (v / 10000) * (w - padX * 2);
       const top = 28;
@@ -98,7 +82,7 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
             dot(px, row, kind ? r * 2 : r);
           }
         }
-        return true;
+        return start > 0;
       }
 
       const k = reduced ? 1 : Math.min(1, el / THREAD_MS);
@@ -140,7 +124,7 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
         ctx.fillStyle = P.PAPER;
         ctx.fillText(text, cx + 8, cy + 18);
       }
-      return k < 1;
+      return start > 0 && k < 1;
     };
 
     const loop = (now: number) => {
@@ -161,10 +145,14 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
     };
     const ro = new ResizeObserver(size);
     ro.observe(cv);
-    const io = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-      if (visible) kick();
-    });
+    const io = new IntersectionObserver(
+      ([e]) => {
+        visible = e.isIntersecting;
+        if (!start && e.intersectionRatio >= 0.55) start = performance.now();
+        if (visible) kick();
+      },
+      { threshold: [0, 0.55] },
+    );
     io.observe(cv);
     document.addEventListener("visibilitychange", kick);
     const scheme = matchMedia("(prefers-color-scheme: dark)");
@@ -195,75 +183,92 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
   };
 
   return (
-    <section id="inicio" aria-labelledby="inicio-title" className="wrap grid items-center gap-x-14 gap-y-10 py-10 lg:min-h-[calc(100svh-65px)] lg:grid-cols-[minmax(0,6fr)_minmax(0,7fr)] lg:py-8">
-      <div ref={text}>
-        <h1 id="inicio-title" className="h1 h1-hero sube">
-          {t.h1[0]}
-          <span className="marca" data-t={t.h1[1]} data-on={lit}>
-            {t.h1[1]}
-          </span>
-          {t.h1[2]}
-        </h1>
-        <p className="lead sube mt-6 max-w-[44ch] [--i:1]">{t.lead}</p>
-        <p className="small sube mt-4 max-w-[52ch] [--i:2]">{t.facts}</p>
-        <div className="sube mt-8 flex flex-wrap gap-3 [--i:3]">
-          <MagneticLink href="#repeticion" wrapClassName="max-sm:flex-1" className={`${buttonClass("primary")} max-sm:px-3`}>
-            {t.cta}
-          </MagneticLink>
-          <a href="#intenta" className={`${buttonClass("secondary")} max-sm:flex-1 max-sm:px-3`}>
-            {t.cta2}
-          </a>
+    <section id="inicio" aria-labelledby="inicio-title">
+      {/* La escena cuenta lo mismo que las cifras: sin memoria, las cuentas están sueltas y el atacante (la esfera roja) se va;
+          con memoria, los hilos las unen y lo tiene en la mano. */}
+      <div className="scene scene-hero flex lg:items-center">
+        <SceneImage shot="solo" first />
+        <div aria-hidden className="scene-lit absolute inset-0" data-on={lit}>
+          <SceneImage shot="meko" />
         </div>
-        {/* En pantallas angostas la barra no tiene espacio para «Cómo funciona»: el enlace va aquí. */}
-        <Link href={HOW[lang].path} className="link mt-3 flex w-fit gap-1.5 md:hidden">
-          {HOW[lang].nav}
-          <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
-        </Link>
+        <div aria-hidden className="scene-veil" />
+        <div className="wrap relative pt-9 sm:pt-12 lg:py-14">
+          <div className="lg:max-w-[52%]">
+            <h1 id="inicio-title" className="h1 h1-hero sube whitespace-pre-line lg:max-w-[10.5em]">
+              {t.h1[0]}
+              <span className="marca" data-t={t.h1[1]} data-on={lit}>
+                {t.h1[1]}
+              </span>
+              {t.h1[2]}
+            </h1>
+            <p className="lead sube mt-5 max-w-[38ch] text-ink! lg:max-w-[34ch] [--i:1] lg:mt-7">{t.lead}</p>
+            <div className="sube mt-7 flex flex-wrap gap-3 [--i:2] lg:mt-9">
+              <MagneticLink href="#repeticion" wrapClassName="max-sm:flex-1" className={`${buttonClass("primary")} max-sm:px-3`}>
+                {t.cta}
+              </MagneticLink>
+              <a href="#intenta" className={`${buttonClass("secondary")} max-sm:flex-1 max-sm:px-3`}>
+                {t.cta2}
+              </a>
+            </div>
+            {/* En pantallas angostas la barra no tiene espacio para «Cómo funciona»: el enlace va aquí. */}
+            <Link href={HOW[lang].path} className="link mt-2 flex w-fit gap-1.5 md:hidden">
+              {HOW[lang].nav}
+              <ArrowRight className="size-4" strokeWidth={2} aria-hidden />
+            </Link>
+          </div>
+        </div>
       </div>
 
-      <div className="panel sube p-4 [--i:4] sm:p-6">
-        {/* Las dos cifras lado a lado y con el mismo peso; el interruptor solo cambia lo que dibuja la gráfica. */}
-        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:gap-x-8">
-          {[
-            { label: t.off, stolen: stats.isoStolen, inTime: stats.isoInTime, alerts: 0, cls: "text-bad" },
-            { label: t.on, stolen: stats.shaStolen, inTime: stats.shaInTime, alerts: stats.shaFalseAlerts, cls: "memo w-fit" },
-          ].map((s) => (
-            <div key={s.label} className="flex flex-col gap-1.5">
-              <dt className="font-semibold">{s.label}</dt>
-              <dd className={`fig-1 py-[0.06em] max-[430px]:text-[1.75rem] ${s.cls}`}>{money(s.stolen)}</dd>
-              <dd className="small max-sm:text-[14px]">{t.result(s.inTime, stats.attacks, s.alerts)}</dd>
+      <div className="wrap mt-4 sm:mt-5">
+        <div className="panel grid gap-x-12 gap-y-8 p-5 sm:p-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div className="flex flex-col">
+            {/* Las dos cifras lado a lado y con el mismo peso; el interruptor cambia la escena y lo que dibuja la gráfica. */}
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-[1.35fr_1fr] sm:gap-x-8">
+              {[
+                { label: t.off, stolen: stats.isoStolen, inTime: stats.isoInTime, alerts: 0, cls: "text-bad" },
+                { label: t.on, stolen: stats.shaStolen, inTime: stats.shaInTime, alerts: stats.shaFalseAlerts, cls: "memo w-fit" },
+              ].map((s) => (
+                <div key={s.label} className="flex flex-col gap-1.5">
+                  <dt className="font-semibold">{s.label}</dt>
+                  <dd className={`fig-1 py-[0.06em] max-[430px]:text-[1.75rem] ${s.cls}`}>{money(s.stolen)}</dd>
+                  <dd className="small max-sm:text-[14px]">{t.result(s.inTime, stats.attacks, s.alerts)}</dd>
+                </div>
+              ))}
+            </dl>
+            <Segmented label={t.switch} value={lit} onChange={pick} className="mt-6 w-full sm:w-fit" options={[{ value: false, label: t.off }, { value: true, label: t.on }]} />
+            {/* Los dos textos ocupan la misma celda: el alto es siempre el del más largo y el panel no encoge al prender la luz. */}
+            <div className="mt-6 grid">
+              <p className={`[grid-area:1/1] ${lit ? "" : "invisible"}`} aria-hidden={!lit}>
+                {t.litCaption}
+              </p>
+              <p className={`[grid-area:1/1] ${lit ? "invisible" : ""}`} aria-hidden={lit}>
+                {t.darkCaption}
+              </p>
             </div>
-          ))}
-        </dl>
-        <Segmented label={t.switch} value={lit} onChange={pick} className="mt-5 w-full sm:w-auto" options={[{ value: false, label: t.off }, { value: true, label: t.on }]} />
-        <div className="relative mt-5 h-[260px] overflow-hidden rounded-control bg-surface sm:h-[320px]">
-          <canvas
-            ref={canvas}
-            role="img"
-            aria-label={t.canvas}
-            className="absolute inset-0 size-full touch-pan-y"
-            onPointerMove={(e) => {
-              if (lit) return;
-              if (e.pointerType === "mouse") touched.current = true;
-              pointer.current = e.clientX - e.currentTarget.getBoundingClientRect().left;
-            }}
-            onPointerLeave={() => (pointer.current = null)}
-          />
+            <p className="small mt-auto pt-5">{t.facts}</p>
+          </div>
+          <div className="min-w-0">
+            <div className="relative h-[260px] overflow-hidden rounded-[16px] bg-surface sm:h-[330px]">
+              <canvas
+                ref={canvas}
+                role="img"
+                aria-label={t.canvas}
+                className="absolute inset-0 size-full touch-pan-y"
+                onPointerMove={(e) => {
+                  if (lit) return;
+                  if (e.pointerType === "mouse") touched.current = true;
+                  pointer.current = e.clientX - e.currentTarget.getBoundingClientRect().left;
+                }}
+                onPointerLeave={() => (pointer.current = null)}
+              />
+            </div>
+            <div className="small mt-2 flex justify-between gap-4">
+              <span>{t.axisStart}</span>
+              <span>{t.axisEnd}</span>
+            </div>
+            <p className="small mt-3">{t.read(stats.events.toLocaleString("en-US"))}</p>
+          </div>
         </div>
-        <div className="small mt-2 flex justify-between gap-4">
-          <span>{t.axisStart}</span>
-          <span>{t.axisEnd}</span>
-        </div>
-        {/* Los dos textos ocupan la misma celda: el alto es siempre el del más largo y el panel no encoge al prender la luz. */}
-        <div className="mt-3 grid max-w-[62ch]">
-          <p className={`[grid-area:1/1] ${lit ? "" : "invisible"}`} aria-hidden={!lit}>
-            {t.litCaption}
-          </p>
-          <p className={`[grid-area:1/1] ${lit ? "invisible" : ""}`} aria-hidden={lit}>
-            {t.darkCaption}
-          </p>
-        </div>
-        <p className="small mt-2">{t.read(stats.events.toLocaleString("en-US"))}</p>
       </div>
     </section>
   );

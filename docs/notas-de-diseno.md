@@ -1,16 +1,23 @@
 # Notas de diseño
 
-## DESIGN_NOTES (tercera versión, 16-dic-2026)
-Las versiones anteriores (bento y brutalista) gritaban: bordes gruesos, colores en todas partes y todo en negritas. Nada se leía primero y la página no tenía logo. Esta versión busca lo contrario: **que se entienda en una pasada y que dé confianza.**
+## DESIGN_NOTES (cuarta versión, 29-dic-2026)
+La versión anterior se entendía, pero se veía básica: fondo blanco, franjas planas y un dibujo de líneas detrás. Esta versión le da a la página una pieza central: **un orangután de barro gris en un estudio de piedra**, que cuenta lo mismo que las cifras.
 
-**Logo.** Un elefante de frente, porque nunca olvida: es la memoria compartida. El punto rojo junto a la trompa es el atacante atrapado. Funciona a 16 px y en el ícono va negro sobre lima. Vive en `src/components/logo.tsx`, y el SVG en `docs/marca/`.
+**La escena de la portada.** Las esferas blancas son cuentas y la roja es el atacante. Con «Agentes solos» las cuentas están sueltas y la roja se le escapa; con «Con Meko» los hilos lima las unen y la tiene en la mano. El interruptor funde una foto con la otra. Hay versión de día y de noche, según el modo del aparato, y un recorte para celular.
+
+**Cómo se hicieron las imágenes.** Cada foto tiene versión de día y de noche. En local, con FLUX.2 Klein 4B, y retoque de luz y color a mano. Son decorativas: todo lo que cuentan está también en texto.
+
+**Logo.** La cara de un orangután, de la familia de Mongli. Sus cejas son los dos arcos de la «m» de Mou y los ojos entornados vigilan. Funciona a 16 px. Vive en `src/components/logo.tsx`, los SVG en `docs/marca/` y la geometría en `scripts/logo.py`.
+
+**Superficies.** El fondo es el color del piso de las fotos y el contenido va en tarjetas que se levantan con luz, sin contornos. Radios: 28 px en escenas, 24 px en tarjetas, 12 px en botones y etiquetas.
 
 **Jerarquía de letra.** Una sola familia, Schibsted Grotesk:
 
 | Nivel | Tamaño en escritorio | Uso |
 |---|---|---|
-| Título de portada | 53 px | Uno por página |
-| Título de sección | 40 px | Uno por sección |
+| Título de portada | 54 px a 1440, hasta 60 | Uno por página |
+| Título de sección | 50 px | Uno por sección |
+| Cifra de Meko | 80 px | Señales que no hubo que leer |
 | Cifra principal | 56 px | Dinero robado y resultados |
 | Subtítulo | 20 px | Nombres de ataques y paneles |
 | Texto | 17 px | Explicaciones |
@@ -18,17 +25,13 @@ Las versiones anteriores (bento y brutalista) gritaban: bordes gruesos, colores 
 
 **Jerarquía de botones.** Tres niveles: negro sólido (la acción principal, uno por zona), contorno (la alternativa) y solo texto (lo secundario). Los interruptores son grises para no competir con los botones.
 
-**Colores con un solo significado.** Negro `#15170F` = marca, botones y lo que la memoria detuvo; lima `#D6F25C` = resaltado de lo que logró la memoria ($0, «Recordado de Meko»); rojo `#C42A1A` = atacante y dinero robado; ámbar `#875000` = alerta. Lo demás es neutro: gris `#51554A`, superficie `#F4F5F1`, línea `#DCDFD5`. Todo el texto pasa 4.5:1 y cada estado lleva ícono y palabra, no solo color.
+**Colores con un solo significado.** Negro `#15170F` = marca, botones y lo que la memoria detuvo; lima `#D6F25C` = resaltado de lo que logró la memoria ($0, «Recordado de Meko»); rojo `#C42A1A` = atacante y dinero robado; ámbar `#875000` = alerta. Lo demás es neutro: gris `#51554A`, fondo `#E9E8E3`, tarjeta blanca, superficie `#F3F3EF`, línea `#DBDAD3`. Todo el texto pasa 4.5:1 y cada estado lleva ícono y palabra, no solo color.
 
-**Los hilos de la portada no hacen trampa:** salen de las señales guardadas en memoria y de los bloqueos de los agentes, no de la respuesta correcta. Solo el rojo usa la respuesta correcta.
+**Los hilos de la gráfica de la portada no hacen trampa:** salen de las señales guardadas en memoria y de los bloqueos de los agentes, no de la respuesta correcta. Solo el rojo usa la respuesta correcta.
 
-## Movimiento y fondo 3D (25-dic-2026)
+## Movimiento
 
-**La pieza de la portada.** Detrás de todo hay una figura de 50 vértices, uno por cada cuenta de la corrida. Con los agentes solos está rota en fragmentos; al prender la memoria se junta, y lo que guarda un agente recorre la pieza en lima. Los cuatro cuerpos que giran son los cuatro agentes y los puntos rojos, las cuentas que los agentes solos dejaron vaciar (la misma regla que suma los $84,500). Al bajar se atenúa.
-
-- El dado sacó la receta 6 (malla *low-poly* con Three.js). Se conservó la figura y se cambió la herramienta: canvas 2D con proyección propia, sin dependencias nuevas.
-- Debajo del texto la malla se borra por zonas ya dibujada. El contraste se midió píxel por píxel sobre el texto gris y no baja de 4.5:1, en claro y oscuro.
-- Se detiene con la pestaña oculta, va a la mitad de cuadros en celular y fuera de la portada, y con «reducir movimiento» es una imagen fija.
+**La portada.** Al prender la memoria, una escena se funde con la otra en menos de un segundo. Con «reducir movimiento» el cambio es inmediato.
 
 **El título.** «recuerdan» se marca en lima cuando la memoria se prende: lima siempre es lo que hizo la memoria.
 
@@ -51,8 +54,6 @@ No se pusieron «mantener para borrar», «botón a barra de progreso», «búsq
 **Lo que se corrigió al revisarlo:**
 
 - La etiqueta de la línea de tiempo se vuelve a medir al cambiar el ancho: al girar el celular dejaba la página más ancha que la pantalla.
-- Con «reducir movimiento» el fondo no se mueve, pero lo atenuado sigue al texto al bajar.
-- Los cuerpos y puntos del fondo se desvanecen cerca del texto y de las orillas, en vez de cortarse a la mitad.
 - Las entradas funcionan también al llegar desde otra página del sitio.
 - En alto contraste del sistema, lo elegido se marca con contornos.
 
@@ -60,7 +61,7 @@ No se pusieron «mantener para borrar», «botón a barra de progreso», «búsq
 
 ## Prueba de 2 minutos en el celular
 1. Abre https://mou-memory.vercel.app: la portada empieza con $84,500 en rojo y a los 7 segundos cambia a $0 resaltado en lima.
-2. Toca **Agentes solos**: la pieza del fondo se rompe. Arrastra el dedo sobre los puntos: la franja de 2 horas te sigue.
+2. Toca **Agentes solos**: la esfera roja se le escapa al orangután. Arrastra el dedo sobre los puntos: la franja de 2 horas te sigue.
 3. Toca **Ver el final**: los dos tableros muestran las cuentas robadas (rojo) y bloqueadas a tiempo (negro).
 4. Toca **Repetir** y arrastra la línea de tiempo: las cuentas cambian y la etiqueta con la hora se inclina.
 5. En «Cada bloqueo trae su explicación» elige otra decisión y abre «Ver la traza guardada en Meko».

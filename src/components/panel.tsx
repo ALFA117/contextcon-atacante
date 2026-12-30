@@ -320,7 +320,7 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
   return (
     <>
       {/* 1. Repetición: la acción principal y los dos sistemas lado a lado */}
-      <section id="repeticion" aria-labelledby="rep-title" className="section relative border-t border-line bg-surface">
+      <section id="repeticion" aria-labelledby="rep-title" className="section relative">
         {sweep && (
           <SkeletonSweep>
             <div className="section">
@@ -352,7 +352,7 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
               </div>
             )}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
-              <Button variant="primary" onClick={toggle} className="min-w-[150px] max-sm:w-full max-[359px]:px-3" icon={playing ? <Pause className="size-5 shrink-0" fill="currentColor" strokeWidth={0} aria-hidden /> : <Play className="size-5 shrink-0" fill="currentColor" strokeWidth={0} aria-hidden />}>
+              <Button variant="primary" onClick={toggle} className="min-w-[150px] max-sm:w-full max-[359px]:gap-1.5 max-[359px]:px-2 max-[359px]:text-[15px]" icon={playing ? <Pause className="size-5 shrink-0" fill="currentColor" strokeWidth={0} aria-hidden /> : <Play className="size-5 shrink-0" fill="currentColor" strokeWidth={0} aria-hidden />}>
                 {playing ? t.player.pause : done ? t.player.again : t.player.play}
               </Button>
               <Button
@@ -423,13 +423,19 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
       </section>
 
       {/* 2. Ataque por ataque, sobre las 72 horas */}
-      <section id="ataques" aria-labelledby="ataques-title" className="section wrap">
-        <h2 id="ataques-title" className="h2 mb-12 max-w-[30ch]">{t.attacks.title}</h2>
-        <Attacks t={t} data={data} iso={iso} sha={sha} cursor={shown} />
+      <section id="ataques" aria-labelledby="ataques-title" className="section">
+        <div className="wrap">
+          <h2 id="ataques-title" className="h2 mb-10 max-w-[30ch]">
+            {t.attacks.title}
+          </h2>
+          <div className="panel p-5 sm:p-8">
+            <Attacks t={t} data={data} iso={iso} sha={sha} cursor={shown} />
+          </div>
+        </div>
       </section>
 
       {/* 3. Decisiones: lista, explicación y lo que recordó la memoria */}
-      <section id="decisiones" aria-labelledby="dec-title" className="section border-t border-line bg-surface">
+      <section id="decisiones" aria-labelledby="dec-title" className="section">
         <div className="wrap">
           <h2 id="dec-title" className="h2">
             {t.decisions.title}

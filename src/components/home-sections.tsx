@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDown, ArrowRight, Check, ChevronDown, ShieldCheck, Smartphone } from "lucide-react";
+import { ArrowRight, Check, ChevronDown, ShieldCheck, Smartphone } from "lucide-react";
 import { WINDOW_MS } from "@/lib/agents/constants";
 import { money } from "@/lib/format";
 import { HOME } from "@/lib/home-i18n";
@@ -12,6 +12,7 @@ import before from "../../results/robustness-101-300.json";
 import week2 from "../../results/week2-seed7-meko.json";
 import { CopyCommands } from "./copy-commands";
 import { Outcome } from "./outcome";
+import { Photo } from "./scene-image";
 import type { PanelData } from "./panel-data";
 
 const SW = 2;
@@ -47,18 +48,26 @@ export function HardSection({ lang, d }: { lang: Lang; d: PanelData }) {
 
   const card = "panel flex flex-col gap-4 p-5 sm:p-7";
   return (
-    <section id="dificil" aria-labelledby="dificil-titulo" className="section border-t border-line">
+    <section id="dificil" aria-labelledby="dificil-titulo" className="section">
       <div className="wrap">
         <h2 id="dificil-titulo" className="h2">
           {t.title}
         </h2>
         <p className="lead mt-4 max-w-[60ch]">{t.lead}</p>
-        <p className="small mt-5 max-w-[60ch]">{t.real.d}</p>
-        <a className="link small" href={t.real.url}>
-          {t.real.source}
-        </a>
-        <ul className="mt-8 grid gap-5 lg:grid-cols-2">
-          <li className={card}>
+        <ul className="mt-10 grid gap-5 lg:grid-cols-12">
+          {/* Una esfera roja entre muchas iguales: el atacante entre las cuentas. Debajo, la cifra del mundo real. */}
+          <li className="panel flex flex-col overflow-hidden lg:col-span-5 lg:row-span-2">
+            <div className="aspect-[4/3] min-h-0 flex-1 overflow-hidden lg:aspect-auto">
+              <Photo name="cuentas" width={1344} height={708} />
+            </div>
+            <div className="p-5 pb-2 sm:p-7 sm:pb-3">
+              <p>{t.real.d}</p>
+              <a className="link small" href={t.real.url}>
+                {t.real.source}
+              </a>
+            </div>
+          </li>
+          <li className={`${card} lg:col-span-7`}>
             <h3 className="h3">{t.time.t}</h3>
             <div className="relative h-12" role="img" aria-label={t.time.aria(slowEvs.length)}>
               <div className="absolute inset-x-0 top-1/2 h-px bg-line-strong" />
@@ -72,7 +81,7 @@ export function HardSection({ lang, d }: { lang: Lang; d: PanelData }) {
             </p>
             <p>{t.time.d(slowHours)}</p>
           </li>
-          <li className={card}>
+          <li className={`${card} lg:col-span-7`}>
             <h3 className="h3">{t.accounts.t}</h3>
             {/* Texto real, no imagen: el lector lee el aparato y la lista de cuentas que se ven. */}
             <div className="flex flex-wrap items-center gap-2">
@@ -90,7 +99,7 @@ export function HardSection({ lang, d }: { lang: Lang; d: PanelData }) {
             </div>
             <p>{t.accounts.d(farmUsers.length)}</p>
           </li>
-          <li className={card}>
+          <li className={`${card} lg:col-span-7`}>
             <h3 className="h3">{t.normal.t}</h3>
             <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-2 text-[15px]">
               {atoEvs.map((e, i) => (
@@ -106,13 +115,13 @@ export function HardSection({ lang, d }: { lang: Lang; d: PanelData }) {
             <p>{t.normal.d(money(atoTake))}</p>
           </li>
           {traveler && (
-            <li className={card}>
+            <li className="flex flex-col gap-4 rounded-panel bg-brand-soft p-5 text-on-soft sm:p-7 lg:col-span-5">
               <h3 className="h3">{t.honest.t}</h3>
               <p className="flex flex-wrap items-center gap-x-3 gap-y-2 font-semibold">
-                <span className="rounded-control bg-surface px-2.5 py-1.5">
+                <span className="rounded-control bg-on-soft/10 px-2.5 py-1.5">
                   {t.honest.who} ({traveler})
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-control bg-brand-soft px-2.5 py-1.5 text-on-soft">
+                <span className="inline-flex items-center gap-1.5 rounded-control bg-on-soft px-2.5 py-1.5 text-brand-soft">
                   <ShieldCheck className="size-4" strokeWidth={SW} aria-hidden />
                   {travelerAlerts === 0 ? t.honest.alerts : travelerAlerts}
                 </span>
@@ -138,7 +147,7 @@ export function FarmSection({ lang, d }: { lang: Lang; d: PanelData }) {
     { at: time(c.payout[1]), seq: c.payout[0], what: h.payout.what(c.payout[2], money(c.payout[8])), alone: h.payout.alone(money(c.payout[8])), meko: h.payout.meko, last: true, payout: true },
   ];
   return (
-    <section id="caso" aria-labelledby="caso-home-titulo" className="section bg-surface">
+    <section id="caso" aria-labelledby="caso-home-titulo" className="section">
       <div className="wrap">
         <h2 id="caso-home-titulo" className="h2 max-w-[26ch]">
           {t.title}
@@ -146,9 +155,9 @@ export function FarmSection({ lang, d }: { lang: Lang; d: PanelData }) {
         <p className="lead mt-4 max-w-[60ch]">{t.lead(c.logins.length, Math.ceil(hours(c.logins[0][1], c.logins[c.logins.length - 1][1])))}</p>
         <ol className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
           {moments.map((m) => (
-            <li key={m.seq} className="panel flex flex-col gap-4 p-5">
-              <p className="flex items-baseline gap-3">
-                <span className="fig-2">{m.at}</span>
+            <li key={m.seq} className="panel flex flex-col gap-4 p-5 sm:p-6">
+              <p className="flex items-baseline justify-between gap-3">
+                <span className="text-[1.75rem] font-bold leading-tight tracking-[-0.03em]">{m.at}</span>
                 <span className="small font-mono text-[14px]">#{m.seq}</span>
               </p>
               <p className="font-medium">{m.what}</p>
@@ -197,57 +206,54 @@ export function MekoSection({ lang, d }: { lang: Lang; d: PanelData }) {
   const all = budget.flow.csv.tokens.toLocaleString("en-US");
   const mean = budget.recall.explained.local.meanTokens;
   return (
-    <section id="meko" aria-labelledby="meko-titulo" className="section border-t border-line">
+    <section id="meko" aria-labelledby="meko-titulo" className="section">
       <div className="wrap">
         <h2 id="meko-titulo" className="h2">
           {t.title}
         </h2>
         <p className="lead mt-4 max-w-[62ch]">{t.lead}</p>
-        <div className="mt-10 grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-12">
-          <div className="flex flex-col gap-8">
-            {/* En celular la ruta corre en renglones con flechas a la derecha; en escritorio baja en columna. */}
-            <ol aria-label={t.flowLabel} className="flex flex-wrap items-center gap-x-1.5 gap-y-2 lg:flex-col lg:flex-nowrap lg:items-start lg:gap-1">
+        <div className="mt-10 grid gap-5 lg:grid-cols-12">
+          <div className="panel aspect-[4/3] overflow-hidden lg:col-span-5 lg:aspect-auto">
+            <Photo name="red" width={1024} height={1024} />
+          </div>
+          <div className="panel flex flex-col justify-between gap-8 p-5 sm:p-8 lg:col-span-7">
+            <ol aria-label={t.flowLabel} className="flex flex-wrap items-center gap-x-1.5 gap-y-2">
               {t.flow.map((s, i) => (
-                <li key={s} className="flex items-center gap-1.5 lg:flex-col lg:items-start lg:gap-1">
+                <li key={s} className="flex items-center gap-1.5">
                   <span className={`rounded-control px-3 py-2 font-semibold ${i === 1 || i === 5 ? "bg-brand-soft text-on-soft" : "bg-surface"}`}>{s}</span>
-                  {i < t.flow.length - 1 && (
-                    <>
-                      <ArrowRight className="size-4 text-ink-2 lg:hidden" strokeWidth={SW} aria-hidden />
-                      <ArrowDown className="ml-3 hidden size-4 text-ink-2 lg:block" strokeWidth={SW} aria-hidden />
-                    </>
-                  )}
+                  {i < t.flow.length - 1 && <ArrowRight className="size-4 text-ink-2" strokeWidth={SW} aria-hidden />}
                 </li>
               ))}
             </ol>
-            <div className="border-t-2 border-ink pt-5">
-              <p className="fig-1 flex flex-wrap items-center gap-x-3">
+            <div>
+              <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[clamp(2.75rem,6vw,5rem)] font-extrabold max-[359px]:gap-x-2.5 max-[359px]:text-[2.25rem] leading-none tracking-[-0.045em]">
                 <span className="text-ink-2">{all}</span>
-                <ArrowRight className="size-8 shrink-0 text-ink-2" strokeWidth={SW} aria-hidden />
-                <span className="memo">{mean}</span>
+                <ArrowRight className="size-9 shrink-0 text-ink-2" strokeWidth={SW} aria-hidden />
+                <span className="memo ml-0!">{mean}</span>
               </p>
-              <p className="small mt-3 max-w-[48ch]">
+              <p className="small mt-5 max-w-[60ch]">
                 {t.tokensCaption(budget.recall.explained.decisions, budget.recall.explained.meko.meanSignals, budget.recall.explained.local.meanSignals)}
               </p>
             </div>
           </div>
-          <dl className="grid content-start gap-4 sm:grid-cols-2">
+          <dl className="grid gap-5 sm:grid-cols-2 lg:col-span-12 lg:grid-cols-3">
             {parts.map((c) => (
-              <div key={c.k} className={`flex flex-col gap-2 rounded-panel p-5 ${c.wash ? "bg-brand-wash" : "border border-line bg-paper"}`}>
+              <div key={c.k} className={`flex flex-col gap-2 rounded-panel p-5 sm:p-6 ${c.wash ? "bg-brand-soft text-on-soft" : "bg-paper shadow-(--shadow)"}`}>
                 <dt className="font-semibold">{c.t}</dt>
-                <dd className="fig-2">{c.n}</dd>
-                <dd className="small">{c.d}</dd>
+                <dd className="text-[1.875rem] font-bold leading-tight tracking-[-0.03em]">{c.n}</dd>
+                <dd className={c.wash ? "text-[15px] leading-[1.45]" : "small"}>{c.d}</dd>
               </div>
             ))}
           </dl>
         </div>
         <h3 className="h3 mt-12">{t.novelTitle}</h3>
-        <dl className="mt-4 grid gap-x-12 gap-y-6 md:grid-cols-2">
+        <dl className="mt-4 grid gap-5 md:grid-cols-[7fr_5fr]">
           {[
             // 5.2 y 2.6: README, «Las reglas culpaban a la víctima» (semillas 101 a 300, antes y después de esa regla). El último es el de las reglas actuales, ya con el arreglo de la regla de una hora.
             { t: t.victim.t, d: t.victim.d("5.2", "2.6", before.summary.shared.falseAlerts.toFixed(1)) },
             { t: t.measured.t, d: t.measured.d(recall.memoryHits.meko, recall.memoryHits.local) },
           ].map((i) => (
-            <div key={i.t} className="border-t-2 border-ink pt-4">
+            <div key={i.t} className="rounded-panel bg-paper p-5 shadow-(--shadow) sm:p-6">
               <dt className="font-semibold">{i.t}</dt>
               <dd className="mt-1">{i.d}</dd>
             </div>
@@ -273,21 +279,28 @@ export function CheckSection({ lang, reports }: { lang: Lang; reports: number })
   const t = HOME[lang].check;
   const readme = lang === "es" ? `${REPO}/blob/main/README.es.md` : `${REPO}#readme`;
   return (
-    <section id="revisa" aria-labelledby="revisa-titulo" className="section bg-brand-wash">
+    <section id="revisa" aria-labelledby="revisa-titulo" className="section">
       <div className="wrap">
-        <h2 id="revisa-titulo" className="h2">
-          {t.title}
-        </h2>
-        <p className="lead mt-4 max-w-[64ch]">{t.lead(reports)}</p>
-        <CopyCommands commands={COMMANDS} copy={t.copy} copied={t.copied} failed={t.failed} />
-        <p className="mt-6 flex flex-wrap gap-x-8">
-          <a className="link" href={readme}>
-            {t.readme}
-          </a>
-          <a className="link" href={`${REPO}/blob/main/docs/decision-walkthroughs.md`}>
-            {t.walk}
-          </a>
-        </p>
+        <div className="panel grid grid-cols-1 overflow-hidden lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <div className="p-5 sm:p-8 lg:p-12">
+            <h2 id="revisa-titulo" className="h2">
+              {t.title}
+            </h2>
+            <p className="lead mt-4 max-w-[52ch]">{t.lead(reports)}</p>
+            <CopyCommands commands={COMMANDS} copy={t.copy} copied={t.copied} failed={t.failed} />
+            <p className="mt-6 flex flex-wrap gap-x-8">
+              <a className="link" href={readme}>
+                {t.readme}
+              </a>
+              <a className="link" href={`${REPO}/blob/main/docs/decision-walkthroughs.md`}>
+                {t.walk}
+              </a>
+            </p>
+          </div>
+          <div className="max-lg:order-first max-lg:aspect-[4/3]">
+            <Photo name="retrato" width={1024} height={1024} />
+          </div>
+        </div>
       </div>
     </section>
   );

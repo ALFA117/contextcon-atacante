@@ -73,7 +73,9 @@ export function TryBank({ lang, initial }: { lang: Lang; initial: TryResult[] })
     const rows = root.current!.querySelectorAll<HTMLButtonElement>("[data-remove]");
     const next = rows[Math.min(focusRow.current, rows.length - 1)] ?? root.current!.querySelector<HTMLButtonElement>("[data-add]");
     focusRow.current = null;
-    next?.focus();
+    // De golpe: el desplazamiento suave del foco seguía corriendo y movía la página si se agregaba otra jugada enseguida.
+    next?.focus({ preventScroll: true });
+    next?.scrollIntoView({ block: "nearest", behavior: "instant" });
   }, [view]);
 
   // En celular el resultado puede quedar debajo de la pantalla: se acerca lo justo, sin mover el foco (con reduced-motion, de golpe).
