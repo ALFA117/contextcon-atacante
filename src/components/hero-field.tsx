@@ -39,10 +39,11 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
     let w = 0;
     let h = 0;
     const P = palette();
-    const start = performance.now();
+    // El reloj arranca cuando la gráfica se ve, no al cargar: si no, la pasada a oscuras y los hilos corren sin público.
+    let start = 0;
 
     const draw = (now: number) => {
-      const el = now - start;
+      const el = start ? Math.max(0, now - start) : 0;
       const padX = 16;
       const x = (v: number) => padX + (v / 10000) * (w - padX * 2);
       const top = 28;
@@ -81,7 +82,7 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
             dot(px, row, kind ? r * 2 : r);
           }
         }
-        return true;
+        return start > 0;
       }
 
       const k = reduced ? 1 : Math.min(1, el / THREAD_MS);
@@ -123,7 +124,7 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
         ctx.fillStyle = P.PAPER;
         ctx.fillText(text, cx + 8, cy + 18);
       }
-      return k < 1;
+      return start > 0 && k < 1;
     };
 
     const loop = (now: number) => {
@@ -144,10 +145,14 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
     };
     const ro = new ResizeObserver(size);
     ro.observe(cv);
-    const io = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-      if (visible) kick();
-    });
+    const io = new IntersectionObserver(
+      ([e]) => {
+        visible = e.isIntersecting;
+        if (!start && e.intersectionRatio >= 0.55) start = performance.now();
+        if (visible) kick();
+      },
+      { threshold: [0, 0.55] },
+    );
     io.observe(cv);
     document.addEventListener("visibilitychange", kick);
     const scheme = matchMedia("(prefers-color-scheme: dark)");
@@ -189,7 +194,7 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
         <div aria-hidden className="scene-veil" />
         <div className="wrap relative pt-9 sm:pt-12 lg:py-14">
           <div className="lg:max-w-[52%]">
-            <h1 id="inicio-title" className="h1 h1-hero sube lg:max-w-[10.5em]">
+            <h1 id="inicio-title" className="h1 h1-hero sube whitespace-pre-line lg:max-w-[10.5em]">
               {t.h1[0]}
               <span className="marca" data-t={t.h1[1]} data-on={lit}>
                 {t.h1[1]}

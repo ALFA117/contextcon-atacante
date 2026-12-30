@@ -40,7 +40,7 @@ test("con «reducir movimiento» la escena cambia de golpe y el título ya está
 
 test("el título se lee una sola vez y su marca sigue al interruptor", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Agentes antifraude que recuerdan al\satacante\.$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^Agentes antifraude\sque recuerdan\sal\satacante\.$/);
   const hero = page.locator("#inicio");
   await hero.getByRole("radio", { name: "Con Meko" }).click();
   await expect(page.locator("h1 [data-on]")).toHaveAttribute("data-on", "true");

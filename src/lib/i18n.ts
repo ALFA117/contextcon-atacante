@@ -11,7 +11,7 @@ const es = {
   skip: "Saltar al contenido",
   nav: { main: "Principal", replay: "Repetición", attacks: "Ataques", decisions: "Decisiones", code: "GitHub", codeLabel: "Código en GitHub" },
   hero: {
-    h1: ["Agentes antifraude que ", "recuerdan", " al\u00a0atacante."],
+    h1: ["Agentes antifraude\nque ", "recuerdan", "\nal\u00a0atacante."],
     lead: "El ladrón prueba despacio, en muchas cuentas y con pasos que parecen normales. Cuatro agentes comparten una memoria en Meko y lo frenan a tiempo.",
     facts: "3 días simulados, 50 cuentas y 5 ataques escondidos. Meko, de Yugabyte, es una plataforma de memoria y contexto para agentes de IA.",
     cta: "Ver la repetición",
@@ -252,8 +252,8 @@ const es = {
   week2: {
     title: "Una semana después, la banda vuelve y Meko ya la conoce",
     sub: "Otros clientes y otro tráfico, pero la banda reutiliza su aparato y su subred. Al cerrar la semana 1, el Investigador guardó los patrones confirmados en un segundo datapack.",
-    forget: "Sin la semana 1",
-    remember: "Recordando la semana 1",
+    forget: "Sin la semana\u00a01",
+    remember: "Recordando la semana\u00a01",
     entered: "Cuentas a las que entró la granja",
     tried: "Contraseñas que probó la campaña lenta",
     firstBlock: "Cuentas que tocó la granja hasta el bloqueo",
@@ -527,8 +527,8 @@ const en: Dict = {
   week2: {
     title: "A week later the gang returns, and Meko knows it",
     sub: "Different customers and different traffic, but the gang reuses its device and its subnet. When week 1 closed, the Investigator saved the confirmed patterns in a second datapack.",
-    forget: "Without week 1",
-    remember: "Remembering week 1",
+    forget: "Without week\u00a01",
+    remember: "Remembering week\u00a01",
     entered: "Accounts the farm got into",
     tried: "Passwords the slow campaign tried",
     firstBlock: "Accounts the farm touched until it was blocked",

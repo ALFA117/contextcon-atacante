@@ -18,18 +18,18 @@ export function WeekTwoBlock({ lang = "es" }: { lang?: Lang }) {
           {t.title}
         </h2>
         <p className="lead mt-4 max-w-[60ch] text-on-soft!">{t.sub}</p>
-        <div className="mt-12 grid gap-10 md:grid-cols-3">
+        <div className="mt-12 grid gap-10 lg:grid-cols-3">
           {rows.map((r) => (
             <dl key={r.label}>
               <dt className="max-w-[24ch] font-semibold">{r.label}</dt>
               <dd className="mt-4 flex items-start gap-4">
                 <span className="flex flex-col gap-1">
-                  <span className="fig-1 opacity-70">{r.a}</span>
+                  <span className="fig-1 py-[0.06em] opacity-70">{r.a}</span>
                   <span className="text-[15px] xl:whitespace-nowrap">{t.forget}</span>
                 </span>
                 <ArrowRight className="mt-4 size-6 shrink-0 " strokeWidth={2} aria-hidden />
                 <span className="flex flex-col gap-1">
-                  <span className="fig-1 -ml-[0.2em] w-fit rounded-[10px] bg-on-soft px-[0.2em] py-[0.06em] text-brand-soft">{r.b}</span>
+                  <span className="fig-1 w-fit rounded-[10px] bg-on-soft px-[0.2em] py-[0.06em] text-brand-soft">{r.b}</span>
                   <span className="text-[15px] xl:whitespace-nowrap">{t.remember}</span>
                 </span>
               </dd>

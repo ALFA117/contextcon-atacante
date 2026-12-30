@@ -2,7 +2,7 @@
    en el texto y en las cifras. Cada una tiene versión de día y de noche, y un recorte para celular. */
 type Shot = "solo" | "meko";
 
-export function SceneImage({ shot, first = false, className = "" }: { shot: Shot; first?: boolean; className?: string }) {
+export function SceneImage({ shot, first = false }: { shot: Shot; first?: boolean }) {
   const wide = (time: "dia" | "noche") => `/arte/${time}-${shot}-1080.webp 1080w, /arte/${time}-${shot}-1600.webp 1600w`;
   return (
     <picture>
@@ -18,17 +18,18 @@ export function SceneImage({ shot, first = false, className = "" }: { shot: Shot
         height={896}
         decoding="async"
         fetchPriority={first ? "high" : "low"}
-        className={`scene-img ${className}`}
+        className="scene-img"
       />
     </picture>
   );
 }
 
-/** Foto de detalle dentro de una tarjeta. */
+/** Foto de detalle dentro de una tarjeta, también con versión de noche. */
 export function Photo({ name, width, height, first = false, className = "" }: { name: "cuentas" | "red" | "retrato" | "tejedor"; first?: boolean; width: number; height: number; className?: string }) {
   return (
     <picture>
-      <img src={`/arte/${name}.webp`} alt="" width={width} height={height} loading={first ? "eager" : "lazy"} fetchPriority={first ? "high" : "auto"} decoding="async" className={`photo size-full object-cover ${className}`} />
+      <source media="(prefers-color-scheme: dark)" srcSet={`/arte/${name}-noche.webp`} />
+      <img src={`/arte/${name}.webp`} alt="" width={width} height={height} loading={first ? "eager" : "lazy"} fetchPriority={first ? "high" : "auto"} decoding="async" className={`size-full object-cover ${className}`} />
     </picture>
   );
 }

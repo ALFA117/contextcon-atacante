@@ -8,8 +8,8 @@
 | Letra | Schibsted Grotesk en todo; mono solo para ids |
 | Color | Negro: marca y botones. Lima: lo que logró la memoria. Rojo: el atacante y lo robado. Ámbar: alerta |
 | Modos | Claro y oscuro, según el sistema |
-| Radios | 8 px en controles, 14 px en paneles |
-| Fondo | Una pieza de 50 vértices, uno por cuenta: rota con los agentes solos, entera con la memoria |
-| Texto sobre el fondo | La pieza se atenúa debajo; mínimo 4.5:1 en los dos modos |
+| Radios | 12 px en controles, 24 px en tarjetas, 28 px en escenas |
+| Fondo | La escultura del orangután, de día y de noche: con los agentes solos el atacante se le escapa; con la memoria lo tiene en la mano |
+| Texto sobre el fondo | Un velo del color del muro detrás del texto en escritorio; en celular y tableta el texto va arriba de la foto. Mínimo 4.5:1 en los dos modos |
 | Movimiento | Posición, escala, opacidad y recorte. El contenido nunca espera escondido |
-| Reducir movimiento | Fondo fijo, sin resortes, mismos resultados |
+| Reducir movimiento | La escena cambia de golpe, sin resortes, mismos resultados |

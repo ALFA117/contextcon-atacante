@@ -352,7 +352,7 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
               </div>
             )}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-3">
-              <Button variant="primary" onClick={toggle} className="min-w-[150px] max-sm:w-full max-[359px]:px-3" icon={playing ? <Pause className="size-5 shrink-0" fill="currentColor" strokeWidth={0} aria-hidden /> : <Play className="size-5 shrink-0" fill="currentColor" strokeWidth={0} aria-hidden />}>
+              <Button variant="primary" onClick={toggle} className="min-w-[150px] max-sm:w-full max-[359px]:gap-1.5 max-[359px]:px-2 max-[359px]:text-[15px]" icon={playing ? <Pause className="size-5 shrink-0" fill="currentColor" strokeWidth={0} aria-hidden /> : <Play className="size-5 shrink-0" fill="currentColor" strokeWidth={0} aria-hidden />}>
                 {playing ? t.player.pause : done ? t.player.again : t.player.play}
               </Button>
               <Button

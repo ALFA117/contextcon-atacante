@@ -6,7 +6,7 @@ ContextCon · Challenge 3, *Remember the Attacker* · [Leer en español](README.
 
 ### ▶ [Live demo](https://mou-memory.vercel.app/en): the replay opens on the final result; open any decision
 
-[![Mou Memory home page: $84,500 MXN stolen with agents alone versus $0 with shared memory in Meko](docs/capturas/portada-en.png)](https://mou-memory.vercel.app/en)
+[![Mou Memory home page: $84,500 MXN stolen with agents alone versus $0 with shared memory in Meko](docs/capturas/portada-en.jpg)](https://mou-memory.vercel.app/en)
 
 | Real Meko run, seed 42 (1,998 events, 5 hidden attacks) | Agents alone | Sharing memory in Meko |
 |---|---|---|

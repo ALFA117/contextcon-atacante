@@ -5,7 +5,7 @@ La versión anterior se entendía, pero se veía básica: fondo blanco, franjas 
 
 **La escena de la portada.** Las esferas blancas son cuentas y la roja es el atacante. Con «Agentes solos» las cuentas están sueltas y la roja se le escapa; con «Con Meko» los hilos lima las unen y la tiene en la mano. El interruptor funde una foto con la otra. Hay versión de día y de noche, según el modo del aparato, y un recorte para celular.
 
-**Cómo se hicieron las imágenes.** En local, con FLUX.2 Klein 4B, y retoque de luz y color a mano. Son decorativas: todo lo que cuentan está también en texto.
+**Cómo se hicieron las imágenes.** Cada foto tiene versión de día y de noche. En local, con FLUX.2 Klein 4B, y retoque de luz y color a mano. Son decorativas: todo lo que cuentan está también en texto.
 
 **Logo.** La cara de un orangután, de la familia de Mongli. Sus cejas son los dos arcos de la «m» de Mou y los ojos entornados vigilan. Funciona a 16 px. Vive en `src/components/logo.tsx`, los SVG en `docs/marca/` y la geometría en `scripts/logo.py`.
 
@@ -15,8 +15,9 @@ La versión anterior se entendía, pero se veía básica: fondo blanco, franjas 
 
 | Nivel | Tamaño en escritorio | Uso |
 |---|---|---|
-| Título de portada | 59 px | Uno por página |
+| Título de portada | 54 px a 1440, hasta 60 | Uno por página |
 | Título de sección | 50 px | Uno por sección |
+| Cifra de Meko | 80 px | Señales que no hubo que leer |
 | Cifra principal | 56 px | Dinero robado y resultados |
 | Subtítulo | 20 px | Nombres de ataques y paneles |
 | Texto | 17 px | Explicaciones |

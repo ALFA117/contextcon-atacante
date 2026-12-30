@@ -226,10 +226,10 @@ export function MekoSection({ lang, d }: { lang: Lang; d: PanelData }) {
               ))}
             </ol>
             <div>
-              <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[clamp(2.75rem,6vw,5rem)] font-extrabold leading-none tracking-[-0.045em]">
+              <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[clamp(2.75rem,6vw,5rem)] font-extrabold max-[359px]:gap-x-2.5 max-[359px]:text-[2.25rem] leading-none tracking-[-0.045em]">
                 <span className="text-ink-2">{all}</span>
                 <ArrowRight className="size-9 shrink-0 text-ink-2" strokeWidth={SW} aria-hidden />
-                <span className="memo">{mean}</span>
+                <span className="memo ml-0!">{mean}</span>
               </p>
               <p className="small mt-5 max-w-[60ch]">
                 {t.tokensCaption(budget.recall.explained.decisions, budget.recall.explained.meko.meanSignals, budget.recall.explained.local.meanSignals)}

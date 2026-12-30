@@ -140,7 +140,8 @@ export async function HowPage({ lang }: { lang: Lang }) {
 
         <section aria-labelledby="cta-titulo" className="section">
           <div className="wrap">
-            <div className="flex flex-col items-start gap-6 rounded-[28px] en-lima p-6 sm:p-10 lg:p-14">
+            <div className="grid overflow-hidden rounded-[28px] bg-paper shadow-(--shadow) lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+            <div className="flex flex-col items-start justify-center gap-6 p-6 sm:p-10 lg:p-14">
             <h2 id="cta-titulo" className="h2 max-w-[24ch]">
               {h.ctaTitle}
             </h2>
@@ -153,7 +154,11 @@ export async function HowPage({ lang }: { lang: Lang }) {
                 {h.code}
               </a>
             </div>
-            <p className="max-w-[64ch] text-[15px]">{h.honesty}</p>
+            <p className="small max-w-[64ch]">{h.honesty}</p>
+            </div>
+            <div className="max-lg:order-first max-lg:aspect-[16/9]">
+              <Photo name="retrato" width={1024} height={1024} className="object-[50%_30%]" />
+            </div>
             </div>
           </div>
         </section>

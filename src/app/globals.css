@@ -19,7 +19,6 @@
   --brand: #15170f;
   --brand-strong: #3a3e30;
   --brand-soft: #d6f25c;
-  --brand-wash: #f3fbd2;
   --bad: #c42a1a;
   --bad-soft: #fbe8e4;
   --warn: #875000;
@@ -47,7 +46,6 @@
     --brand: #d6f25c;
     --brand-strong: #e4f78f;
     --brand-soft: #d6f25c;
-    --brand-wash: #181d0c;
     --bad: #ff7262;
     --bad-soft: #3a1611;
     --warn: #f2b84f;
@@ -72,7 +70,6 @@
   --color-brand: var(--brand);
   --color-brand-strong: var(--brand-strong);
   --color-brand-soft: var(--brand-soft);
-  --color-brand-wash: var(--brand-wash);
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
   --color-warn: var(--warn);
@@ -97,7 +94,8 @@ body {
 
 @layer components {
 .h1 { font-size: clamp(2.375rem, 3.7vw, 3.35rem); font-weight: 700; letter-spacing: -0.032em; line-height: 1.07; text-wrap: balance; }
-.h1-hero { font-size: clamp(2.375rem, 3.75vw, 3.75rem); font-weight: 800; letter-spacing: -0.038em; line-height: 1.03; }
+.h1-hero { font-size: clamp(1.75rem, 9.2vw, 2.375rem); font-weight: 800; letter-spacing: -0.038em; line-height: 1.03; }
+@media (min-width: 640px) { .h1-hero { font-size: clamp(2.375rem, 3.75vw, 3.75rem); } }
 .h2 { font-size: clamp(2rem, 3.6vw, 3.125rem); font-weight: 750; letter-spacing: -0.036em; line-height: 1.06; text-wrap: balance; }
 .h3 { font-size: 1.25rem; font-weight: 650; letter-spacing: -0.01em; line-height: 1.3; }
 .lead { font-size: clamp(1.125rem, 1.4vw, 1.25rem); line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
@@ -136,7 +134,6 @@ body {
 .scene-lit { transition: opacity 900ms cubic-bezier(0.35, 0.1, 0.3, 1); }
 .scene-lit[data-on="false"] { opacity: 0; }
 /* En modo oscuro las fotos de detalle bajan la luz para no deslumbrar. */
-@media (prefers-color-scheme: dark) { .photo { filter: brightness(0.62) contrast(1.08); } }
 .link { display: inline-flex; min-height: 44px; align-items: center; font-weight: 600; color: var(--brand); text-underline-offset: 4px; }
 .link { text-decoration: underline; text-decoration-color: var(--line-strong); }
 .link:hover { text-decoration-color: currentColor; }
@@ -149,15 +146,16 @@ body {
 @media (hover: hover) { .lift:hover { translate: 0 -3px; } }
 /* Palabra del título marcada en lima: es lo que hace la memoria, y se marca cuando la memoria se prende. */
 .marca { position: relative; display: inline-block; margin-right: 0.05em; white-space: nowrap; }
+@media (min-width: 1024px) { .marca { margin-left: 0.07em; } }
 .marca::after { content: attr(data-t) / ""; position: absolute; inset: -0.01em -0.11em -0.07em; padding: 0.01em 0.11em 0.07em; border-radius: 0.14em; background: var(--brand-soft); color: var(--on-soft); clip-path: inset(0.07em 100% 0 0 round 0.14em); transition: clip-path 620ms cubic-bezier(0.35, 0.1, 0.3, 1); }
 /* Arriba empieza un poco más abajo, para no tapar la cola de la «g» del renglón anterior. */
 .marca[data-on="true"]::after { clip-path: inset(0.07em 0 0 0 round 0.14em); }
 /* Entrada de la portada: solo posición, nunca invisible, para que se lea desde el primer cuadro. */
-.small.sube { text-wrap: balance; }
 /* Alto contraste del sistema: ahí los fondos desaparecen, así que el estado se marca con contornos y colores del sistema. */
 @media (forced-colors: active) {
   [role="radio"][aria-checked="true"]:not(:focus-visible) { outline: 2px solid Highlight; outline-offset: -2px; }
   [role="switch"] > span { outline: 1px solid ButtonText; }
+  .panel, .en-lima, .rounded-panel, .bg-paper { outline: 1px solid CanvasText; outline-offset: -1px; }
   [data-knob], [data-aqui] { forced-color-adjust: none; background: Highlight; }
 }
 .sube { animation: sube 520ms cubic-bezier(0.16, 1, 0.3, 1) both; animation-delay: calc(var(--i, 0) * 45ms); }
@@ -172,9 +170,10 @@ body {
 :where(a, button, summary, [role="slider"], [tabindex]):focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 3px;
-  border-radius: 4px;
 }
 ::selection { background: var(--brand-soft); color: var(--on-soft); }
+/* Sobre lima la selección normal no se vería: se invierte. */
+:is(.en-lima, .bg-brand-soft, .memo)::selection, :is(.en-lima, .bg-brand-soft, .memo) :not(.panel, .panel *)::selection { background: var(--on-soft); color: var(--brand-soft); }
 
 .skip-link {
   position: fixed; left: 16px; top: -80px; z-index: 100;
