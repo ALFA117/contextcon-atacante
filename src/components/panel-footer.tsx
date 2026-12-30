@@ -12,11 +12,12 @@ export function Footer({ t: tr, data }: { t: Dict; data: PanelData }) {
   const h = HOME[lang];
   const repo = "https://github.com/ALFA117/contextcon-atacante";
   return (
-    <footer className="border-t border-line bg-surface py-12">
-      <div className="wrap grid gap-8 lg:grid-cols-[240px_1fr]">
+    <footer className="pt-6 pb-14">
+      <div className="wrap">
+        <div className="grid gap-10 border-t border-line-strong/50 pt-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="flex flex-col items-start gap-2">
-          <Logo />
-          <p className="small font-semibold text-ink">{h.footer.materials}</p>
+          <Logo large />
+          <p className="small mt-6 font-semibold text-ink">{h.footer.materials}</p>
           <Link className="link" href={HOW[lang].path}>
             {HOW[lang].nav}
           </Link>
@@ -43,6 +44,7 @@ export function Footer({ t: tr, data }: { t: Dict; data: PanelData }) {
             </p>
           )}
         </div>
+        </div>
       </div>
     </footer>
   );
@@ -50,7 +52,7 @@ export function Footer({ t: tr, data }: { t: Dict; data: PanelData }) {
 
 export function PanelSkeleton({ t }: { t: Dict }) {
   return (
-    <section id="repeticion" aria-busy="true" aria-label={t.player.loading} className="section border-t border-line bg-surface">
+    <section id="repeticion" aria-busy="true" aria-label={t.player.loading} className="section">
       <noscript>
         <p className="wrap mb-8">
           {t.player.noJs}{" "}

@@ -1,7 +1,6 @@
 import type { Viewport } from "next";
 import { Schibsted_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
-import { AmbientBackground } from "@/components/motion/ambient-background";
 import { Entrances } from "@/components/motion/entrances";
 import { Providers } from "@/components/providers";
 
@@ -11,8 +10,8 @@ export const SITE = "https://mou-memory.vercel.app";
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#111310" },
+    { media: "(prefers-color-scheme: light)", color: "#e9e8e3" },
+    { media: "(prefers-color-scheme: dark)", color: "#121312" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -25,7 +24,6 @@ export function RootHtml({ lang, children }: { lang: "es" | "en"; children: Reac
     <html lang={lang} className={`${sans.variable} antialiased`}>
       <body>
         <Providers>
-          <AmbientBackground />
           {children}
           <Entrances />
         </Providers>

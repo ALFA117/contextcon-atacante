@@ -27,12 +27,12 @@ export function CopyCommands({ commands, copy, copied, failed }: { commands: str
     navigator.clipboard.writeText(text).then(() => show("done"), fallback);
   };
   return (
-    <div className="panel mt-8 flex flex-col gap-4 p-5 sm:p-6">
+    <div className="mt-8 flex flex-col gap-4 rounded-[16px] bg-surface p-4 sm:p-6">
       <pre ref={pre} className="font-mono text-[14px] leading-7 whitespace-pre-wrap [overflow-wrap:anywhere]">
         <code>{commands.join("\n")}</code>
       </pre>
       <Button
-        className="self-start"
+        className="self-start max-sm:px-4"
         icon={state === "done" ? <Check className="size-5" strokeWidth={2} aria-hidden /> : <Copy className="size-5" strokeWidth={2} aria-hidden />}
         onClick={onCopy}
       >

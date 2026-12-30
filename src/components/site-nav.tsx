@@ -26,10 +26,10 @@ export function SiteNav({ lang = "es", page = "home", otherHref }: { lang?: Lang
   const menu = [{ href: at("dificil"), label: home.nav.hard }, ...links.map((l) => ({ href: at(l.id), label: l.label })), { href: how.path, label: how.nav }, { href: at("revisa"), label: home.nav.check }, { href: "https://github.com/ALFA117/contextcon-atacante", label: t.code }];
   const item = "flex min-h-11 min-w-11 items-center whitespace-nowrap justify-center rounded-control px-3 text-[16px] font-medium text-ink-2 transition-colors hover:text-ink";
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-paper" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+    <header className="sticky top-0 z-40 bg-base/90 backdrop-blur-md" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       {/* La barra está en las dos páginas: aquí se arregla «Atrás» después de un ancla nativa (ver history-guard.tsx). */}
       <HistoryGuard path={page === "home" ? d.home : how.path} />
-      <nav aria-label={t.main} className="wrap flex h-16 items-center">
+      <nav aria-label={t.main} className="wrap flex h-[72px] items-center">
         <a href={page === "home" ? "#inicio" : d.home} className="flex min-h-11 items-center" aria-label="Mou Memory">
           <Logo />
         </a>

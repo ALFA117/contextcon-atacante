@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/marca/elefante.svg" width="88" alt="Mou Memory logo: an elephant, because it never forgets"></p>
+<p align="center"><img src="docs/marca/orangutan.svg" width="88" alt="Mou Memory logo: the face of an orangutan keeping watch"></p>
 <h1 align="center">Mou Memory</h1>
 
 **Fraud-detection agents that share one memory in Meko, so a patient attacker can't hide between their context windows.**

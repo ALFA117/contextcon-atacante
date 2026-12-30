@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ─── Mou Memory ───────────────────────────────────────────────────────────────
-   Negro y lima. Negro = marca, botones y lo que la memoria detuvo; lima = resaltado de lo que
+   Estudio, negro y lima. El fondo es el piso de piedra de las fotos y las tarjetas se levantan de él. Negro = marca, botones y lo que la memoria detuvo; lima = resaltado de lo que
    hizo la memoria ($0, «Recordado de Meko»); rojo = atacante o dinero robado; ámbar = alerta.
    Letra: cinco tamaños (.h1 .h2 .h3 .lead y cuerpo) y dos cifras (.fig-1 .fig-2).
    Botones: tres niveles (primary, secondary, ghost) en components/ui.tsx.
@@ -9,9 +9,10 @@
    sobre lima siempre es oscuro (--on-soft). */
 :root {
   color-scheme: light dark;
+  --base: #e9e8e3; /* el piso del estudio: el fondo de la página */
   --paper: #ffffff;
-  --surface: #f4f5f1;
-  --line: #dcdfd5;
+  --surface: #f3f3ef;
+  --line: #dbdad3;
   --line-strong: #83877a;
   --ink: #15170f;
   --ink-2: #51554a;
@@ -25,8 +26,10 @@
   --warn-soft: #fcf0d9;
   --on-soft: #15170f;
   --dot: #bcc0b2;
-  --mesh: #6f7466;
-  --mesh-keep: 0.36; /* cuánto queda de la malla debajo del texto: medido para no bajar de 4.5:1 */
+  --mark-face: #d6f25c;
+  --wall: #bdb9b2;
+  --veil: rgb(226 223 216 / 0.62);
+  --shadow: 0 1px 2px rgb(52 47 38 / 0.06), 0 18px 40px -22px rgb(52 47 38 / 0.28);
   --shine: rgb(255 255 255 / 0.85);
   /* Resorte (rigidez 500, amortiguación 26) para lo que se presiona: se hunde y regresa con un rebote mínimo. */
   --spring: linear(0, 0.21, 0.55, 0.82, 0.97, 1.03, 1.04, 1.03, 1.01, 1);
@@ -34,9 +37,10 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #111310;
-    --surface: #1a1d17;
-    --line: #2f332a;
+    --base: #121312;
+    --paper: #1c1e1b;
+    --surface: #272a25;
+    --line: #363a32;
     --line-strong: #767b6c;
     --ink: #eef0e8;
     --ink-2: #a9ae9f;
@@ -49,13 +53,16 @@
     --warn: #f2b84f;
     --warn-soft: #33260e;
     --dot: #4b5044;
-    --mesh: #8b917f;
-    --mesh-keep: 0.2;
+    --mark-face: #121312;
+    --wall: #222322;
+    --veil: rgb(24 25 24 / 0.5);
+    --shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 18px 40px -22px rgb(0 0 0 / 0.8);
     --shine: rgb(255 255 255 / 0.1);
   }
 }
 
 @theme inline {
+  --color-base: var(--base);
   --color-paper: var(--paper);
   --color-surface: var(--surface);
   --color-line: var(--line);
@@ -73,26 +80,25 @@
   --color-on-soft: var(--on-soft);
   --font-sans: var(--font-schibsted);
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  --radius-control: 8px;
-  --radius-panel: 14px;
+  --radius-control: 12px;
+  --radius-panel: 24px;
 }
 
-html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
 body {
-  background: var(--paper);
+  background: var(--base);
   color: var(--ink);
   font-family: var(--font-schibsted), system-ui, sans-serif;
   font-size: 17px;
   line-height: 1.55;
   min-height: 100dvh;
-  isolation: isolate; /* el fondo 3D (z-index negativo) queda encima del papel y debajo de todo lo demás */
   -webkit-tap-highlight-color: transparent;
 }
 
 @layer components {
 .h1 { font-size: clamp(2.375rem, 3.7vw, 3.35rem); font-weight: 700; letter-spacing: -0.032em; line-height: 1.07; text-wrap: balance; }
-.h1-hero { font-size: clamp(2.375rem, 4vw, 3.6rem); font-weight: 750; letter-spacing: -0.038em; line-height: 1.08; }
-.h2 { font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 700; letter-spacing: -0.024em; line-height: 1.12; text-wrap: balance; }
+.h1-hero { font-size: clamp(2.375rem, 3.75vw, 3.75rem); font-weight: 800; letter-spacing: -0.038em; line-height: 1.03; }
+.h2 { font-size: clamp(2rem, 3.6vw, 3.125rem); font-weight: 750; letter-spacing: -0.036em; line-height: 1.06; text-wrap: balance; }
 .h3 { font-size: 1.25rem; font-weight: 650; letter-spacing: -0.01em; line-height: 1.3; }
 .lead { font-size: clamp(1.125rem, 1.4vw, 1.25rem); line-height: 1.5; color: var(--ink-2); text-wrap: pretty; }
 .small { font-size: 15px; line-height: 1.45; color: var(--ink-2); }
@@ -101,8 +107,36 @@ body {
 .wrap { width: 100%; max-width: 1240px; margin-inline: auto; padding-inline: 20px; }
 @media (min-width: 640px) { .wrap { padding-inline: 32px; } }
 .section { padding-block: 64px; }
-@media (min-width: 1024px) { .section { padding-block: 104px; } }
-.panel { border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--paper); }
+@media (min-width: 1024px) { .section { padding-block: 72px; } }
+/* Tarjeta: superficie clara que se levanta del piso con luz, no con contorno. */
+.panel { border-radius: var(--radius-panel); background: var(--paper); box-shadow: var(--shadow); }
+/* Escena: las fotos del orangután, a lo ancho y con las esquinas de la marca. */
+.scene { position: relative; isolation: isolate; overflow: hidden; border-radius: 28px; margin-inline: auto; width: calc(100% - 16px); max-width: 1760px; }
+@media (min-width: 640px) { .scene { width: calc(100% - 32px); } }
+.scene-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 100%; }
+/* Bloque lima: es lima en los dos modos, así que adentro mandan los colores del modo claro. */
+.en-lima { background: var(--brand-soft); color: var(--on-soft); --ink: #15170f; --ink-2: #3a3e30; --brand: #15170f; --brand-strong: #3a3e30; --paper: #ffffff; --surface: #f3f3ef; --line-strong: #15170f; }
+.scene-hero { background: var(--wall); min-height: clamp(600px, calc(100svh - 180px), 820px); }
+/* La escena se corre a la derecha para que la mano no toque el texto. */
+@media (min-width: 1024px) {
+  .scene-img { width: 108%; max-width: none; object-position: 50% 100%; }
+  /* Aclara el muro detrás del texto: el contraste se midió línea por línea. */
+  .scene-veil { position: absolute; inset: 0; background: linear-gradient(90deg, var(--veil) 18%, transparent 52%); mask-image: linear-gradient(#000 66%, transparent 82%); }
+}
+/* En celular y tableta el texto va arriba y la foto abajo, con la orilla fundida en el color del muro. */
+@media (max-width: 1023px) {
+  .scene-hero { min-height: 0; padding-bottom: 50vw; }
+  .scene-img { inset: auto 0 0; height: auto; aspect-ratio: 1600 / 896; mask-image: linear-gradient(transparent, #000 26%); }
+}
+@media (max-width: 639px) {
+  .scene-hero { padding-bottom: 80vw; }
+  .scene-img { aspect-ratio: 900 / 802; }
+}
+/* La escena sin memoria está debajo; la de la memoria aparece encima cuando se prende. */
+.scene-lit { transition: opacity 900ms cubic-bezier(0.35, 0.1, 0.3, 1); }
+.scene-lit[data-on="false"] { opacity: 0; }
+/* En modo oscuro las fotos de detalle bajan la luz para no deslumbrar. */
+@media (prefers-color-scheme: dark) { .photo { filter: brightness(0.62) contrast(1.08); } }
 .link { display: inline-flex; min-height: 44px; align-items: center; font-weight: 600; color: var(--brand); text-underline-offset: 4px; }
 .link { text-decoration: underline; text-decoration-color: var(--line-strong); }
 .link:hover { text-decoration-color: currentColor; }
