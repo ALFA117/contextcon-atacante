@@ -1,0 +1,116 @@
+/* Centro de control: una mesa de trabajo a sangre, sin tarjetas. Todo va pegado y separado por líneas de 1 px.
+   Letra: 12, 13, 14 y 20 px, en 400 y 600. Esquinas: 6 px en controles y 3 en lo marcado. Sin sombras.
+   El lima es un marcatextos: solo pasa por encima de lo que la memoria ya había visto antes. */
+@layer components {
+.cc { font-size: 13px; line-height: 18px; min-height: 100dvh; display: flex; flex-direction: column; background: var(--base); }
+.cc :where(h1, h2, h3) { font-size: 14px; font-weight: 600; line-height: 20px; }
+.cc .dim { color: var(--ink-2); }
+.cc .mini { font-size: 12px; line-height: 16px; }
+.cc .big { font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -0.2px; }
+.cc .id { font-family: var(--font-mono); font-size: 12px; }
+@media (prefers-color-scheme: dark) { .cc { --brand: #eef0e8; --brand-strong: #ffffff; --thread: #56690f; } }
+
+.cc-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--line-strong); background: var(--paper); color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color 120ms, border-color 120ms; }
+.cc-btn:hover { border-color: var(--ink); }
+.cc-btn:active { background: var(--surface); }
+.cc-btn[data-main] { background: var(--brand); border-color: var(--brand); color: var(--paper); }
+.cc-btn[data-main]:is(:hover, :active) { background: var(--brand-strong); }
+.cc-btn[data-plain] { border-color: transparent; background: transparent; color: var(--ink-2); font-weight: 400; }
+.cc-btn[data-plain]:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.cc-btn:disabled { opacity: 0.45; pointer-events: none; }
+.cc kbd { display: none; font-family: inherit; font-size: 12px; font-weight: 400; line-height: 16px; min-width: 18px; text-align: center; border: 1px solid currentColor; border-radius: 3px; opacity: 0.65; }
+.cc-pair { display: inline-flex; }
+.cc-pair > button { min-height: 44px; padding: 0 11px; border: 1px solid var(--line-strong); color: var(--ink-2); cursor: pointer; font-size: 13px; }
+.cc-pair > button + button { border-left: 0; }
+.cc-pair > button:first-child { border-radius: 6px 0 0 6px; }
+.cc-pair > button:last-child { border-radius: 0 6px 6px 0; }
+.cc-pair > button[aria-checked="true"] { background: var(--paper); color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink); }
+.cc-field { width: 100%; min-height: 44px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--paper); color: var(--ink); padding: 0 10px; font-size: 16px; }
+
+/* Un dato: siempre se puede tocar. Marcado en lima si la memoria ya lo conocía por otra cuenta. */
+.cc-id { font-family: var(--font-mono); font-size: 12px; line-height: 16px; padding: 4px; margin: 0 -4px; border-radius: 3px; cursor: pointer; text-align: left; max-width: calc(100% + 8px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-id:hover { text-decoration: underline; text-underline-offset: 3px; }
+.cc-id[data-on] { background: var(--surface); box-shadow: inset 2px 0 0 var(--ink); }
+.cc-mark, .cc-id[data-known] { color: var(--on-soft); border-radius: 3px; background: linear-gradient(var(--brand-soft), var(--brand-soft)) no-repeat 0 0 / 100% 100%; }
+.cc-mark { padding: 1px 4px; box-decoration-break: clone; }
+[data-new] .cc-id[data-known], .cc-mark { animation: cc-mark 200ms ease-out; }
+@keyframes cc-mark { from { background-size: 0 100%; } }
+
+.cc-ev { display: grid; grid-template-columns: 62px 44px minmax(0, 1fr) auto; align-items: center; column-gap: 8px; min-height: 44px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+.cc-ev > [data-result] { grid-area: 1 / 4; text-align: right; }
+.cc-ev > [data-result] > button { min-height: 44px; margin: -13px 0; cursor: pointer; font-weight: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--dot); }
+.cc-ev > [data-result] > button:hover { text-decoration-color: currentColor; }
+.cc-ev > [data-hub] { grid-area: 2 / 2 / auto / -1; padding-bottom: 8px; }
+.cc-ev[data-on] { background: var(--surface); box-shadow: inset 2px 0 0 var(--ink); }
+.cc-ev > [data-hub]:not(:has([data-known])) { display: none; }
+.cc-ev[data-new] { animation: cc-new 1s linear; }
+@keyframes cc-new { from { background: var(--surface); } }
+.cc-head { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.cc-past { display: grid; grid-template-columns: 62px minmax(0, 1fr) minmax(0, 0.8fr) 86px; column-gap: 8px; padding: 2px 0; }
+.cc:has([data-source="file"]) .cc-lead { display: none; }
+.cc-pick > select { appearance: none; padding-right: 36px; }
+.cc-more summary { list-style: none; }
+.cc-more summary::-webkit-details-marker { display: none; }
+.cc-more[open] summary svg { transform: rotate(180deg); }
+
+.cc-loom svg { display: block; width: 100%; height: 100%; cursor: pointer; }
+.cc-loom text { font-family: var(--font-mono); font-size: 12px; fill: var(--ink-2); dominant-baseline: central; }
+.cc-loom path { fill: none; stroke-dasharray: 1; animation: cc-thread 240ms ease-out; }
+.cc-loom g { transition: opacity 150ms; }
+@keyframes cc-thread { from { stroke-dashoffset: 1; } }
+
+.cc-tabs { display: flex; border-bottom: 1px solid var(--line-strong); }
+.cc-tabs > button { flex: 1 1 0; min-width: 0; min-height: 40px; cursor: pointer; font-size: 14px; color: var(--ink-2); white-space: nowrap; }
+.cc-tabs > button:hover { color: var(--ink); }
+.cc-tabs > button[aria-selected="true"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink); }
+.cc-dock { position: fixed; inset: auto 0 0; z-index: 30; background: var(--paper); border-top: 1px solid var(--line-strong); border-bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
+.cc-dock > button { flex: 1 1 auto; min-height: 56px; font-size: 12px; }
+.cc-dock > button[aria-selected="true"] { box-shadow: inset 0 2px 0 var(--ink); }
+
+.cc-body { flex: 1; }
+.cc-zone { min-width: 0; background: var(--paper); }
+.cc-zone[data-floor] { background: var(--base); }
+.cc-zone[data-hide], .cc-agents[data-hide] { display: none; }
+.cc-loom-box { height: 560px; }
+.cc-agents > li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 12px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--paper); }
+.cc-foot { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+.cc-decide { position: sticky; bottom: calc(56px + env(safe-area-inset-bottom)); background: var(--paper); border-top: 1px solid var(--line-strong); }
+
+/* Ya decidido no estorba: en el celular baja con lo demás en vez de tapar el caso. */
+.cc-decide[data-done] { position: static; }
+/* Lo que recibe el foco se detiene entre la barra de arriba y la de abajo, no detrás de ellas. */
+@media (max-width: 1279px) { .cc-decide[data-done], .cc-scroll li > button { scroll-margin: 200px 0 calc(72px + env(safe-area-inset-bottom)); } }
+
+/* El control real va encima de las barras: solo se dibuja su cursor. */
+.cc-range { appearance: none; background: transparent; margin: 0; }
+.cc-range:disabled { cursor: default; }
+.cc-range::-webkit-slider-runnable-track { height: 44px; background: transparent; }
+.cc-range::-webkit-slider-thumb { appearance: none; width: 3px; height: 44px; background: transparent; }
+.cc-range::-moz-range-track { background: transparent; }
+.cc-range::-moz-range-thumb { width: 3px; height: 44px; border: 0; background: transparent; }
+
+@media (min-width: 1280px) {
+  .cc { height: 100dvh; min-height: 700px; overflow: hidden; }
+  .cc kbd { display: inline-block; }
+  .cc-btn, .cc-pair > button { min-height: 32px; }
+  .cc-field { min-height: 32px; font-size: 14px; }
+  .cc-body { display: grid; min-height: 0; grid-template: auto minmax(0, 1fr) / minmax(464px, 32fr) minmax(420px, 40fr) minmax(376px, 28fr); }
+  .cc-agents, .cc-agents[data-hide] { order: -1; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--line-strong); }
+  .cc-agents > li { border-bottom: 0; border-right: 1px solid var(--line); }
+  .cc-agents > li:last-child { border-right: 0; background: var(--surface); }
+  .cc-agents > li[data-active] { box-shadow: inset 0 -2px 0 var(--ink); }
+  .cc-zone, .cc-zone[data-hide] { display: flex; flex-direction: column; overflow: hidden; border-right: 1px solid var(--line-strong); }
+  .cc-zone:last-child { border-right: 0; }
+  .cc-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  .cc-loom-box { flex: 1; height: auto; min-height: 0; }
+  .cc-ev, .cc-head { display: grid; grid-template-columns: 62px 47px minmax(0, 1fr) 98px 58px; column-gap: 8px; min-height: 32px; align-items: center; padding: 0 16px; }
+  .cc-ev > [data-hub], .cc-ev > [data-hub]:not(:has([data-known])) { display: block; grid-area: auto; padding: 0; min-width: 0; }
+  .cc-ev > [data-result] { grid-area: auto; }
+  .cc-ev > [data-result] > button { min-height: 24px; margin: 0; }
+  .cc-head { position: static; width: auto; height: auto; clip-path: none; }
+  .cc-head > :last-child { text-align: right; }
+  .cc-foot { padding-bottom: 6px; }
+  .cc-decide, .cc-decide[data-done] { position: sticky; bottom: 0; }
+}
+@media (forced-colors: active) { .cc-tabs > button[aria-selected="true"], .cc-pair > button[aria-checked="true"] { outline: 2px solid Highlight; outline-offset: -2px; } .cc-mark, .cc-id[data-known] { forced-color-adjust: none; } }
+}

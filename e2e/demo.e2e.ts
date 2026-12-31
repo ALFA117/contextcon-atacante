@@ -316,7 +316,8 @@ test("las semillas locales también muestran sus permitidas, sin rótulo de reco
 
 test("Atrás desde «Cómo funciona» vuelve a la portada aunque antes se usó un ancla", async ({ page }) => {
   await page.goto("/");
-  await page.locator("#inicio").getByRole("link", { name: "Ver la repetición" }).click();
+  // El ancla se toca con un enlace nativo de la página, como los de la barra.
+  await page.evaluate(() => document.querySelector<HTMLAnchorElement>('a[href="#repeticion"]')!.click());
   await expect(page).toHaveURL(/\/#repeticion$/);
   // En escritorio el enlace está en la barra; en celular, bajo los botones de la portada.
   await page.getByRole("link", { name: "Cómo funciona" }).filter({ visible: true }).first().click();

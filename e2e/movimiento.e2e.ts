@@ -22,7 +22,8 @@ test("las fotos del sitio cargan, de día y de noche", async ({ page }) => {
       const photos = page.locator("main picture img");
       expect(await photos.count()).toBeGreaterThan(0);
       for (const img of await photos.all()) {
-        await img.scrollIntoViewIfNeeded();
+        // Nativo: scrollIntoViewIfNeeded espera a que el elemento esté quieto dos cuadros, y en la CI Firefox a veces deja de dar cuadros.
+        await img.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
         await expect.poll(() => img.evaluate((e) => (e as HTMLImageElement).naturalWidth)).toBeGreaterThan(400);
       }
       const file = await photos.first().evaluate((e) => (e as HTMLImageElement).currentSrc);

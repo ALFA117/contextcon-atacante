@@ -5,7 +5,7 @@
 import type { AuthEvent } from "../data/types";
 import { ALERT_AT, BLOCK_AT, FAMILY_MAX } from "./constants";
 import type { SignalMemory } from "./memory";
-import type { Pattern, Playbook } from "./playbook";
+import type { Pattern, Playbook } from "./patterns";
 import { entitiesOf, type Action, type Decision, type Reason, type Signal } from "./types";
 
 /** Lo que hizo una cuenta deja de pesar al día siguiente; la infraestructura del atacante (subred, aparato) no caduca. */
