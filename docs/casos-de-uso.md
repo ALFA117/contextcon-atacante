@@ -53,3 +53,4 @@ El ciclo de mejoras toma el primer caso que no esté en OK, lo prueba, lo arregl
   - `/#repeticion` no bajaba a su sección, ni con Atrás ni al cambiar de idioma: el esqueleto de carga tiene el mismo id y el desplazamiento suave se cortaba.
   - En celular, el último cuadro de ese desplazamiento dejaba el título bajo la barra.
   - Ahora secciones y eventos quedan justo bajo la barra. Una prueba e2e nueva y otra ampliada (80 en total, 40 por proyecto).
+- 30-dic: caso 20. Las 12 diapositivas del PDF estrenan el logo y las escenas del sitio; textos y cifras comparados uno a uno con la versión anterior, sin cambios.
