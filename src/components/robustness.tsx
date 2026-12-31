@@ -24,16 +24,16 @@ export function RobustnessBlock({ lang = "es" }: { lang?: Lang }) {
         {t.title}
       </h2>
       <p className="lead mt-4 max-w-[60ch]">{t.sub}</p>
-      <div className="mt-12 flex flex-col gap-10 lg:gap-8">
+      <div className="mt-12 flex flex-col gap-10 xl:gap-8">
         {rows.map((r) => (
-          <div key={r.label} className="grid gap-x-10 gap-y-4 lg:grid-cols-[150px_1fr_470px] lg:items-center">
+          <div key={r.label} className="grid gap-x-10 gap-y-4 xl:grid-cols-[150px_1fr_470px] xl:items-center">
             <h3 className="h3">{r.label}</h3>
             <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="h-16 w-full overflow-visible" role="img" aria-label={t.plot(r.label, money(r.d.stolenMean))}>
               <line x1="0" x2={W} y1={H} y2={H} stroke="var(--line-strong)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
               <path d={dots(r.d.stolenBySeed)} stroke={r.color} strokeOpacity="0.55" strokeWidth="6" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
             </svg>
             {/* En celular el eje común de abajo no se ve: cada gráfica lleva sus extremos. */}
-            <div className="small -mt-3 flex justify-between lg:hidden" aria-hidden>
+            <div className="small -mt-3 flex justify-between xl:hidden" aria-hidden>
               <span>$0</span>
               <span>$90,000</span>
             </div>
@@ -52,7 +52,7 @@ export function RobustnessBlock({ lang = "es" }: { lang?: Lang }) {
             </dl>
           </div>
         ))}
-        <div className="small -mt-6 hidden gap-x-10 lg:grid lg:grid-cols-[150px_1fr_470px]" aria-hidden>
+        <div className="small -mt-6 hidden gap-x-10 xl:grid xl:grid-cols-[150px_1fr_470px]" aria-hidden>
           <div className="col-start-2 flex justify-between">
             <span>$0</span>
             <span>{t.axis}</span>

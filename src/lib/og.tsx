@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
-import { markSvg } from "@/components/logo";
+import { markSvg, WORD_RATIO, wordSvg } from "@/components/logo";
 import type { Lang } from "./i18n";
 
 export const OG_SIZE = { width: 1200, height: 630 };
@@ -24,15 +24,13 @@ export async function ogImage(lang: Lang) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img alt="" width={OG_SIZE.width} height={OG_SIZE.height} src={`data:image/jpeg;base64,${photo}`} style={{ position: "absolute", left: 0, top: 0 }} />
         <div style={{ position: "absolute", left: 0, top: 0, width: 640, height: "100%", display: "flex", backgroundImage: "linear-gradient(90deg, rgba(233,232,227,0.8) 40%, rgba(233,232,227,0))" }} />
-        <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 38, letterSpacing: -1 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img alt="" width={64} height={64} src={`data:image/svg+xml;base64,${Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">${markSvg("#15170f", "#d6f25c")}</svg>`).toString("base64")}`} />
-          <div style={{ display: "flex", gap: 9 }}>
-            <span style={{ fontWeight: 700 }}>Mou</span>
-            <span>Memory</span>
-          </div>
+          <img alt="" width={84} height={84} src={`data:image/svg+xml;base64,${Buffer.from(markSvg("claro")).toString("base64")}`} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img alt="" width={Math.round(42 * WORD_RATIO)} height={42} src={`data:image/svg+xml;base64,${Buffer.from(wordSvg()).toString("base64")}`} />
         </div>
-        <div style={{ fontSize: 64, fontWeight: 700, letterSpacing: -2.4, lineHeight: 1.04, maxWidth: 560 }}>{t.h1}</div>
+        <div style={{ fontSize: 54, fontWeight: 700, letterSpacing: -2, lineHeight: 1.05, maxWidth: 510 }}>{t.h1}</div>
         <div style={{ display: "flex", gap: 40 }}>
           {[
             ["$84,500", t.alone, "#c42a1a", "transparent"],

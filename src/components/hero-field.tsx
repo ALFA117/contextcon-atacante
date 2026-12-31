@@ -185,7 +185,7 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
   return (
     <section id="inicio" aria-labelledby="inicio-title">
       {/* La escena cuenta lo mismo que las cifras: sin memoria, las cuentas están sueltas y el atacante (la esfera roja) se va;
-          con memoria, los hilos las unen y lo tiene en la mano. */}
+          con memoria, los hilos las unen y lo dejan atrapado. */}
       <div className="scene scene-hero flex lg:items-center">
         <SceneImage shot="solo" first />
         <div aria-hidden className="scene-lit absolute inset-0" data-on={lit}>

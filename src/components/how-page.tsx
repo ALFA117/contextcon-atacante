@@ -156,8 +156,8 @@ export async function HowPage({ lang }: { lang: Lang }) {
             </div>
             <p className="small max-w-[64ch]">{h.honesty}</p>
             </div>
-            <div className="max-lg:order-first max-lg:aspect-[16/9]">
-              <Photo name="retrato" width={1024} height={1024} className="object-[50%_30%]" />
+            <div className="max-lg:order-first max-lg:aspect-[4/3]">
+              <Photo name="retrato" width={1024} height={1024} className="object-[64%_8%]" />
             </div>
             </div>
           </div>

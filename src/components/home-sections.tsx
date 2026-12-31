@@ -281,8 +281,8 @@ export function CheckSection({ lang, reports }: { lang: Lang; reports: number })
   return (
     <section id="revisa" aria-labelledby="revisa-titulo" className="section">
       <div className="wrap">
-        <div className="panel grid grid-cols-1 overflow-hidden lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          <div className="p-5 sm:p-8 lg:p-12">
+        <div className="panel grid grid-cols-1 overflow-hidden lg:grid-cols-2 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <div className="min-w-0 p-5 sm:p-8 xl:p-12">
             <h2 id="revisa-titulo" className="h2">
               {t.title}
             </h2>
@@ -298,7 +298,7 @@ export function CheckSection({ lang, reports }: { lang: Lang; reports: number })
             </p>
           </div>
           <div className="max-lg:order-first max-lg:aspect-[4/3]">
-            <Photo name="retrato" width={1024} height={1024} />
+            <Photo name="retrato" width={1024} height={1024} className="object-[64%_8%]" />
           </div>
         </div>
       </div>
