@@ -2,9 +2,10 @@ import { IsolatedMemory } from "../agents/local-memory";
 import { confirmPatterns, LocalPlaybook, type Pattern } from "../agents/patterns";
 import { openStream, type StreamStep } from "../agents/pipeline";
 import type { Action, AgentName, Decision, Signal } from "../agents/types";
+import { HOME_COUNTRY } from "../agents/constants";
 import type { AttackTruth, AuthEvent } from "../data/types";
-import type { Attack } from "../try-plans";
-import { HISTORY_LOGINS, targetsOf, visitorEvents, VISITOR } from "./attack";
+import type { Attack, Origin } from "../try-plans";
+import { HISTORY_LOGINS, moveAt, QUIET_HOURS, targetsOf, visitorEvents, VISITOR } from "./attack";
 import { LiveMemory } from "./memory";
 import { netOf, WebBuilder, type Web } from "./web";
 
@@ -36,9 +37,15 @@ export interface VisitorMove {
   amount: number;
   shared: Outcome | null; // null: todavía no llega
   alone: Outcome | null;
+  /** La detuvo una cuenta que ya estaba congelada (ver onHold), en cada versión. */
+  hold: { shared: boolean; alone: boolean };
+  /** Con memoria, y la cuenta se congeló sin ninguna pista de quien ataca: que no pasara no quiere decir que lo vieran. */
+  unseen: boolean;
+  foreign: boolean; // sale de otro país que el de casa
 }
 export interface VisitorAttack {
   id: string;
+  origin: Origin;
   moves: VisitorMove[];
 }
 
@@ -53,7 +60,25 @@ export interface SessionInput {
 
 const ACTION: Record<Action, Outcome> = { ALLOW: "pass", ALERT: "alert", BLOCK: "block" };
 const outcomeOf = (s: StreamStep): Outcome => (s.by !== null ? "prevented" : s.decision ? ACTION[s.decision.action] : "pass");
+/**
+ * ¿Lo detuvo la cuenta, que ya estaba congelada? Si no, fue una IP o una red bloqueada. Con la cuenta congelada tampoco pasa su
+ * dueño: por eso se enseña distinto, sin decir quién era.
+ */
+export const onHold = (events: readonly AuthEvent[], by: number | null) => by !== null && events[by].type !== "login_fail";
 const lost = (o: Outcome) => o === "pass" || o === "alert";
+
+export type Verdict = { kind: "caught"; step: number } | { kind: "held"; userId: string; warned: boolean } | { kind: "free" | "empty" | "outside" };
+/** Cómo le fue al ataque con memoria, viendo todas las jugadas y no solo la primera que se detuvo. */
+export function verdict({ moves }: Pick<VisitorAttack, "moves">): Verdict {
+  const stopped = (m: VisitorMove) => m.shared === "block" || m.shared === "prevented";
+  const passed = (m: VisitorMove) => m.shared !== null && lost(m.shared);
+  const step = moves.findIndex((m) => stopped(m) && !m.unseen);
+  if (step >= 0) return { kind: "caught", step };
+  if (moves.some((m) => m.amount > 0 && passed(m))) return { kind: "free" };
+  const held = moves.find(stopped);
+  if (held) return { kind: "held", userId: held.userId, warned: moves.some((m) => m.shared === "alert") };
+  return { kind: moves.some((m) => m.type !== "login_fail" && passed(m)) ? "empty" : "outside" };
+}
 
 export class LiveSession {
   readonly memory = new LiveMemory();
@@ -131,12 +156,23 @@ export class LiveSession {
         if (m.eventId === e.id) {
           m.shared = mine;
           m.alone = alone;
+          m.hold = { shared: onHold(this.events, step.by), alone: onHold(this.events, solo.by) };
+          m.unseen = m.hold.shared && !this.ledBy(step.by!, v.id);
         }
     if (step.decision && step.decision.action !== "ALLOW")
       this.cases.push({ seq: e.seq, event: e, decision: step.decision, status: "open", learned: [], setAside: 0, heldBy: null, alone: { outcome: alone, score: solo.decision?.score ?? 0 }, truth: this.labeled ? e.attackId !== null : null });
     if (step.decision?.action === "BLOCK") this.settle();
     if (this.builder.add(step)) this.web = this.builder.snapshot();
     return step;
+  }
+
+  /**
+   * ¿El bloqueo del evento `seq` se debe a este ataque? También si cayó en un evento del dueño: los agentes suman lo que el ataque
+   * dejó antes en esa cuenta. Cada motivo suma una vez, con la señal de `fromSeq`: si esa es de otro, la del ataque no hizo falta.
+   */
+  private ledBy(seq: number, attackId: string) {
+    const mine = (at: number) => this.events[at]?.attackId === attackId;
+    return mine(seq) || !!this.cases.find((c) => c.seq === seq)?.decision.reasons.some((r) => mine(r.fromSeq));
   }
 
   /** Cuentas con historia suficiente para que un aparato nuevo se note, sin congelar y que nadie del público haya atacado. Primero las limpias. */
@@ -166,17 +202,40 @@ export class LiveSession {
     return this.targets().length >= targetsOf(a);
   }
 
+  /**
+   * A quién le toca cada jugada. Desde el extranjero, el ladrón entra a una cuenta que lleve QUIET_HOURS horas sin accesos: con una
+   * recién usada, el viaje imposible lo delata aun sin memoria. Si no hay ninguna, se queda la que tocaba.
+   */
+  private victims(a: Attack, now: number) {
+    const all = this.targets();
+    const size = targetsOf(a);
+    const order = [...new Set(a.moves.map((m) => m.who))];
+    const entered = new Set<number>();
+    a.moves.forEach((m, i) => {
+      if (a.origin !== "abroad" || m.kind !== "login") return;
+      const at = moveAt(a, now, i);
+      const used = new Set(this.events.filter((e) => e.type === "login_ok" && Date.parse(e.ts) <= at && Date.parse(e.ts) > at - QUIET_HOURS * 3600_000).map((e) => e.userId));
+      const mine = order.indexOf(m.who);
+      // Primero la que tocaba y luego las que el ataque no usa. Si solo queda una de otra jugada, se cambian el lugar.
+      const places = all.map((_, j) => j);
+      const quiet = [mine, ...places.slice(size), ...places.slice(0, size)].find((j) => !entered.has(j) && !used.has(all[j].userId));
+      if (quiet !== undefined) [all[mine], all[quiet]] = [all[quiet], all[mine]];
+      entered.add(mine);
+    });
+    return all.slice(0, size);
+  }
+
   /** Mete el ataque entre los eventos que faltan. Lo que ya pasó no se toca; lo que falta se vuelve a numerar por hora. */
   attack(a: Attack): VisitorAttack {
-    const victims = this.targets().slice(0, targetsOf(a));
-    if (!a.moves.length || victims.length < targetsOf(a)) throw new Error("Todavía no hay cuentas con historia suficiente para este ataque.");
+    if (!a.moves.length || !this.canAttack(a)) throw new Error("Todavía no hay cuentas con historia suficiente para este ataque.");
+    const now = Date.parse((this.steps.at(-1)?.event ?? this.events[0]).ts);
+    const victims = this.victims(a, now);
     victims.forEach((v) => this.attacked.add(v.userId));
     const id = `${VISITOR}-${this.visitors.length + 1}`;
-    const now = Date.parse((this.steps.at(-1)?.event ?? this.events[0]).ts);
     const mine: AuthEvent[] = visitorEvents(a, id, now, victims).map((e, i) => ({ seq: 0, id: `${id}-${i}`, ...e }));
     const rest = [...this.events.slice(this.pos), ...mine].map((e) => ({ e, ms: Date.parse(e.ts) })).sort((x, y) => x.ms - y.ms);
     this.events = [...this.events.slice(0, this.pos), ...rest.map(({ e }, i) => ({ ...e, seq: this.pos + i }))];
-    const attack: VisitorAttack = { id, moves: mine.map((e) => ({ eventId: e.id, type: e.type, userId: e.userId, amount: e.amount ?? 0, shared: null, alone: null })) };
+    const attack: VisitorAttack = { id, origin: a.origin, moves: mine.map((e) => ({ eventId: e.id, type: e.type, userId: e.userId, amount: e.amount ?? 0, shared: null, alone: null, hold: { shared: false, alone: false }, unseen: false, foreign: e.country !== (this.input.homeCountry ?? HOME_COUNTRY) })) };
     this.visitors.push(attack);
     return attack;
   }

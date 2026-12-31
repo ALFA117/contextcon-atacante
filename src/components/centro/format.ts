@@ -1,4 +1,4 @@
-import type { Lang } from "@/lib/i18n";
+import { DICT, type Lang } from "@/lib/i18n";
 import type { Case } from "@/lib/live/session";
 import { netOf } from "@/lib/live/web";
 
@@ -30,6 +30,9 @@ export const span = (lang: Lang, ms: number) => {
   if (h < 48) return min % 60 ? `${h} h ${min % 60} min` : `${h} h`;
   return `${Math.floor(h / 24)} ${lang === "es" ? "días" : "days"}`;
 };
+
+/** La ciudad en el idioma de la página: los datos la traen en español. */
+export const cityName = (lang: Lang, city: string) => DICT[lang].names.city[city] ?? city;
 
 /** El dato sin su prefijo, con la red terminada en «.*». */
 export const plain = (entity: string) => {

@@ -101,7 +101,7 @@ const es = {
     repeated: (n: number) => `${n} eventos repetidos (mismo id y mismo contenido): se cuentan una sola vez.`,
     reused: (n: number, example: string) => `${n} id se repiten en eventos distintos (${example}): se cuentan todos.`,
     trimmed: (n: number) => `${n} textos traían espacios al borde o letras compuestas de otra forma: se leyeron ya limpios.`,
-    allForeign: (home: string) => `Ningún evento es de ${home}: todos cuentan como extranjeros. Revisa --home o el campo country.`,
+    allForeign: (home: string) => `Ningún evento es de ${home}: todos cuentan como extranjeros. Cambia el país de tus clientes (en la terminal, --home) o revisa el campo country.`,
   },
 
   // pnpm run:robustness
@@ -280,7 +280,7 @@ const en: CliDict = {
     repeated: (n) => `${s(n, "repeated event")} (same id and same content): counted only once.`,
     reused: (n, example) => `${s(n, "id")} used by different events (${example}): all of them count.`,
     trimmed: (n) => `${s(n, "text value")} had leading or trailing spaces, or accented letters encoded differently: cleaned up before reading.`,
-    allForeign: (home) => `No event is from ${home}: they all count as foreign. Check --home or the country field.`,
+    allForeign: (home) => `No event is from ${home}: they all count as foreign. Change your customers' country (in the terminal, --home) or check the country field.`,
   },
   robustness: {
     usage: "[from] [to] [--es]",

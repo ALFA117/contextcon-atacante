@@ -54,3 +54,4 @@ El ciclo de mejoras toma el primer caso que no esté en OK, lo prueba, lo arregl
   - En celular, el último cuadro de ese desplazamiento dejaba el título bajo la barra.
   - Ahora secciones y eventos quedan justo bajo la barra. Una prueba e2e nueva y otra ampliada (80 en total, 40 por proyecto).
 - 30-dic: caso 20. Las 12 diapositivas del PDF estrenan el logo y las escenas del sitio; textos y cifras comparados uno a uno con la versión anterior, sin cambios.
+- 31-dic: el PDF pasa de 12 a 13 diapositivas: se agrega «You are the analyst» (centro de control), su enlace en el cierre y Self-learning en la de Meko. Las demás no cambian.

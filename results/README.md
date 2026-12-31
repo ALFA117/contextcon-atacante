@@ -25,7 +25,12 @@ What each file in this folder is and how to check it. Most of the text inside th
 | `robustness-301-500.json` | 200 seeds never used to tune the rules: alone 2 h, alone all 3 days, and shared memory | No |
 | `robustness-101-300.json` | The same for the 200 seeds behind the fixes described in the main README | No |
 | `recall-seed42.json` | How much Meko's search recalled in the official run, against an exact local memory | No |
+| `meko-evidence-2026-12-29.json` | What Meko's Self-learning tools returned on Dec 29, 2026, for both datapacks (saved with `pnpm meko:evidence`) | Yes |
 | `context-budget.json` | How much each agent reads, in approximate tokens | No |
+
+Two figures that need context:
+- **`meko-evidence-2026-12-29.json`: 0 searches and 29%.** Self-learning only counts `context_search`. The signals datapack is queried with `memory_search`, so it shows 0 searches there, even though the official run made 105. The patterns datapack shows 29% because 2 of its 7 searches in that 30-day window are high; the other 5 are the ones from before [the fix](../README.md#learning-loop).
+- **`week2-seed7-meko.json`: `promoted: 0`.** It counts only what that command promoted. The code does not promote a pattern again if its device, subnet or IP is already in collective memory. `playbook.patterns: 3` is how many patterns it then read from there, and `facts: 2` is how many short facts it added.
 
 ## Check them without keys
 ```bash
@@ -39,4 +44,4 @@ pnpm run:robustness 101 300    # rewrites robustness-101-300.json
 pnpm run:week2 7               # rewrites week2-seed7-local.json (also 1337, 2024 and 99)
 git status --short results     # prints nothing: every rewritten file came out identical
 ```
-CI reruns the tests and these local experiments on every push to `main` and every pull request, and fails if one of those files changes. The files recorded on Meko are not rewritten by these commands; [`pnpm verify:meko`](../README.md#what-we-use-from-meko) checks them against Meko, with the owner's key.
+CI reruns the tests and these local experiments on every push to `main` and every pull request, and fails if one of those files changes. The files recorded on Meko are not rewritten by these commands; [`pnpm verify:meko`](../README.md#what-we-use-from-meko) checks the seed-42 run and week 2 against Meko, with the owner's key.

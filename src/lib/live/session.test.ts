@@ -8,9 +8,10 @@ import { returnOutcome, weekTwo } from "../agents/week2";
 import { parseEvents } from "../data/events-file";
 import { generateDataset } from "../data/generator";
 import type { Dataset } from "../data/types";
-import { PLANS } from "../try-plans";
+import { PLAN_IDS, PLANS } from "../try-plans";
 import { ask, findEntity, lookup, mostRemembered } from "./ask";
-import { LiveSession } from "./session";
+import { QUIET_HOURS } from "./attack";
+import { LiveSession, onHold, verdict, type VisitorMove } from "./session";
 
 const ds = generateDataset({ seed: 42 });
 const open = (d: Dataset = ds, extra = {}) => new LiveSession({ events: d.events, attacks: d.attacks, labeled: true, ...extra });
@@ -184,6 +185,21 @@ describe("lo que dice un caso ya decidido sigue siendo cierto después", () => {
     const a = ask(s, `ip:${stopped}`);
     expect(a.held).toBe(true);
     expect(a.stopped).toBeGreaterThan(0);
+    expect(a.onHold).toBe(0);
+  });
+
+  it("lo que se detuvo porque la cuenta ya estaba congelada queda en pausa, sea del atacante o del dueño", async () => {
+    const s = await end(open());
+    const cut = s.steps.filter((x) => x.by !== null);
+    const held = cut.filter((x) => onHold(s.events, x.by));
+    expect(held.length).toBeGreaterThan(0);
+    expect(held.length).toBeLessThan(cut.length);
+    // Hay de los dos: el letrero no revela quién era.
+    expect(new Set(held.map((x) => x.event.attackId === null))).toEqual(new Set([true, false]));
+    expect(held.every((x) => s.isHeld(`user:${x.event.userId}`))).toBe(true);
+    expect(cut.filter((x) => !onHold(s.events, x.by)).every((x) => s.isHeld(`ip:${x.event.ip}`))).toBe(true);
+    const user = ask(s, `user:${held[0].event.userId}`);
+    expect(user.onHold).toBeGreaterThan(0);
   });
 
   it("dos letras bastan para ofrecer lo que empieza igual", async () => {
@@ -210,6 +226,69 @@ describe("el ataque del visitante", () => {
     expect(v.moves.some((m) => m.shared === "block")).toBe(true);
     expect(v.moves.filter((m) => m.type === "payout").every((m) => m.shared === "prevented" || m.shared === "block")).toBe(true);
     expect(v.moves.filter((m) => m.type === "payout").some((m) => m.alone === "pass" || m.alone === "alert")).toBe(true);
+  });
+  // 340 es donde abre la consola; en 1300 no hay ninguna cuenta tranquila para la jugada de entrada.
+  it.each([340, 500, 700, 900, 1100, 1260, 1300, 1500])("lanzado en el evento %i: con memoria ningún plan de ejemplo se lleva dinero; sin ella, sí", async (pos) => {
+    for (const id of PLAN_IDS) {
+      const start = await until(open(), (x) => x.pos >= pos);
+      const v = start.attack(PLANS[id]);
+      await end(start);
+      const took = (side: "shared" | "alone") => v.moves.reduce((sum, m) => sum + (m[side] === "pass" || m[side] === "alert" ? m.amount : 0), 0);
+      expect([id, took("shared")]).toEqual([id, 0]);
+      if (id === "patient" && pos === 1300) expect(v.moves.findIndex((m) => m.alone === "block")).toBe(6);
+      else expect([id, took("alone") > 0]).toEqual([id, true]);
+    }
+  });
+  it("si la cuenta ya la había congelado la banda, no cuenta como que te vieron; si fue tu propio caso, sí", async () => {
+    const s = await until(open(), (x) => x.pos >= 340);
+    const v = s.attack({ ...PLANS.patient, origin: "mexico" });
+    await end(s);
+    const stop = v.moves.find((m) => m.shared === "block" || m.shared === "prevented")!;
+    expect(stop).toMatchObject({ userId: "u033", shared: "prevented", hold: { shared: true }, unseen: true });
+    const mine = await until(open(), (x) => x.pos >= 340);
+    const caught = mine.attack(PLANS.phone);
+    await end(mine);
+    expect(caught.moves.some((m) => m.hold.shared)).toBe(true);
+    expect(caught.moves.every((m) => !m.unseen)).toBe(true);
+  });
+  it("si la cuenta se congela en un evento del dueño por las pistas que dejó el ataque, sí te atraparon", async () => {
+    for (const pos of [436, 440]) {
+      const s = await until(open(), (x) => x.pos >= pos);
+      const v = s.attack({ ...PLANS.phishing, waitMin: 60 });
+      await end(s);
+      const last = v.moves[3];
+      expect(last).toMatchObject({ userId: "u004", shared: "prevented", hold: { shared: true }, unseen: false });
+      const froze = s.cases.find((c) => c.event.userId === "u004")!;
+      expect(froze.event.attackId).not.toBe(v.id); // lo congeló una acción del dueño
+      expect(verdict(v)).toEqual({ kind: "caught", step: 3 });
+    }
+  });
+  it("el resultado mira todas las jugadas: un bloqueo propio manda, y si hubo dinero no se esconde detrás de una cuenta congelada", () => {
+    const move = (shared: VisitorMove["shared"], more: Partial<VisitorMove> = {}): VisitorMove => ({ eventId: "", type: "login_ok", userId: "u1", amount: 0, shared, alone: "pass", hold: { shared: false, alone: false }, unseen: false, foreign: false, ...more });
+    const held = move("prevented", { userId: "u2", unseen: true });
+    expect(verdict({ moves: [move("pass"), held, move("block")] })).toEqual({ kind: "caught", step: 2 });
+    expect(verdict({ moves: [held, move("pass", { type: "payout", amount: 9000 })] })).toEqual({ kind: "free" });
+    expect(verdict({ moves: [move("alert"), held] })).toEqual({ kind: "held", userId: "u2", warned: true });
+    expect(verdict({ moves: [held] })).toEqual({ kind: "held", userId: "u2", warned: false });
+    expect(verdict({ moves: [move("pass")] }).kind).toBe("empty");
+    expect(verdict({ moves: [move("pass", { type: "login_fail" })] }).kind).toBe("outside");
+  });
+  it("desde el extranjero entra a una cuenta tranquila, si la hay, y las demás víctimas no cambian", async () => {
+    const at = async (pos: number, origin: "abroad" | "mexico") => {
+      const s = await until(open(), (x) => x.pos >= pos);
+      const users = s.attack({ ...PLANS.patient, origin }).moves.map((m) => m.userId);
+      const login = s.events.find((e) => e.attackId !== null && e.deviceId === "cel-visitante" && e.type === "login_ok")!;
+      const ms = Date.parse(login.ts);
+      const quiet = !s.events.some((e) => e !== login && e.type === "login_ok" && e.userId === login.userId && Date.parse(e.ts) <= ms && Date.parse(e.ts) > ms - QUIET_HOURS * 3600_000);
+      return { users, quiet };
+    };
+    const [near, far] = [await at(340, "mexico"), await at(340, "abroad")];
+    expect([near.quiet, far.quiet]).toEqual([false, true]);
+    expect(far.users.slice(0, 6)).toEqual(near.users.slice(0, 6));
+    expect(new Set(far.users).size).toBe(7);
+    // Sin ninguna, se queda la que tocaba.
+    const none = await at(1300, "abroad");
+    expect(none).toEqual({ users: (await at(1300, "mexico")).users, quiet: false });
   });
   it("al empezar no hay historia: no deja atacar y no se rompe", () => {
     const s = open();

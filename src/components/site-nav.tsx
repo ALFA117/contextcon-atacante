@@ -23,8 +23,10 @@ export function SiteNav({ lang = "es", page = "home", otherHref }: { lang?: Lang
     { id: "intenta", label: TRY[lang].nav, cls: "hidden lg:block" },
   ];
   // «Por qué es difícil» va solo en el menú del celular: es la primera sección bajo la portada y en la barra no caben las dos.
+  // «Decisiones» va solo ahí también: su lugar en la barra lo ocupa el centro de control.
   const menu = [{ href: CENTRO_PATH[lang], label: DICT[lang].hero.cta }, { href: at("dificil"), label: home.nav.hard }, ...links.map((l) => ({ href: at(l.id), label: l.label })), { href: how.path, label: how.nav }, { href: at("revisa"), label: home.nav.check }, { href: "https://github.com/ALFA117/contextcon-atacante", label: t.code }];
-  const item = "flex min-h-11 min-w-11 items-center whitespace-nowrap justify-center rounded-control px-3 text-[16px] font-medium text-ink-2 transition-colors hover:text-ink";
+  // Entre 768 y 1279 px van más juntos, para que quepan todos en una línea sin apretar el logo.
+  const item = "flex min-h-11 min-w-11 items-center whitespace-nowrap justify-center rounded-control px-3 md:max-xl:px-2 text-[16px] font-medium text-ink-2 transition-colors hover:text-ink";
   return (
     <header className="sticky top-0 z-40 bg-base/90 backdrop-blur-md" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       {/* La barra está en las dos páginas: aquí se arregla «Atrás» después de un ancla nativa (ver history-guard.tsx). */}
@@ -35,7 +37,10 @@ export function SiteNav({ lang = "es", page = "home", otherHref }: { lang?: Lang
         </a>
         <span className="small ml-4 mr-auto hidden border-l border-line pl-4 xl:block">{home.tag}</span>
         <span className="mr-auto xl:hidden" />
-        <NavLinks links={links.map((l) => ({ ...l, href: at(l.id) }))} item={item} />
+        <Link href={CENTRO_PATH[lang]} className={`${item} hidden md:flex`}>
+          {DICT[lang].hero.cta}
+        </Link>
+        <NavLinks links={links.filter((l) => l.id !== "decisiones").map((l) => ({ ...l, href: at(l.id) }))} item={item} />
         <MobileMenu label={home.menu} links={menu} className="md:hidden" />
         <Link href={how.path} aria-current={page === "how" ? "page" : undefined} className={`${item} mr-1 hidden md:flex aria-[current=page]:text-ink aria-[current=page]:underline aria-[current=page]:underline-offset-8`}>
           {how.nav}
@@ -48,7 +53,7 @@ export function SiteNav({ lang = "es", page = "home", otherHref }: { lang?: Lang
           </span>
           <span className="hidden sm:inline">{d.other.long}</span>
         </LangLink>
-        <a href="https://github.com/ALFA117/contextcon-atacante" className={`${item} -mr-3 hidden md:flex`} aria-label={t.codeLabel}>
+        <a href="https://github.com/ALFA117/contextcon-atacante" className={`${item} -mr-2 hidden md:flex xl:-mr-3`} aria-label={t.codeLabel}>
           {t.code}
         </a>
       </nav>

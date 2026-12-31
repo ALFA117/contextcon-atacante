@@ -156,9 +156,17 @@ export default function Console({ lang }: { lang: Lang }) {
     to.click();
   };
 
+  const honest = (
+    <>
+      {snap.source === "file" ? t.honestFile : t.honest} <a className="font-semibold underline underline-offset-2" href={`${DICT[lang].home}#meko`}>{t.official}</a>
+    </>
+  );
+
   return (
     <CentroProvider value={ctx}>
       <div className="contents" data-source={snap.source}>
+        {/* En el celular la nota va arriba: la de los datos de ejemplo la pone page.tsx, junto al título. */}
+        {snap.source === "file" && <p className="mini border-b border-line-strong px-4 py-2 xl:hidden">{honest}</p>}
         {/* Reloj de la corrida */}
         <div ref={bar} className="z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line-strong bg-base px-4 py-2 max-xl:sticky max-xl:top-0 xl:h-[72px] xl:flex-nowrap" role="group" aria-label={t.controls.label}>
           <div className="flex items-center gap-2 max-sm:w-full">
@@ -220,11 +228,8 @@ export default function Console({ lang }: { lang: Lang }) {
           </section>
         </div>
 
-        <footer className="cc-foot mini flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-line-strong px-4 pt-1.5">
-          <p>
-            {snap.source === "file" ? t.honestFile : t.honest}{" "}
-            <a className="font-semibold underline underline-offset-2" href={`${DICT[lang].home}#meko`}>{t.official}</a>
-          </p>
+        <footer className="cc-foot mini flex flex-wrap items-center gap-x-5 gap-y-1 border-line-strong px-4 pt-1.5 xl:border-t">
+          <p className="max-xl:hidden">{honest}</p>
           <label className="ml-auto flex cursor-pointer items-center gap-2 max-xl:hidden">
             <span className="dim">{t.keys.list}</span>
             <input type="checkbox" checked={keys} onChange={(e) => setKeys(e.target.checked)} className="size-4 accent-ink" />

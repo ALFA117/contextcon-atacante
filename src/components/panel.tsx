@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { motion } from "motion/react";
 import { Check, Lock, Pause, Play, ShieldCheck, ShieldX, TriangleAlert, Undo2 } from "lucide-react";
 import { HOME } from "@/lib/home-i18n";
-import { DICT, forRun, type Dict, type Lang } from "@/lib/i18n";
+import { CENTRO_PATH, DICT, forRun, type Dict, type Lang } from "@/lib/i18n";
 import { Swatch } from "./accounts-board";
 import { allowedOf, verdictOf } from "./decision-data";
 import { Attacks } from "./panel-attacks";
@@ -513,7 +514,7 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
                   )}
                   {card.kind === "flagged" && (
                     <AnalystReview
-                      a={a}
+                      lang={lang}
                       action={card.d.action}
                       state={review[`${data.seed}-${card.d.seq}`]}
                       onChange={(v) => setReview((r) => {
@@ -530,7 +531,7 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
             </div>
           )}
           <p className="small mt-8 max-w-[70ch]">
-            {a.own} <code className="font-mono text-[14px] text-ink">pnpm run:compare --events {lang === "es" ? "archivo.json" : "file.json"}</code>
+            <CentroNote lang={lang} text={a.own} /> <code className="inline-block font-mono text-[14px] text-ink">pnpm run:compare --events {lang === "es" ? "archivo.json" : "file.json"}</code>
           </p>
         </div>
       </section>
@@ -551,8 +552,22 @@ export function Panel({ after, lang = "es" }: { after?: ReactNode; lang?: Lang }
   );
 }
 
+/** Frase con el enlace al centro de control en medio. */
+function CentroNote({ lang, text }: { lang: Lang; text: { before: string; link: string; after: string } }) {
+  return (
+    <>
+      {text.before}{" "}
+      <Link className="font-semibold text-ink underline underline-offset-2" href={CENTRO_PATH[lang]}>
+        {text.link}
+      </Link>
+      {text.after}
+    </>
+  );
+}
+
 /** Confirmar o liberar una alerta o un bloqueo, como haría el analista. No se guarda: es solo para mostrar el flujo. */
-function AnalystReview({ a, action, state, onChange }: { a: (typeof HOME)["es"]["analyst"]; action: Action; state?: "confirmed" | "released"; onChange: (v: "confirmed" | "released" | null) => void }) {
+function AnalystReview({ lang, action, state, onChange }: { lang: Lang; action: Action; state?: "confirmed" | "released"; onChange: (v: "confirmed" | "released" | null) => void }) {
+  const a = HOME[lang].analyst;
   // Los botones se cambian por otros: tras cada clic el foco pasa al botón nuevo para no perderse en <body>.
   const box = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
@@ -592,7 +607,9 @@ function AnalystReview({ a, action, state, onChange }: { a: (typeof HOME)["es"][
           </Button>
         </div>
       )}
-      <p className="small">{a.local}</p>
+      <p className="small">
+        {a.local} <CentroNote lang={lang} text={a.effect} />
+      </p>
     </div>
   );
 }

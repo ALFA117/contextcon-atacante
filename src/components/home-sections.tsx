@@ -7,6 +7,7 @@ import { HOW } from "@/lib/how-i18n";
 import { DICT, type Lang } from "@/lib/i18n";
 import { farmCase } from "@/lib/run-data";
 import budget from "../../results/context-budget.json";
+import evidence from "../../results/meko-evidence-2026-12-29.json";
 import recall from "../../results/recall-seed42.json";
 import before from "../../results/robustness-101-300.json";
 import week2 from "../../results/week2-seed7-meko.json";
@@ -189,19 +190,23 @@ export function FarmSection({ lang, d }: { lang: Lang; d: PanelData }) {
   );
 }
 
-/* Así usamos Meko: el recorrido, la cifra de contexto y las seis partes con su evidencia. */
+/** Las búsquedas que Meko marcó con calidad baja y que, al repetirlas después del arreglo, salieron altas. */
+const FIXED = evidence.datapacks.patterns.shortfalls.add_context.data.responses.flatMap((r) => r.searches).flatMap((s) => (s.band === "low" && s.latest_run?.band === "high" ? [s.latest_run.best_score.toFixed(2)] : []));
+
+/* Así usamos Meko: el recorrido, la cifra de contexto y las siete partes con su evidencia. */
 export function MekoSection({ lang, d }: { lang: Lang; d: PanelData }) {
   const t = HOME[lang].meko;
   const x = d.explainTotals;
   const m = d.shared.metrics;
   const p = t.parts;
   const parts = [
-    { k: "memory", t: p.memory.t, n: p.memory.n(m.memoryWrites), d: p.memory.d(d.events.length.toLocaleString("en-US"), m.memoryReads), wash: true },
+    { k: "memory", t: p.memory.t, n: p.memory.n(m.memoryWrites), d: p.memory.d(d.events.length.toLocaleString("en-US"), m.memoryReads), wash: true, span: "sm:col-span-2" },
     { k: "kb", t: p.kb.t, n: p.kb.n(x?.kbSearches ?? 0), d: p.kb.d },
     { k: "traces", t: p.traces.t, n: p.traces.n(x?.traces ?? 0), d: p.traces.d },
     { k: "artifacts", t: p.artifacts.t, n: p.artifacts.n(x?.artifacts ?? 0), d: p.artifacts.d },
     { k: "packs", t: p.packs.t, n: p.packs.n(), d: p.packs.d },
     { k: "collective", t: p.collective.t, n: p.collective.n(week2.playbook.patterns), d: p.collective.d, wash: true },
+    { k: "learning", t: p.learning.t, n: p.learning.n(FIXED.length), d: p.learning.d(FIXED), span: "lg:col-span-2", link: { href: `${REPO}/blob/main/results/meko-evidence-2026-12-29.json`, text: p.learning.link } },
   ];
   const all = budget.flow.csv.tokens.toLocaleString("en-US");
   const mean = budget.recall.explained.local.meanTokens;
@@ -236,12 +241,20 @@ export function MekoSection({ lang, d }: { lang: Lang; d: PanelData }) {
               </p>
             </div>
           </div>
+          {/* Siete recuadros sin dejar hueco: en 2 columnas uno va doble; en 3 columnas, dos. */}
           <dl className="grid gap-5 sm:grid-cols-2 lg:col-span-12 lg:grid-cols-3">
             {parts.map((c) => (
-              <div key={c.k} className={`flex flex-col gap-2 rounded-panel p-5 sm:p-6 ${c.wash ? "bg-brand-soft text-on-soft" : "bg-paper shadow-(--shadow)"}`}>
+              <div key={c.k} className={`flex flex-col gap-2 rounded-panel p-5 sm:p-6 ${c.span ?? ""} ${c.wash ? "bg-brand-soft text-on-soft" : "bg-paper shadow-(--shadow)"}`}>
                 <dt className="font-semibold">{c.t}</dt>
                 <dd className="text-[1.875rem] font-bold leading-tight tracking-[-0.03em]">{c.n}</dd>
                 <dd className={c.wash ? "text-[15px] leading-[1.45]" : "small"}>{c.d}</dd>
+                {c.link && (
+                  <dd>
+                    <a className="link small" href={c.link.href}>
+                      {c.link.text}
+                    </a>
+                  </dd>
+                )}
               </div>
             ))}
           </dl>

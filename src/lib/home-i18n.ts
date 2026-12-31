@@ -41,7 +41,7 @@ const es = {
   },
   meko: {
     title: "Así usamos Meko",
-    lead: "Meko, de Yugabyte, es una plataforma de memoria y contexto para agentes de IA. Aquí hace seis trabajos, y cada uno deja evidencia.",
+    lead: "Meko, de Yugabyte, es una plataforma de memoria y contexto para agentes de IA. Aquí hace siete trabajos, y cada uno deja evidencia.",
     flow: ["Vigilantes", "Memoria en Meko", "Investigador", "Decisión", "Explicador", "Traza en Meko"],
     flowLabel: "Recorrido de una decisión",
     tokensCaption: (n: number, meko: number, local: number) =>
@@ -53,6 +53,7 @@ const es = {
       artifacts: { t: "Reportes", n: (k: number) => `${k} reportes`, d: "Uno por incidente, con su huella SHA-256." },
       packs: { t: "Datapacks", n: () => "2, separados", d: "Señales crudas en uno; patrones confirmados en otro." },
       collective: { t: "Memoria colectiva", n: (k: number) => `${k} patrones`, d: "La semana siguiente, Meko reconoce a la banda." },
+      learning: { t: "Autoaprendizaje", n: (k: number) => `${k} búsquedas corregidas`, d: (scores: string[]) => `Meko avisó que salían flojas. Con un hecho corto por patrón pasaron de calidad baja a alta (${scores.join(" y ")}).`, link: "Ver la evidencia" },
     },
     novelTitle: "Qué tiene de nuevo",
     victim: { t: "Olvida a la víctima, no al atacante", d: (a: string, b: string, c: string) => `En las semillas 101 a 300, alertas falsas por corrida: de ${a} a ${b}. Con la regla de una hora corregida, ${c}.` },
@@ -63,13 +64,14 @@ const es = {
   },
   analyst: {
     who: "Para el equipo de riesgo de una fintech, un neobanco o una billetera: abre la alerta, revisa pistas, puntos y traza, y la confirma o la libera.",
-    own: "Con tus propios eventos, en local y sin llaves:",
+    own: { before: "Con tus propios eventos: suelta el archivo en el", link: "centro de control", after: ", o corre" },
     confirm: "Confirmar fraude",
     release: "Liberar",
     confirmed: "Confirmada como fraude.",
     released: "Liberada: el cliente sigue operando.",
     releasedBlock: "Liberado: aquí se levantaría el bloqueo.",
     local: "Solo en este navegador; no se guarda en ningún lado.",
+    effect: { before: "En el", link: "centro de control", after: ", tu decisión cambia lo que hacen los agentes después." },
     undo: "Deshacer",
   },
   check: {
@@ -127,7 +129,7 @@ const en: HomeDict = {
   },
   meko: {
     title: "How we use Meko",
-    lead: "Meko, by Yugabyte, is a memory and context platform for AI agents. Here it does six jobs, and each one leaves evidence.",
+    lead: "Meko, by Yugabyte, is a memory and context platform for AI agents. Here it does seven jobs, and each one leaves evidence.",
     flow: ["Watchers", "Memory in Meko", "Investigator", "Decision", "Explainer", "Trace in Meko"],
     flowLabel: "Path of one decision",
     tokensCaption: (n, meko, local) =>
@@ -139,6 +141,7 @@ const en: HomeDict = {
       artifacts: { t: "Reports", n: (k) => `${k} reports`, d: "One per incident, with its SHA-256 fingerprint." },
       packs: { t: "Datapacks", n: () => "2, kept apart", d: "Raw signals in one; confirmed patterns in the other." },
       collective: { t: "Collective memory", n: (k) => `${k} patterns`, d: "The next week, Meko recognizes the gang." },
+      learning: { t: "Self-learning", n: (k) => `${k} searches fixed`, d: (scores) => `Meko flagged them as weak. With one short fact per pattern, they went from low to high quality (${scores.join(" and ")}).`, link: "See the evidence" },
     },
     novelTitle: "What is new",
     victim: { t: "Forget the victim, not the attacker", d: (a, b, c) => `On seeds 101 to 300, false alerts per run: from ${a} to ${b}. With the one-hour rule fixed, ${c}.` },
@@ -149,13 +152,14 @@ const en: HomeDict = {
   },
   analyst: {
     who: "For the risk team at a fintech, a neobank or a wallet: open the alert, check clues, points and trace, and confirm or release it.",
-    own: "With your own events, locally and without keys:",
+    own: { before: "With your own events: drop the file in the", link: "control center", after: ", or run" },
     confirm: "Confirm fraud",
     release: "Release",
     confirmed: "Confirmed as fraud.",
     released: "Released: the customer keeps going.",
     releasedBlock: "Released: the block would be lifted here.",
     local: "Only in this browser; nothing is saved anywhere.",
+    effect: { before: "In the", link: "control center", after: ", your decision changes what the agents do next." },
     undo: "Undo",
   },
   check: {

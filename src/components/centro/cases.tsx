@@ -6,12 +6,14 @@ import { ALERT_AT, BLOCK_AT } from "@/lib/agents/constants";
 import type { Reason, SignalKind } from "@/lib/agents/types";
 import type { EventType } from "@/lib/data/types";
 import { money } from "@/lib/format";
+import { DICT } from "@/lib/i18n";
+import { publishedEvent } from "@/lib/live/published";
 import type { Case } from "@/lib/live/session";
 import { netOf } from "@/lib/live/web";
 import { Digits } from "../ui";
 import { useCentro } from "./context";
 import { Entity } from "./entity";
-import { clock, hubOf, plain, span } from "./format";
+import { cityName, clock, hubOf, plain, span } from "./format";
 
 type Checked = "foreign_login" | "impossible_travel" | "new_device" | "device_shared" | "ip_known_bad" | "payout_after_change";
 /** Lo que los vigilantes revisan de verdad en cada tipo de evento (src/lib/agents/watchers.ts). */
@@ -103,6 +105,7 @@ function Detail({ c, go, decided }: { c: Case; go: (seq: number | null, focus: s
   const history = store.session.steps.filter((s) => s.event.userId === e.userId && s.event.seq <= c.seq).slice(-HISTORY);
   const hub = hubOf(c);
   const others = hub ? [...new Set(snap.web.edges.filter((x) => x.hub === hub && x.user !== `user:${e.userId}` && x.seq <= c.seq).map((x) => x.user))] : [];
+  const published = snap.source === "run" ? publishedEvent(c) : null;
   const holder = c.heldBy === null ? null : snap.events[c.heldBy];
   // «Sigue congelada» solo es cierto mientras nadie la haya soltado.
   const [changed, setChanged] = useState(false);
@@ -143,6 +146,11 @@ function Detail({ c, go, decided }: { c: Case; go: (seq: number | null, focus: s
           </li>
         </ol>
         <p className="border-t border-line py-2 font-semibold">{t.cases.without[c.alone.outcome](c.alone.score)}</p>
+        {published !== null && (
+          <p className="border-t border-line py-2">
+            {t.cases.published[d.action as "ALERT" | "BLOCK"]} <a className="inline-flex min-h-11 items-center whitespace-nowrap font-semibold underline underline-offset-2 xl:min-h-0" href={`${DICT[lang].home}#evento-${published}`}>{t.cases.trace}</a>
+          </p>
+        )}
 
         <section className="border-t border-line-strong py-2" aria-labelledby="cc-antes">
           <h3 id="cc-antes" className="mini font-normal dim">{t.cases.history(e.userId)}</h3>
@@ -151,7 +159,7 @@ function Detail({ c, go, decided }: { c: Case; go: (seq: number | null, focus: s
               <li key={x.seq} aria-current={x.seq === c.seq || undefined} className={`cc-past mini ${x.seq === c.seq ? "font-semibold" : ""}`}>
                 <span className="dim"><Digits>{clock(lang, x.ts)}</Digits></span>
                 <span className={`truncate ${by === null ? "" : "line-through"}`}>{t.events.did[x.type]}{x.amount !== undefined && <> <Digits>{money(x.amount)}</Digits></>}</span>
-                <span className="truncate">{x.city}</span>
+                <span className="truncate">{cityName(lang, x.city)}</span>
                 <span className="truncate font-mono">{x.deviceId}</span>
               </li>
             ))}

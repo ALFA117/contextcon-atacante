@@ -169,7 +169,10 @@ describe("lector de eventos propios (pnpm run:compare --events)", () => {
 
   it("avisa lo que las reglas no pueden usar bien: IP que no es IPv4 y ningún evento del país de casa", () => {
     expect(parseEvents([{ ...ok, ip: "2001:db8::1" }]).warnings).toEqual(["1 eventos con una IP que no es IPv4: la regla de subred (/24) no los agrupa."]);
-    expect(parseEvents([ok], { homeCountry: "ES" }).warnings).toEqual(["Ningún evento es de ES: todos cuentan como extranjeros. Revisa --home o el campo country."]);
+    // Se lee en la terminal y en el Centro de control: nombra las dos formas de cambiarlo.
+    const foreign = parseEvents([ok], { homeCountry: "ES" });
+    expect(foreign.warnings).toEqual(["Ningún evento es de ES: todos cuentan como extranjeros. Cambia el país de tus clientes (en la terminal, --home) o revisa el campo country."]);
+    expect(foreign.warningsIn("en")).toEqual(["No event is from ES: they all count as foreign. Change your customers' country (in the terminal, --home) or check the country field."]);
   });
 
   it("el ejemplo del repo: con memoria compartida frena la campaña lenta y el retiro de $45,000; sin ella, no", async () => {

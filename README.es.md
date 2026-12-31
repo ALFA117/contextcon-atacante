@@ -5,6 +5,7 @@
 ContextCon · Reto 3, *Remember the Attacker* · [Read this in English](README.md)
 
 ### ▶ [Demo en vivo](https://mou-memory.vercel.app): la repetición abre con el resultado final; abre cualquier decisión
+### ▶ [Centro de control](https://mou-memory.vercel.app/centro): corre los cuatro agentes evento por evento y decide tú cada caso
 
 [![Portada de Mou Memory: $84,500 MXN robados con agentes solos contra $0 con memoria compartida en Meko](docs/capturas/portada-es.jpg)](https://mou-memory.vercel.app)
 
@@ -17,6 +18,10 @@ ContextCon · Reto 3, *Remember the Attacker* · [Read this in English](README.m
 | Clientes honestos congelados | 0 | 0 |
 
 Mismos agentes, mismas reglas, misma ventana de 2 horas. Solo cambia la memoria. Los montos son sintéticos, en pesos mexicanos (MXN).
+
+[![Centro de control de Mou Memory: los eventos de la corrida, las cuentas, aparatos y redes que une la memoria, y los casos que esperan la decisión del analista](docs/capturas/centro-es.jpg)](https://mou-memory.vercel.app/centro)
+
+En el centro de control el analista eres tú: los mismos agentes y las mismas reglas corren en tu navegador con los mismos 1,998 eventos y una memoria local. No llama a Meko; las cifras de arriba son de la corrida grabada en Meko.
 
 **Por qué importa:** en 2025, el IC3 del FBI recibió unas 4,700 denuncias por robo de cuentas, con US$359.7 millones en pérdidas reportadas ([FBI IC3, informe anual 2025, p. 12](https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf)).
 
@@ -38,19 +43,21 @@ flowchart LR
   P -- context_search, la semana siguiente --> I
 ```
 
-- La fuerza bruta (una IP que falla en 5 o más cuentas en 10 minutos) cuenta contra esa IP, no contra sus vecinos ni contra las cuentas que probó. Un vecino de la misma /24 solo la hereda si entra con un aparato nuevo para la cuenta. Equivocarse de contraseña con el aparato y la red de siempre no cuenta.
-- Cada vigilante, por su cuenta, solo conecta lo que pasó en sus últimas **2 horas**, como un agente con contexto limitado. Los vigilantes de inicios de sesión y de aparatos también guardan un perfil pequeño por cuenta (último acceso; aparatos conocidos y conexión de casa). Los mismos vigilantes corren con y sin memoria compartida.
+- La fuerza bruta (una IP que falla en 5 o más cuentas en 10 minutos) cuenta contra esa IP, no contra sus vecinos ni contra las cuentas que probó.
+- Cada vigilante, por su cuenta, solo conecta lo que pasó en sus últimas **2 horas**, como un agente con contexto limitado. Los mismos vigilantes corren con y sin memoria compartida.
 - Solo lo que parece riesgo se vuelve señal en Meko: 75 señales de 71 de los 1,998 eventos. Los eventos normales nunca se guardan, y al segundo datapack solo llegan los patrones confirmados por un bloqueo.
-- Los vigilantes escriben y el Investigador lee por todos. Es una decisión de diseño: la memoria se junta en un solo lugar y la corrida completa cuesta 105 búsquedas. Un índice dentro del proceso con las cuentas, IPs, subredes y aparatos que ya tienen señales (solo las llaves; las señales se leen de Meko) se salta las búsquedas que no pueden sumar ni un punto. Sin él, la misma corrida repetida en local hace 210, con las mismas alertas, bloqueos y dinero ([presupuesto de contexto](#presupuesto-de-contexto)).
-- Cada señal tiene puntos y cuenta una vez por tipo. Con 3 puntos hay alerta y con 4, bloqueo. La ALERT es el nivel intermedio, donde iría una verificación adicional (*step-up*): hoy marca el evento para que lo revise un analista y lo deja pasar; todavía no le pide nada al usuario.
-- Dos patrones solo aparecen juntando horas de historia de muchas cuentas, más de lo que cabe en la ventana de 2 horas de un vigilante: la **campaña lenta** (una subred que falla en 5+ cuentas, durante al menos una hora) y la **granja** (un aparato nuevo en 3+ cuentas). Si ese aparato siempre llega desde una misma IP que es la conexión de casa de cada cuenta, parece una tableta familiar: suma 2 puntos en vez de 3, igual que el aviso del vigilante de aparatos (un aparato en 3 cuentas en menos de 2 horas). Con el aparato nuevo da una alerta para un analista, no una cuenta congelada. Una IP cuenta como casa solo si la cuenta tiene más de 6 accesos y ya entró desde ahí en 3 o más días distintos (contados en UTC) con uno de sus aparatos habituales que no comparte con otras cuentas. Un aparato en más de 5 cuentas nunca es de una familia. Por eso una banda detrás de un solo proxy sigue sumando 3, aunque ya hubiera hecho una visita por ese proxy, y también la propia tableta si después aparece desde otra IP.
-- **El Investigador olvida a la víctima, no al atacante.** Una señal deja de contar a las 24 horas, salvo la evidencia del atacante, que no caduca: el intento fallido desde el extranjero (solo cuenta contra la IP y la subred de donde vino) y la historia que forma los patrones de campaña lenta y de granja. La señal de retiro poco después de un cambio solo cuenta en ese mismo retiro. Meko conserva todas las señales; la regla solo se aplica al puntuar. En las semillas 101 a 300 bajó las alertas falsas de 5.2 a 2.6 por corrida y las corridas que congelan a un cliente honesto, de 66 a 23, con los mismos ataques frenados; con el arreglo de la regla de una hora quedan en 1.8 y 12 (detalle en [Lo que corregimos](#lo-que-corregimos)).
+- Los vigilantes escriben y el Investigador lee por todos. Es una decisión de diseño: la memoria se junta en un solo lugar y la corrida completa cuesta 105 búsquedas.
+- Cada señal tiene puntos y cuenta una vez por tipo. Con 3 puntos hay alerta y con 4, bloqueo.
+- Dos patrones solo aparecen juntando horas de historia de muchas cuentas, más de lo que cabe en la ventana de 2 horas de un vigilante: la **campaña lenta** (una subred que falla en 5+ cuentas, durante al menos una hora) y la **granja** (un aparato nuevo en 3+ cuentas).
+- El Investigador olvida a la víctima, no al atacante: una señal deja de contar a las 24 horas, salvo la evidencia del atacante, que no caduca.
+- Un retiro hecho menos de una hora después de un cambio sensible suma puntos solo en ese retiro, no en los eventos siguientes de la cuenta.
+- Un cliente congelado cuenta como honesto salvo que el atacante ya estuviera dentro de su cuenta.
 - Los 4 agentes (3 vigilantes y el Investigador) deciden con reglas. Después, un paso explicador, un modelo de lenguaje (gpt-oss-20b en Groq), redacta el texto de cada alerta y bloqueo; nunca cambia una decisión.
 
-Cinco decisiones paso a paso (tres bloqueos, una alerta y un evento permitido), con su traza en Meko cuando la tienen, en inglés: [docs/decision-walkthroughs.md](docs/decision-walkthroughs.md).
+Los detalles finos están en [Las reglas a detalle](#las-reglas-a-detalle) y lo que cambió cada arreglo, semilla por semilla, en [Lo que corregimos](#lo-que-corregimos). Cinco decisiones paso a paso (tres bloqueos, una alerta y un evento permitido), con su traza en Meko cuando la tienen, en inglés: [docs/decision-walkthroughs.md](docs/decision-walkthroughs.md).
 
 ## Quién lo usa
-- **Analistas de fraude:** revisan la lista de decisiones. Cada alerta y cada bloqueo trae sus señales, sus puntos, el agente y el evento detrás de cada una, y una explicación en lenguaje claro, para que el analista confirme el caso o lo descarte y descongele al cliente. En la demo, cada alerta y cada bloqueo tiene botones para confirmarlo o liberarlo; funcionan solo en ese navegador y no guardan nada.
+- **Analistas de fraude:** revisan la lista de decisiones. Cada alerta y cada bloqueo trae sus señales, sus puntos, el agente y el evento detrás de cada una, y una explicación en lenguaje claro, para que el analista confirme el caso o lo descarte y descongele al cliente. En el [centro de control](https://mou-memory.vercel.app/centro) esa decisión cuenta: confirmar un caso les enseña su patrón a los agentes, si deja uno; liberarlo quita el bloqueo, si ningún otro caso lo sostiene, y aparta sus señales. Una semana después la banda vuelve: si confirmaste el aparato de la granja, entra a 0 cuentas en vez de 2. Usa una memoria local en tu navegador; no llama a Meko ni guarda nada. En la portada, los mismos botones solo marcan el caso.
 - **Reguladores y auditores:** pueden revisar cualquier bloqueo después: cada uno deja en Meko un reporte del incidente, identificado por su huella SHA-256, y una traza con la entrada, la explicación y los ids de Meko. En la demo, cada alerta y cada bloqueo de la semilla 42 abre su traza guardada.
 
 ## Flujo sintético
@@ -83,7 +90,7 @@ En la demo en vivo puedes cambiar entre los escenarios 1, 2 y 3, que son las sem
 
 En [**Intenta robar**](https://mou-memory.vercel.app/#intenta) el ladrón eres tú: arma un ataque, elige cuánto esperar entre jugadas y mira qué hacen los agentes solos y los que comparten memoria, con las mismas reglas y una memoria local que corre en tu navegador (no se llama a Meko).
 
-La demo también está en inglés en [mou-memory.vercel.app/en](https://mou-memory.vercel.app/en), porque los jueces son internacionales. Los textos viven en `src/lib/i18n.ts` y en `home-`, `how-` y `try-i18n.ts`, en la misma carpeta. Las explicaciones del modelo se generaron en español; en `/en` se muestran traducidas, con un aviso en cada tarjeta.
+La demo también está en inglés en [mou-memory.vercel.app/en](https://mou-memory.vercel.app/en), porque los jueces son internacionales. Los textos viven en `src/lib/i18n.ts` y en `home-`, `how-`, `try-` y `centro-i18n.ts`, en la misma carpeta. Las explicaciones del modelo se generaron en español; en `/en` se muestran traducidas, con un aviso en cada tarjeta.
 
 **Enlaces directos a un momento.** En la semilla 42, `https://mou-memory.vercel.app/#evento-1653` abre la repetición en ese evento, con su decisión seleccionada y explicada. Al tocar un chip en «Decisiones» la dirección cambia sola, así que se puede copiar y mandar. Algunos útiles: `#evento-676` (granja), `#evento-1370` (phishing), `#evento-456` (campaña lenta), `#evento-1653` (el regreso por el proxy).
 
@@ -113,10 +120,10 @@ Cuánto tendría que leer un agente en la semilla 42, medido en local con `pnpm 
 
 El Investigador nunca lee eventos pasados: decide con las pocas señales que comparten la cuenta, la IP, la subred o el aparato del evento. La fila de lo recordado usa la memoria local exacta; para las mismas 12 alertas y bloqueos, Meko devolvió 4.17 señales de promedio y 8 como máximo. En el conjunto de las 105 búsquedas, el promedio es de 3.1 señales (≈ 54 tokens); la más grande, 20 señales (≈ 299 tokens), es la del viajero a Madrid en #1856, que sigue permitido.
 
-Sin el índice de [Cómo funciona](#cómo-funciona), la semilla 42 hace 210 búsquedas en vez de 105: 84 de las búsquedas de más no encuentran nada y 21 solo traen el intento fallido desde el extranjero en esa cuenta, que nunca cuenta contra su dueño (ALLOW, 0 puntos). Repetidas en local, las semillas 7 y 1337 pasan de 112 a 211 búsquedas y de 103 a 238. En las tres no cambian las alertas, los bloqueos, los eventos impedidos ni el dinero.
+Sin el índice de [Las reglas a detalle](#las-reglas-a-detalle), la semilla 42 hace 210 búsquedas en vez de 105: 84 de las búsquedas de más no encuentran nada y 21 solo traen el intento fallido desde el extranjero en esa cuenta, que nunca cuenta contra su dueño (ALLOW, 0 puntos). Repetidas en local, las semillas 7 y 1337 pasan de 112 a 211 búsquedas y de 103 a 238. En las tres no cambian las alertas, los bloqueos, los eventos impedidos ni el dinero.
 
 ### Meko contra una memoria local exacta
-`pnpm run:compare 42` repite la semilla 42 sin llaves, con una memoria local que devuelve todas las señales guardadas. Da las mismas 12 alertas y bloqueos que la corrida en Meko, con el mismo evento, acción, puntos y pistas (una prueba lo comprueba), y sigue su mismo flujo: las mismas 75 señales, 11 bloqueos, 1 alerta falsa y 218 eventos impedidos.
+`pnpm run:compare 42` repite la semilla 42 sin llaves, con una memoria local que devuelve todas las señales guardadas. Da las mismas 12 alertas y bloqueos que la corrida en Meko, con el mismo evento, acción, puntos y pistas (una prueba lo comprueba), y sigue su mismo flujo: las mismas 75 señales, 11 bloqueos, 1 alerta falsa y 218 eventos impedidos ([de quién eran](#límites)).
 
 `pnpm run:recall` mide cuánto recuperó Meko a partir de la corrida grabada, sin llaves ([results/recall-seed42.json](results/recall-seed42.json)):
 - En 11 de las 12 alertas y bloqueos de la corrida en Meko, Meko devolvió tantas señales como la memoria exacta (50 contra 51). En #1653 faltó #347, un cambio de cuenta de u003 de 47.7 h antes que no sumaba puntos.
@@ -158,6 +165,16 @@ La banda de la semana 1 vuelve contra otros clientes y con otro tráfico, pero c
 
 ### Ciclo de aprendizaje
 La primera versión guardaba cada patrón como un párrafo largo y `context_search` no lo devolvía. La pestaña Self-learning de Meko lo diagnosticó: «coincidencias, pero todas por debajo del piso de calidad». Agregamos un hecho corto por patrón y `selflearning_verify` repitió las mismas búsquedas: pasaron de **low a high (0.86 y 0.94)**. Lo que devolvió Meko está en [results/meko-evidence-2026-12-29.json](results/meko-evidence-2026-12-29.json): las 5 búsquedas de antes del arreglo salen «low» y las 2 de después, «high».
+
+**Cómo leer ese archivo.** Self-learning solo cuenta `context_search`. El datapack de señales se consulta con `memory_search`, así que ahí aparece con 0 búsquedas, aunque la corrida oficial hizo 105. El datapack de patrones marca 29 % porque 2 de sus 7 búsquedas en esa ventana de 30 días salen altas; las otras 5 son las de antes del arreglo.
+
+## Las reglas a detalle
+- **Fuerza bruta.** Un vecino de la misma /24 solo hereda la marca de fuerza bruta de una IP si entra con un aparato nuevo para la cuenta. Equivocarse de contraseña con el aparato y la red de siempre no cuenta.
+- **Perfil de los vigilantes.** Los vigilantes de inicios de sesión y de aparatos también guardan un perfil pequeño por cuenta (último acceso; aparatos conocidos y conexión de casa).
+- **Menos búsquedas.** Un índice dentro del proceso con las cuentas, IPs, subredes y aparatos que ya tienen señales (solo las llaves; las señales se leen de Meko) se salta las búsquedas que no pueden sumar ni un punto. Sin él, la misma corrida repetida en local hace 210, con las mismas alertas, bloqueos y dinero ([presupuesto de contexto](#presupuesto-de-contexto)).
+- La **ALERT** es el nivel intermedio, donde iría una verificación adicional (*step-up*): hoy marca el evento para que lo revise un analista y lo deja pasar; todavía no le pide nada al usuario.
+- **Qué caduca.** Una señal deja de contar a las 24 horas, salvo la evidencia del atacante, que no caduca: el intento fallido desde el extranjero (solo cuenta contra la IP y la subred de donde vino) y la historia que forma los patrones de campaña lenta y de granja. La señal de retiro poco después de un cambio solo cuenta en ese mismo retiro. Meko conserva todas las señales; la regla solo se aplica al puntuar.
+- **Tableta familiar o granja.** Si el aparato de una posible granja siempre llega desde una misma IP que es la conexión de casa de cada cuenta, parece una tableta familiar: suma 2 puntos en vez de 3, igual que el aviso del vigilante de aparatos (un aparato en 3 cuentas en menos de 2 horas). Con el aparato nuevo da una alerta para un analista, no una cuenta congelada. Una IP cuenta como casa solo si la cuenta tiene más de 6 accesos y ya entró desde ahí en 3 o más días distintos (contados en UTC) con uno de sus aparatos habituales que no comparte con otras cuentas. Un aparato en más de 5 cuentas nunca es de una familia. Por eso una banda detrás de un solo proxy sigue sumando 3, aunque ya hubiera hecho una visita por ese proxy, y también la propia tableta si después aparece desde otra IP.
 
 ## Las partes de Meko que usamos
 | Parte de Meko | Para qué |
@@ -205,10 +222,12 @@ pnpm data:gen --es          # opcional, para mirar los eventos: escribe data/eve
 ```
 Los comandos `run:` y `data:gen` de arriba imprimen en inglés; con `--es`, en español. Lo que los `run:` escriben en `results/` va siempre en español. Lo que imprime `pnpm run:compare 42 --es`: frenados a tiempo 2 → 5, robado $84,500 → $0, alertas falsas 0 → 1, igual que la corrida en Meko ([detalle](#meko-contra-una-memoria-local-exacta)).
 
-**Lighthouse 12** (sitio en vivo, 29 de diciembre de 2026; 3 corridas de `/` y 3 de `/en`): 100 en accesibilidad, buenas prácticas y SEO en todas las corridas; rendimiento de 96 a 100 en celular (4G lenta simulada) y de 100 en escritorio.
+**Lighthouse 12** (sitio en vivo el 29 de diciembre de 2026, antes del centro de control; 3 corridas de `/` y 3 de `/en`): 100 en accesibilidad, buenas prácticas y SEO en todas las corridas; rendimiento de 96 a 100 en celular (4G lenta simulada) y de 100 en escritorio.
 
 ### Con tus propios eventos
-`pnpm run:compare --events archivo.json --es` corre las mismas reglas con tus propios eventos de acceso, en local y sin llaves: una vez con los agentes solos y otra con memoria compartida local. Pruébalo con [examples/eventos-ejemplo.json](examples/eventos-ejemplo.json), 20 eventos sin etiquetas con una campaña lenta, un robo de cuenta y un viaje imposible. Con memoria compartida bloquea la campaña (#10), el retiro de $45,000 (#15) y el viaje (#17); con los agentes solos solo bloquea el viaje y los $45,000 salen. [examples/familia-tableta.json](examples/familia-tableta.json) es el caso contrario: dos familias que comparten una tableta en casa (una en menos de 2 horas y otra entre la tarde y la noche), y ninguna queda congelada: con memoria compartida el tercer acceso de cada una y su retiro reciben una alerta; con los agentes solos, solo el tercer acceso de la primera.
+En el navegador: abre la pestaña Archivo del [centro de control](https://mou-memory.vercel.app/centro) y suelta ahí tu archivo (hasta 8 MB y 20,000 eventos). Se lee en tu navegador y nunca se sube.
+
+En la terminal: `pnpm run:compare --events archivo.json --es` corre las mismas reglas con tus propios eventos de acceso, en local y sin llaves: una vez con los agentes solos y otra con memoria compartida local. Pruébalo con [examples/eventos-ejemplo.json](examples/eventos-ejemplo.json), 20 eventos sin etiquetas con una campaña lenta, un robo de cuenta y un viaje imposible. Con memoria compartida bloquea la campaña (#10), el retiro de $45,000 (#15) y el viaje (#17); con los agentes solos solo bloquea el viaje y los $45,000 salen. [examples/familia-tableta.json](examples/familia-tableta.json) es el caso contrario: dos familias que comparten una tableta en casa (una en menos de 2 horas y otra entre la tarde y la noche), y ninguna queda congelada: con memoria compartida el tercer acceso de cada una y su retiro reciben una alerta; con los agentes solos, solo el tercer acceso de la primera.
 
 El archivo es un arreglo JSON de eventos, o el objeto `{ "events": [...] }` que escribe `pnpm data:gen`. Cada evento lleva:
 - `ts`: fecha ISO 8601 con zona horaria, como `2027-01-11T08:02:00-06:00`. Los eventos se ordenan por hora y se numeran desde #0.
@@ -239,6 +258,8 @@ pnpm verify:meko               # lo lee todo de vuelta desde Meko
 |---|---|
 | `src/lib/agents/` | Vigilantes, Investigador, memorias, playbook (semana 2) y métricas |
 | `src/lib/data/` | Eventos sintéticos con 5 ataques sembrados; los agentes nunca ven las etiquetas |
+| `src/lib/live/` | El motor del centro de control: los mismos agentes, evento por evento, con las decisiones del analista, los ataques del visitante y la búsqueda en la memoria |
+| `src/components/centro/` | La pantalla del centro de control |
 | `src/lib/meko.ts` | Cliente MCP tipado: reintenta y falla ante los errores que Meko devuelve dentro de una respuesta normal |
 | `scripts/` | Cada experimento y el verificador |
 | `results/` | Las corridas grabadas |
@@ -247,17 +268,18 @@ pnpm verify:meko               # lo lee todo de vuelta desde Meko
 - Todos los eventos son sintéticos. No lo hemos probado con accesos reales; un equipo antifraude puede correr las mismas reglas con los suyos usando [`--events`](#con-tus-propios-eventos).
 - El flujo todavía no trae solicitudes de restablecimiento de contraseña ni transacciones de prueba pequeñas; `password_change` es un cambio hecho con la sesión iniciada, no un restablecimiento.
 - Los patrones de las reglas corresponden a los tipos de ataque que sembramos; otro tipo de ataque puede pasar inadvertido.
-- La campaña lenta solo cuenta intentos fallidos desde fuera del país de casa; una campaña con proxies nacionales necesitaría otra señal, y también una de menos de una hora repartida entre muchas IP.
+- La campaña lenta solo cuenta intentos fallidos desde fuera del país de casa; una campaña con proxies nacionales necesitaría otra señal, y también una de menos de una hora repartida entre muchas IP. Tampoco se compara el aparato de esos intentos fallidos: el vigilante de dispositivos solo mira los accesos que sí entran, así que un mismo teléfono que falla en varias cuentas desde dentro del país, con pausas, no deja ninguna señal.
 - El aparato, el país y el viaje solo se revisan al iniciar sesión: un retiro con una sesión robada, sin acceso nuevo, no genera señal propia (salvo que su IP ya estuviera marcada). Ninguna regla mira el monto, y muchos intentos contra una sola cuenta no cuentan como fuerza bruta (suponemos que el inicio de sesión ya los limita).
 - Los umbrales son fijos y públicos; quien los conoce puede quedarse justo debajo. En [Intenta robar](https://mou-memory.vercel.app/#intenta), un phisher que ya tiene la contraseña y espera 3 horas o más entre pasos se lleva el dinero también con memoria compartida. Una vez confirmado el aparato de una granja, su historia sola da alerta, no bloqueo, a un retiro hecho más de 24 horas después de las señales propias de la cuenta.
 - Algunos clientes honestos se parecen a un atacante: teléfono nuevo, cambio de contraseña y retiro en la misma hora, una VPN con salida en otro país, o una computadora pública por la que pasan 3 o más cuentas. Una IP o subred bloqueada no caduca y deja fuera a todos los que la comparten; hoy solo una persona puede liberarla.
+- Cuando se congela una cuenta, su dueño también se queda fuera hasta que una persona la libere. En la semilla 42, de los 218 eventos impedidos, 45 eran del atacante y 173 de los dueños de las 9 cuentas congeladas, a las que el atacante entró con la contraseña correcta. Esos 173 incluyen 10 retiros por $31,600. En el centro de control, lo que intentó hacer una cuenta congelada se ve como «En pausa».
 - Las reglas confían en el `deviceId` que reciben: en producción debe venir de una huella o llave firmada por el servidor, no de un texto que manda el cliente.
 - La campaña lenta siempre vuelve con el aparato de la granja, y ese vínculo es lo que frena su retiro; el bloqueo de la subred no cubre la IP mexicana desde la que vuelve.
 - La excepción de la tableta familiar solo aplica si cada quien tiene además su propio aparato y toda la familia entra desde la misma IP de casa: con datos móviles, con una IP dinámica que cambió entre días o con un cambio sensible el mismo día, la cuenta se sigue congelando. Al revés, hasta 5 cuentas que de verdad comparten una conexión de casa se ven igual si son una familia o una banda pequeña, y también un atacante que está dentro de la cuenta desde sus primeros accesos: esos casos dan alerta, no bloqueo.
 - Las explicaciones del modelo se publican sin editar y a veces se equivocan, por eso cada tarjeta también muestra las señales y los puntos.
 
 ## Qué sigue
-- Que un analista confirme o descarte cada bloqueo, y que solo los casos confirmados se vuelvan patrones en el segundo datapack. Hoy un patrón queda confirmado con el propio bloqueo del Investigador.
+- Escribir en Meko la decisión del analista. En el centro de control una persona ya confirma o libera cada caso, y solo los confirmados se recuerdan la semana siguiente, con una memoria local. En las corridas grabadas en Meko, un patrón del segundo datapack queda confirmado con el propio bloqueo del Investigador.
 - Convertir la ALERT en una verificación adicional de verdad, como un reto de MFA, en lugar de solo marcar el evento.
 - Accesos reales en lugar de eventos sintéticos.
 
