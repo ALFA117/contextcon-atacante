@@ -16,7 +16,7 @@ export interface ReturnOutcome {
 }
 
 /** Qué tanto avanzó la banda antes de que la frenaran. */
-export function returnOutcome(ds: Dataset, run: RunResult): ReturnOutcome {
+export function returnOutcome(ds: Dataset, run: Pick<RunResult, "prevented">): ReturnOutcome {
   const farm = ds.attacks.find((a) => a.kind === "device_farm")!;
   const slow = ds.attacks.find((a) => a.kind === "low_and_slow")!;
   const logins = ds.events.filter((e) => e.attackId === farm.id && e.type === "login_ok");

@@ -1,0 +1,175 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { IsolatedMemory, LocalSharedMemory } from "../agents/local-memory";
+import { measure } from "../agents/metrics";
+import { LocalPlaybook } from "../agents/patterns";
+import { runStream } from "../agents/pipeline";
+import { returnOutcome, weekTwo } from "../agents/week2";
+import { parseEvents } from "../data/events-file";
+import { generateDataset } from "../data/generator";
+import type { Dataset } from "../data/types";
+import { PLANS } from "../try-plans";
+import { ask, findEntity, mostRemembered } from "./ask";
+import { LiveSession } from "./session";
+
+const ds = generateDataset({ seed: 42 });
+const open = (d: Dataset = ds, extra = {}) => new LiveSession({ events: d.events, attacks: d.attacks, labeled: true, ...extra });
+async function until(s: LiveSession, stop: (s: LiveSession) => boolean) {
+  while (!s.done && !stop(s)) await s.next();
+  return s;
+}
+const end = (s: LiveSession) => until(s, () => false);
+
+describe("el centro de control decide igual que la corrida publicada", () => {
+  it.each([42, 7, 1337])("semilla %i: evento por evento salen las mismas decisiones, señales y dinero", async (seed) => {
+    const d = generateDataset({ seed });
+    const s = await end(open(d));
+    const shared = await runStream(d, new LocalSharedMemory());
+    const alone = await runStream(d, new IsolatedMemory());
+    expect(s.cases.map((c) => c.decision)).toEqual(shared.decisions.filter((x) => x.action !== "ALLOW"));
+    expect(s.signals.map((x) => [x.seq, x.kind, x.entities])).toEqual(shared.signals.map((x) => [x.seq, x.kind, x.entities]));
+    expect([...s.prevented]).toEqual([...shared.prevented]);
+    expect([s.stolen, s.stolenAlone]).toEqual([measure(d, shared).stolen, measure(d, alone).stolen]);
+  });
+  it("semilla 42: $0 con memoria y $84,500 sin ella, como en el README", async () => {
+    const s = await end(open());
+    expect([s.stolen, s.stolenAlone, s.cases.length]).toEqual([0, 84_500, 12]);
+    // La única alerta falsa de la corrida es el #1416.
+    expect(s.cases.filter((c) => c.truth === false).map((c) => c.seq)).toEqual([1416]);
+  });
+});
+
+describe("lo que decide el analista cambia lo que pasa después", () => {
+  it("confirmar enseña el patrón, y la semana siguiente la banda se frena antes", async () => {
+    const s = await end(open());
+    for (const c of s.cases) if (c.truth) s.confirm(c.seq);
+    expect(s.known.map((p) => p.kind)).toEqual(expect.arrayContaining(["device_farm", "slow_campaign"]));
+    const two = weekTwo(ds, 7);
+    const knows = await end(open(two, { week: 2, patterns: [...s.known] }));
+    const forgot = await end(open(two, { week: 2 }));
+    const out = (x: LiveSession) => returnOutcome(two, { prevented: new Set(x.prevented) });
+    expect(out(knows).farmAccountsEntered).toBeLessThan(out(forgot).farmAccountsEntered);
+    expect(out(knows).slowAttempts).toBeLessThan(out(forgot).slowAttempts);
+    // Y es lo mismo que da el flujo completo con esos patrones.
+    const full = await runStream(two, new LocalSharedMemory(), { playbook: new LocalPlaybook([...s.known]) });
+    expect([...knows.prevented]).toEqual([...full.prevented]);
+  });
+
+  it("lo confirmado vale desde el siguiente evento de la misma semana", async () => {
+    const s = await until(open(), (x) => x.cases.some((c) => c.decision.reasons.some((r) => r.kind === "device_farm")));
+    const farm = s.cases.at(-1)!;
+    expect(s.confirm(farm.seq).learned.map((p) => p.entity)).toEqual([`device:${farm.event.deviceId}`]);
+    const before = s.cases.length;
+    await until(s, (x) => x.cases.length > before && x.cases.at(-1)!.event.deviceId === farm.event.deviceId);
+    expect(s.cases.at(-1)!.decision.reasons.some((r) => r.kind === "known_pattern")).toBe(true);
+  });
+
+  it("liberar quita el bloqueo, aparta sus señales y deja de sumar; volver a confirmar lo regresa todo", async () => {
+    const s = await until(open(), (x) => x.cases.some((c) => c.event.type !== "login_fail" && c.decision.action === "BLOCK"));
+    const c = s.cases.at(-1)!;
+    expect(s.isHeld(`user:${c.event.userId}`)).toBe(true);
+    const free = s.release(c.seq);
+    expect(free.setAside).toBeGreaterThan(0);
+    expect(s.isHeld(`user:${c.event.userId}`)).toBe(false);
+    expect(await s.memory.recall([`user:${c.event.userId}`], s.pos)).toEqual([]);
+    expect(ask(s, `user:${c.event.userId}`).signals.every((x) => x.aside)).toBe(true);
+    s.confirm(c.seq);
+    expect(s.isHeld(`user:${c.event.userId}`)).toBe(true);
+    expect((await s.memory.recall([`user:${c.event.userId}`], s.pos)).length).toBeGreaterThan(0);
+  });
+
+  it("liberar la alerta falsa (#1416) no cambia lo robado", async () => {
+    const s = await until(open(), (x) => x.cases.some((c) => c.seq === 1416));
+    s.release(1416);
+    await end(s);
+    expect(s.stolen).toBe(0);
+  });
+});
+
+describe("el ataque del visitante", () => {
+  it("con historia suficiente entra entre los demás eventos, en orden y sin tocar lo que ya pasó", async () => {
+    const s = await until(open(), (x) => x.canAttack(PLANS.phone));
+    const past = s.steps.map((x) => x.event);
+    const before = s.events.length;
+    s.attack(PLANS.phone);
+    expect(s.events).toHaveLength(before + PLANS.phone.moves.length);
+    expect(s.events.slice(0, past.length)).toEqual(past);
+    expect(s.events.map((e) => e.seq)).toEqual(s.events.map((_, i) => i));
+    expect(s.events.map((e) => e.ts)).toEqual([...s.events.map((e) => e.ts)].sort());
+    await end(s);
+    const [v] = s.visitors;
+    expect(v.moves.every((m) => m.shared && m.alone)).toBe(true);
+    // El mismo celular en varias cuentas con 3 horas de espera: solo la memoria compartida lo relaciona.
+    expect(v.moves.some((m) => m.shared === "block")).toBe(true);
+    expect(v.moves.filter((m) => m.type === "payout").every((m) => m.shared === "prevented" || m.shared === "block")).toBe(true);
+    expect(v.moves.filter((m) => m.type === "payout").some((m) => m.alone === "pass" || m.alone === "alert")).toBe(true);
+  });
+  it("al empezar no hay historia: no deja atacar y no se rompe", () => {
+    const s = open();
+    expect(s.canAttack(PLANS.phone)).toBe(false);
+    expect(() => s.attack(PLANS.phone)).toThrow();
+  });
+  it("también después del último evento, y dos veces seguidas con clientes distintos", async () => {
+    const s = await end(open());
+    s.attack(PLANS.phishing);
+    await end(s);
+    s.attack(PLANS.phishing);
+    await end(s);
+    const [a, b] = s.visitors;
+    expect(a.moves[0].userId).not.toBe(b.moves[0].userId);
+    expect([...a.moves, ...b.moves].every((m) => m.shared)).toBe(true);
+  });
+});
+
+describe("preguntarle a la memoria", () => {
+  it("encuentra el dato solo o dentro de una frase, y no inventa", async () => {
+    const s = await end(open());
+    const farm = ds.attacks.find((a) => a.kind === "device_farm")!.devices[0];
+    expect(findEntity(s, farm)).toBe(`device:${farm}`);
+    expect(findEntity(s, `¿Qué saben de ${farm.toUpperCase()}?`)).toBe(`device:${farm}`);
+    expect(findEntity(s, "u034")).toBe("user:u034");
+    expect(findEntity(s, "la cuenta u034, por favor.")).toBe("user:u034");
+    expect(findEntity(s, "hola")).toBeNull();
+    expect(findEntity(s, "")).toBeNull();
+    const a = ask(s, `device:${farm}`);
+    expect(a.users.length).toBeGreaterThanOrEqual(3);
+    expect(a.cases.length).toBeGreaterThan(0);
+    expect(mostRemembered(s, 5)).toContain(`device:${farm}`);
+    expect(findEntity(s, `${ds.attacks.find((x) => x.kind === "low_and_slow")!.ips[0].split(".").slice(0, 3).join(".")}.*`)).toMatch(/^subnet:/);
+  });
+  it("antes de empezar no hay nada que recordar", () => {
+    const s = open();
+    expect(findEntity(s, "u034")).toBeNull();
+    expect(mostRemembered(s, 5)).toEqual([]);
+  });
+});
+
+describe("la red", () => {
+  it("cada punto queda en su lugar, dentro del círculo y sin repetir hueco", async () => {
+    const s = open();
+    const first = new Map<string, string>();
+    while (!s.done) {
+      await s.next();
+      for (const n of s.web.nodes) {
+        const where = `${n.x},${n.y}`;
+        expect(first.get(n.id) ?? where).toBe(where);
+        first.set(n.id, where);
+        expect(Math.hypot(n.x, n.y)).toBeLessThanOrEqual(1);
+      }
+    }
+    const hubs = s.web.nodes.filter((n) => n.kind !== "user").map((n) => `${n.x},${n.y}`);
+    expect(new Set(hubs).size).toBe(hubs.length);
+    const farm = s.web.nodes.find((n) => n.id === `device:${ds.attacks.find((a) => a.kind === "device_farm")!.devices[0]}`)!;
+    expect(farm.state).toBe("caught");
+    expect(s.web.edges.filter((e) => e.hub === farm.id && e.lit).length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("archivo propio", () => {
+  it.each(["examples/eventos-ejemplo.json", "examples/familia-tableta.json"])("%s corre de principio a fin", async (f) => {
+    const file = parseEvents(JSON.parse(readFileSync(f, "utf8")));
+    const s = await end(new LiveSession({ events: file.events, labeled: file.labeled }));
+    const run = await runStream({ seed: 0, generatedAt: "", users: 0, events: file.events, attacks: [] }, new LocalSharedMemory());
+    expect(s.cases.map((c) => c.decision)).toEqual(run.decisions.filter((d) => d.action !== "ALLOW"));
+  });
+});
