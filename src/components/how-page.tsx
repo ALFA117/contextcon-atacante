@@ -6,7 +6,7 @@ import { SiteNav } from "@/components/site-nav";
 import { buttonClass } from "@/components/button-class";
 import { money } from "@/lib/format";
 import { HOW, type HowStats } from "@/lib/how-i18n";
-import { DICT, type Lang } from "@/lib/i18n";
+import { CENTRO_PATH, DICT, type Lang } from "@/lib/i18n";
 import { farmCase, loadRun } from "@/lib/run-data";
 
 const SW = 2;
@@ -146,15 +146,20 @@ export async function HowPage({ lang }: { lang: Lang }) {
               {h.ctaTitle}
             </h2>
             <div className="flex flex-wrap gap-3">
-              <Link href={`${home}#repeticion`} className={buttonClass("primary")}>
-                {h.cta}
+              <Link href={CENTRO_PATH[lang]} className={buttonClass("primary")}>
+                {DICT[lang].hero.cta}
                 <ArrowRight className="size-5" strokeWidth={SW} aria-hidden />
               </Link>
-              <a href="https://github.com/ALFA117/contextcon-atacante" className={buttonClass("secondary")}>
+              <Link href={`${home}#repeticion`} className={buttonClass("secondary")}>
+                {h.cta}
+              </Link>
+            </div>
+            <div>
+              <p className="small max-w-[64ch]">{h.honesty}</p>
+              <a href="https://github.com/ALFA117/contextcon-atacante" className="link small mt-1">
                 {h.code}
               </a>
             </div>
-            <p className="small max-w-[64ch]">{h.honesty}</p>
             </div>
             <div className="max-lg:order-first max-lg:aspect-[4/3]">
               <Photo name="retrato" width={1024} height={1024} className="object-[64%_8%]" />

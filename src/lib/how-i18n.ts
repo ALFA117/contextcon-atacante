@@ -59,10 +59,10 @@ const es = {
   ],
   // Las reglas de caducidad están en investigator.ts (applies) y en los dos patrones de score().
   thresholds: "Cada tipo de señal cuenta una sola vez por evento, así que repetir la misma señal no infla la suma. Las señales caducan a las 24 horas, salvo los intentos fallidos desde otro país, que solo cuentan contra su IP y su subred, y las pistas de la campaña lenta y la granja. La señal de retiro poco después de un cambio solo cuenta en ese mismo retiro.",
-  ctaTitle: "Ahora mira los tres días completos",
+  ctaTitle: "Ahora corre tú los tres días",
   cta: "Ver la repetición",
   code: "Código en GitHub",
-  honesty: "Los datos son sintéticos y los ataques están sembrados a propósito, para poder medir. Las cifras salen de una corrida real en Meko (semilla 42).",
+  honesty: "Los datos son sintéticos y los ataques están sembrados a propósito, para poder medir. Las cifras de esta página salen de una corrida real en Meko (semilla 42); el centro de control usa memoria local, en tu navegador.",
   time: (d: Date) => d.toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit", timeZone: "America/Mexico_City" }),
 };
 
@@ -123,10 +123,10 @@ const en: HowDict = {
     { p: "+3", t: "Strong signal or memory pattern", d: "Brute force, impossible travel, slow campaign, device farm (unless it looks like a family)." },
   ],
   thresholds: "Each kind of signal counts once per event, so repeating the same signal does not inflate the total. Signals expire after 24 hours, except failed logins from abroad, which count only against their IP and subnet, and the clues behind the slow campaign and the farm. The withdrawal-shortly-after-a-change signal counts only on that withdrawal.",
-  ctaTitle: "Now watch the full three days",
+  ctaTitle: "Now run the three days yourself",
   cta: "Watch the replay",
   code: "Code on GitHub",
-  honesty: "The data is synthetic and the attacks are seeded on purpose, so they can be measured. The figures come from a real run in Meko (seed 42).",
+  honesty: "The data is synthetic and the attacks are seeded on purpose, so they can be measured. The figures on this page come from a real run in Meko (seed 42); the control center uses local memory, in your browser.",
   time: (d) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Mexico_City" }),
 };
 

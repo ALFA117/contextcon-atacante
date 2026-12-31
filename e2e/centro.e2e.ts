@@ -57,8 +57,8 @@ test("sin decidir nada da las cifras publicadas y la banda vuelve a entrar igual
   const money = page.locator('.cc-money dd');
   await expect(money).toHaveText(["$0", "$84,500"]);
   await expect(page.getByText("no confirmaste ningún patrón").first()).toBeVisible();
-  // Lo que se salvó se ve en la tabla.
-  if (!isMobile) await expect(page.getByRole("button", { name: "Impedido: abrir el caso" }).first()).toBeVisible();
+  // Lo que no pasó porque la cuenta ya estaba congelada se ve en la tabla, sin decir de quién era.
+  if (!isMobile) await expect(page.getByRole("button", { name: "En pausa: abrir el caso" }).first()).toBeVisible();
   await expect(page.locator("li").filter({ hasText: /por revisar/ })).toHaveCount(12);
   await again(page);
   for (let i = 0; i < 25 && !(await page.getByText("La banda entró a").first().isVisible()); i++) await btn(page, /^Siguiente caso/).click();
@@ -113,6 +113,76 @@ test("tu ataque entra entre los clientes y la memoria lo frena", async ({ page }
   await btn(page, "Ver el resultado").click();
   await expect(page.getByText("Te atraparon en la jugada 3.")).toBeVisible();
   await expect(page.getByText(/^Te llevaste \$0\./)).toBeVisible();
+});
+
+test("el ladrón paciente: el resultado dice qué pasó sin memoria y por qué", async ({ page }) => {
+  const errors = await open(page);
+  await tab(page, "Atacar").click();
+  const pick = (name: string) => page.getByRole("radio", { name }).filter({ visible: true }).first().click();
+  const launch = async () => {
+    await btn(page, "Lanzar ataque").click();
+    await btn(page, "Ver el resultado").click();
+  };
+  await pick("El ladrón paciente");
+  await expect(page.getByText(/sin accesos en las 11 horas anteriores, si la hay/)).toBeVisible();
+  await launch();
+  await expect(page.getByText("Te atraparon en la jugada 5.")).toBeVisible();
+  await expect(page.getByText("Te llevaste $0. Sin memoria te habrías llevado $14,000.")).toBeVisible();
+  // Otra vez, sin espera: la memoria ya tenía bloqueada tu red; un agente solo ve la fuerza bruta hasta el quinto intento.
+  await btn(page, "Armar otro").click();
+  await pick("2 min");
+  await launch();
+  await expect(page.getByText("Sin memoria también te atraparon, pero en la jugada 5.")).toBeVisible();
+  // Desde México nadie lo ve, y se explica por qué.
+  await btn(page, "Armar otro").click();
+  await pick("México");
+  await expect(page.getByText(/sin accesos en las 11 horas anteriores/)).toBeHidden();
+  await launch();
+  await expect(page.getByText("Nadie te atrapó. Es un límite real de las reglas.")).toBeVisible();
+  await expect(page.getByText(/Las tuyas salieron del país de cada cliente/)).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("si la cuenta ya estaba congelada por otro caso, no dice que te atraparon", async ({ page }) => {
+  await open(page);
+  await tab(page, "Atacar").click();
+  for (const name of ["El ladrón paciente", "México"]) await page.getByRole("radio", { name }).filter({ visible: true }).first().click();
+  await btn(page, "Lanzar ataque").click();
+  await btn(page, "Ver el resultado").click();
+  await expect(page.getByText("Nadie te detectó: la cuenta u033 ya estaba congelada por otro caso.")).toBeVisible();
+  await expect(page.getByText(/^Te atraparon/)).toHaveCount(0);
+  await expect(page.getByRole("cell", { name: "En pausa" }).first()).toBeVisible();
+});
+
+test("un caso de la corrida lleva a su traza en Meko, también después de lanzar un ataque", async ({ page }) => {
+  await open(page, "/en/control-center");
+  await tab(page, "Attack").click();
+  await btn(page, "Launch attack").click();
+  await btn(page, "Skip to the result").click();
+  await tab(page, /^Cases/).click();
+  const trace = page.getByRole("link", { name: "see its trace" });
+  // El ataque recorre los eventos que siguen: el enlace conserva el número original.
+  await page.getByRole("button", { name: /^u005 Attempt blocked/ }).click();
+  await expect(trace).toHaveAttribute("href", "/en#evento-313");
+  await btn(page, "All cases").click();
+  await page.getByRole("slider").focus();
+  await page.keyboard.press("End");
+  await tab(page, /^Cases/).click();
+  await page.getByRole("button", { name: /^u003 .*blocked/ }).first().click();
+  await expect(trace).toHaveAttribute("href", "/en#evento-1653");
+});
+
+test("la nota honesta se ve una sola vez, y en el celular cerca del título", async ({ page, isMobile }) => {
+  await open(page);
+  const note = page.getByText(/memoria local, con las mismas reglas de la corrida publicada/i).filter({ visible: true });
+  await expect(note).toHaveCount(1);
+  await expect(note).toBeInViewport();
+  if (isMobile) expect((await note.boundingBox())!.y).toBeLessThan(200);
+  await tab(page, "Archivo").click();
+  await btn(page, "Usar el ejemplo con ataque").click();
+  await expect(page.getByText(/^eventos-ejemplo\.json:/)).toBeVisible();
+  await expect(note).toHaveCount(1);
+  await expect(note).toContainText("Tus datos no salen de este navegador.");
 });
 
 test("lee un archivo propio y explica lo que falla", async ({ page }) => {

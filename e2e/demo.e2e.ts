@@ -25,6 +25,7 @@ const LANGS = [
     confirmed: "Confirmada como fraude.",
     undo: "Deshacer",
     meko: "Meko, de Yugabyte",
+    learning: "de calidad baja a alta (0.86 y 0.94)",
     analyst: "Para el analista",
   },
   {
@@ -49,6 +50,7 @@ const LANGS = [
     confirmed: "Confirmed as fraud.",
     undo: "Undo",
     meko: "Meko, by Yugabyte",
+    learning: "from low to high quality (0.86 and 0.94)",
     analyst: "For the analyst",
   },
 ] as const;
@@ -105,6 +107,7 @@ for (const L of LANGS) {
       await expect(page.locator("#caso")).toContainText("$6,400");
       await expect(page.locator("#meko")).toContainText(L.meko);
       await expect(page.locator("#meko")).toContainText("47,925");
+      await expect(page.locator("#meko")).toContainText(L.learning);
       await expect(page.locator("#decisiones h2")).toContainText(L.analyst);
       await noOverflow(page);
     });
@@ -344,11 +347,32 @@ test("un enlace a la repetición la deja arriba, aunque al cargar solo estaba su
   await expectAtTop(page, "#repeticion");
 });
 
-test("desde «Cómo funciona», «Decisiones» de la barra lleva a las decisiones", async ({ page, isMobile }) => {
-  test.skip(isMobile, "en celular la barra no muestra las secciones");
+test("desde «Cómo funciona», el menú lleva a una sección de la portada", async ({ page, isMobile }) => {
   await page.goto("/como-funciona");
+  // «Decisiones» está solo en el menú del celular; en la barra su lugar es del centro de control.
+  if (!isMobile) {
+    await page.getByRole("navigation").getByRole("link", { name: "Repetición" }).click();
+    return expect(page.locator("#repeticion h2")).toBeInViewport();
+  }
+  await page.getByRole("button", { name: "Menú" }).click();
   await page.getByRole("navigation").getByRole("link", { name: "Decisiones" }).click();
   await expect(page.locator("#decisiones h2")).toBeInViewport();
+});
+
+test("la barra lleva al centro de control y cabe en una línea", async ({ page, isMobile }) => {
+  test.skip(isMobile, "en celular va en el menú");
+  for (const [path, name, href] of [["/", "Centro de control", "/centro"], ["/en", "Control center", "/en/control-center"], ["/como-funciona", "Centro de control", "/centro"], ["/en/how-it-works", "Control center", "/en/control-center"]] as const) {
+    await page.goto(path);
+    const nav = page.getByRole("navigation");
+    for (const width of [768, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(nav.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
+      // Aire entre el logo y el primer enlace: si falta, el logo ya se está encogiendo.
+      const air = (await nav.getByRole("link", { name, exact: true }).boundingBox())!.x - (await nav.getByRole("link", { name: "Mou Memory" }).boundingBox().then((b) => b!.x + b!.width));
+      expect(air, `${path} a ${width}`).toBeGreaterThan(8);
+      await noOverflow(page);
+    }
+  }
 });
 
 test("en celular, «Cómo funciona» también está en la portada", async ({ page, isMobile }) => {
@@ -416,8 +440,8 @@ test("la 404 tiene marca y salida, en los dos idiomas", async ({ page }) => {
 });
 
 for (const P of [
-  { path: "/como-funciona", lang: "es", h1: "Cómo funciona Mou Memory", cta: "Ver la repetición", play: "Reproducir", home: "/", twitter: "Cómo funciona | Mou Memory" },
-  { path: "/en/how-it-works", lang: "en", h1: "How Mou Memory works", cta: "Watch the replay", play: "Play", home: "/en", twitter: "How it works | Mou Memory" },
+  { path: "/como-funciona", lang: "es", h1: "Cómo funciona Mou Memory", centro: ["Centro de control", "/centro"], cta: "Ver la repetición", play: "Reproducir", home: "/", twitter: "Cómo funciona | Mou Memory" },
+  { path: "/en/how-it-works", lang: "en", h1: "How Mou Memory works", centro: ["Control center", "/en/control-center"], cta: "Watch the replay", play: "Play", home: "/en", twitter: "How it works | Mou Memory" },
 ] as const) {
   test(`${P.path}: caso real y enlaces`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -430,6 +454,7 @@ for (const P of [
     await expect(caso).toContainText("$6,400");
     await expect(caso).toContainText("$12,500");
     await noOverflow(page);
+    await expect(page.locator("main").getByRole("link", { name: P.centro[0] })).toHaveAttribute("href", P.centro[1]);
     await page.getByRole("link", { name: P.cta }).click();
     await expect(page).toHaveURL(new RegExp(`${P.home === "/" ? "/" : "/en"}#repeticion$`));
     await expect(page.getByRole("button", { name: P.play })).toBeVisible();

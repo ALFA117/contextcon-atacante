@@ -78,12 +78,13 @@ describe("el reloj del centro de control", () => {
     expect(snap()).toMatchObject({ status: "paused", pos: 340 });
   });
 
-  it("los retiros y cambios impedidos tienen su renglón, y la tabla cuenta todos los eventos", async () => {
+  it("los retiros y cambios que no pasaron tienen su renglón, y la tabla cuenta todos los eventos", async () => {
     while (snap().status !== "ended") await store.nextCase();
     const { feed } = snap();
     expect(feed.filter((r) => !r.quiet && r.step.by !== null && r.step.event.type === "payout").length).toBeGreaterThan(3);
-    expect(feed.some((r) => r.stopped > 0)).toBe(true);
-    expect(feed.every((r) => r.stopped <= r.quiet)).toBe(true);
+    // En el grupo se cuentan aparte los de una cuenta congelada y los de una IP o una red bloqueada.
+    expect(feed.some((r) => r.held > 0)).toBe(true);
+    expect(feed.every((r) => r.stopped + r.held <= r.quiet)).toBe(true);
   });
 
   it("si la persona libera a la banda, el resumen de la semana 2 no la da por frenada", async () => {

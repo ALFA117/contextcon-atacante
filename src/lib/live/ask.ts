@@ -1,6 +1,6 @@
 import type { AuthEvent } from "../data/types";
 import type { AgentName, Entity, Signal } from "../agents/types";
-import type { Case, LiveSession } from "./session";
+import { onHold, type Case, type LiveSession } from "./session";
 import { netOf } from "./web";
 
 // «Pregúntale a la memoria»: qué escribieron los agentes sobre una cuenta, un aparato, una IP o una red. No hay modelo de
@@ -16,7 +16,8 @@ export interface Answer {
   hubs: Entity[]; // aparatos y redes con los que quedó unida una cuenta
   cases: Case[];
   events: number; // eventos vistos hasta ahora
-  stopped: number; // de esos, los que impidió un bloqueo anterior
+  stopped: number; // de esos, los que impidió una IP o una red bloqueada
+  onHold: number; // y los que se quedaron en pausa porque la cuenta ya estaba congelada
   devices: number;
   cities: string[];
   spanMs: number; // entre la primera señal y la última
@@ -75,7 +76,8 @@ export function ask(session: LiveSession, entity: Entity): Answer {
     hubs: kind === "user" ? [...new Set(links.map((l) => l.hub))] : [],
     cases: session.cases.filter((c) => touches(c.event, kind, id)),
     events: seen.length,
-    stopped: steps.filter((s) => s.by !== null).length,
+    stopped: steps.filter((s) => s.by !== null && !onHold(session.events, s.by)).length,
+    onHold: steps.filter((s) => onHold(session.events, s.by)).length,
     devices: new Set(seen.map((e) => e.deviceId)).size,
     cities: [...new Set(seen.map((e) => e.city))],
     spanMs: own.length > 1 ? Date.parse(own.at(-1)!.ts) - Date.parse(own[0].ts) : 0,

@@ -6,7 +6,7 @@ import type { StreamStep } from "../agents/pipeline";
 import type { Pattern } from "../agents/patterns";
 import type { Attack } from "../try-plans";
 import { targetsOf, VISITOR } from "./attack";
-import { LiveSession, type Case, type VisitorAttack } from "./session";
+import { LiveSession, onHold, type Case, type VisitorAttack } from "./session";
 import type { Web } from "./web";
 
 // El reloj del centro de control. Lo que no dice nada pasa rápido y lo importante se detiene un momento, para que se alcance
@@ -32,7 +32,8 @@ export type Launch = { skipped: number } | { need: number; have: number };
 export interface FeedRow {
   step: StreamStep; // el primero del grupo
   quiet: number; // cuántos seguidos sin novedad; 0: el evento habla por sí mismo
-  stopped: number; // de esos seguidos, cuántos no llegaron a pasar por un bloqueo anterior
+  stopped: number; // de esos seguidos, cuántos impidió una IP o una red bloqueada
+  held: number; // y cuántos se quedaron en pausa porque la cuenta ya estaba congelada
 }
 export interface Snapshot {
   status: Status;
@@ -67,8 +68,8 @@ const WEEK = 7 * 24 * 3600_000;
 
 const isVisitor = (e: AuthEvent) => e.attackId?.startsWith(VISITOR) ?? false;
 const CHANGES = new Set<AuthEvent["type"]>(["payout", "email_change", "password_change", "mfa_change"]);
-/** Un retiro o un cambio que no pasó gracias a un bloqueo anterior: es lo que se salvó, y merece su renglón. */
-const saved = (s: StreamStep) => s.by !== null && CHANGES.has(s.event.type);
+/** Un retiro o un cambio que no pasó por un bloqueo anterior merece su renglón, sea del atacante o del dueño de la cuenta. */
+const cut = (s: StreamStep) => s.by !== null && CHANGES.has(s.event.type);
 const waiting = (s: LiveSession) => s.visitors.some((v) => v.moves.some((m) => m.shared === null));
 const isCase = (s: StreamStep) => !!s.decision && s.decision.action !== "ALLOW";
 const speaks = (s: StreamStep) => s.signals.length > 0 || isCase(s);
@@ -141,16 +142,18 @@ export class LiveStore {
 
   private feed(): FeedRow[] {
     const rows: FeedRow[] = [];
-    const { steps } = this.session;
+    const { steps, events } = this.session;
     for (let i = steps.length - 1; i >= 0; i--) {
       const step = steps[i];
       const last = rows.at(-1);
-      if (speaks(step) || isVisitor(step.event) || saved(step)) {
+      const held = Number(onHold(events, step.by));
+      const stopped = Number(step.by !== null) - held;
+      if (speaks(step) || isVisitor(step.event) || cut(step)) {
         if (rows.length === ROWS) break;
-        rows.push({ step, quiet: 0, stopped: 0 });
-      } else if (last?.quiet) rows[rows.length - 1] = { step, quiet: last.quiet + 1, stopped: last.stopped + Number(step.by !== null) };
+        rows.push({ step, quiet: 0, stopped: 0, held: 0 });
+      } else if (last?.quiet) rows[rows.length - 1] = { step, quiet: last.quiet + 1, stopped: last.stopped + stopped, held: last.held + held };
       else if (rows.length === ROWS) break;
-      else rows.push({ step, quiet: 1, stopped: Number(step.by !== null) });
+      else rows.push({ step, quiet: 1, stopped, held });
     }
     return rows;
   }

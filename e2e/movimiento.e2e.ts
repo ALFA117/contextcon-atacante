@@ -14,23 +14,33 @@ test("la escena sigue al interruptor y es decorativa", async ({ page }) => {
   await expect(lit(page)).toHaveCSS("opacity", "0");
 });
 
-test("las fotos del sitio cargan, de día y de noche", async ({ page }) => {
-  for (const colorScheme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme });
-    for (const path of ["/", "/como-funciona"]) {
-      await page.goto(path);
-      const photos = page.locator("main picture img");
-      expect(await photos.count()).toBeGreaterThan(0);
-      for (const img of await photos.all()) {
-        // Nativo: scrollIntoViewIfNeeded espera a que el elemento esté quieto dos cuadros, y en la CI Firefox a veces deja de dar cuadros.
-        await img.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
-        await expect.poll(() => img.evaluate((e) => (e as HTMLImageElement).naturalWidth)).toBeGreaterThan(400);
-      }
-      const file = await photos.first().evaluate((e) => (e as HTMLImageElement).currentSrc);
-      if (path === "/") expect(file).toContain(colorScheme === "dark" ? "/noche-" : "/dia-");
-    }
+/* El tema se elige antes de abrir la página, como en un navegador real. Si algo se queda esperando, el error dice qué paso fue. */
+const step = <T,>(what: string, work: Promise<T>) => {
+  let timer: ReturnType<typeof setTimeout>;
+  const late = new Promise<never>((_, reject) => (timer = setTimeout(() => reject(new Error(`Se quedó esperando: ${what}`)), 12_000)));
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+};
+for (const colorScheme of ["light", "dark"] as const) {
+  for (const path of ["/", "/como-funciona"]) {
+    test.describe(`${path} ${colorScheme}`, () => {
+      test.use({ colorScheme });
+      test("las fotos del sitio cargan", async ({ page }) => {
+        await step("abrir la página", page.goto(path));
+        const photos = page.locator("main picture img");
+        const total = await step("contar las fotos", photos.count());
+        expect(total).toBeGreaterThan(0);
+        for (let i = 0; i < total; i++) {
+          const img = photos.nth(i);
+          // Nativo: scrollIntoViewIfNeeded espera a que el elemento esté quieto dos cuadros, y en la CI Firefox a veces deja de dar cuadros.
+          await step(`bajar a la foto ${i + 1} de ${total}`, img.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" })));
+          await step(`cargar la foto ${i + 1} de ${total}`, expect.poll(() => img.evaluate((e) => (e as HTMLImageElement).naturalWidth)).toBeGreaterThan(400));
+        }
+        const file = await step("leer el archivo elegido", photos.first().evaluate((e) => (e as HTMLImageElement).currentSrc));
+        if (path === "/") expect(file).toContain(colorScheme === "dark" ? "/noche-" : "/dia-");
+      });
+    });
   }
-});
+}
 
 test("con «reducir movimiento» la escena cambia de golpe y el título ya está marcado", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

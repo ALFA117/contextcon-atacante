@@ -3,7 +3,8 @@
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { money } from "@/lib/format";
-import type { Outcome, VisitorAttack } from "@/lib/live/session";
+import { QUIET_HOURS } from "@/lib/live/attack";
+import { verdict, type Outcome, type VisitorAttack } from "@/lib/live/session";
 import { TRY } from "@/lib/try-i18n";
 import { addMove, canAdd, CUSTOMERS, MAX_MOVES, MOVE_KINDS, PLAN_IDS, PLANS, removeMove, WAITS, type Attack as Plan, type Origin, type PlanId } from "@/lib/try-plans";
 import type { EventType } from "@/lib/data/types";
@@ -68,6 +69,7 @@ export function Attack() {
         <Pair label={y.origin} value={a.origin} options={(["abroad", "mexico"] as Origin[]).map((o) => [o, y.origins[o]])} onChange={(origin) => change({ origin })} />
         <Pair label={y.wait} value={a.waitMin} options={WAITS.map((w) => [w, y.waits[w]])} onChange={(waitMin) => change({ waitMin })} />
       </div>
+      {a.origin === "abroad" && a.moves.some((m) => m.kind === "login") && <p className="mini dim mt-2">{t.attack.quiet(QUIET_HOURS)}</p>}
 
       <h3 className="mt-4 font-semibold">{y.moves.title(a.moves.length, MAX_MOVES)}</h3>
       {!a.moves.length && <p className="dim mt-1">{y.moves.empty}</p>}
@@ -119,20 +121,27 @@ function Result({ v, note, onAgain }: { v: VisitorAttack; note: string | null; o
   const { t, lang, store } = useCentro();
   const did = TRY[lang].moves.did;
   const done = v.moves.every((m) => m.shared !== null);
-  const stop = v.moves.findIndex((m) => m.shared === "block" || m.shared === "prevented");
+  const stopIn = (side: "shared" | "alone") => v.moves.findIndex((m) => m[side] === "block" || m[side] === "prevented");
+  const solo = stopIn("alone");
+  const end = verdict(v);
+  const stop = end.kind === "caught" ? end.step : -1;
   const passed = (o: Outcome | null) => o === "pass" || o === "alert";
   const took = (side: "shared" | "alone") => v.moves.reduce((sum, m) => sum + (passed(m[side]) ? m.amount : 0), 0);
-  const inside = v.moves.some((m) => m.type !== "login_fail" && passed(m.shared));
-  const cell = (m: (typeof v.moves)[number], o: Outcome | null) =>
-    m.type === "login_fail" && passed(o) ? <span>{t.attack.outcome[o === "alert" ? "warned" : "failed"]}</span> : o === null ? <span className="dim">{t.attack.waiting}</span> : <span className={o === "block" || o === "prevented" ? "font-semibold text-bad" : o === "alert" ? "font-semibold text-warn" : ""}>{t.attack.outcome[o]}</span>;
+  // Ya había entrado a esa cuenta cuando lo detuvieron: que lo frenen al entrar no cuenta.
+  const wasIn = solo >= 0 && v.moves.slice(0, solo).some((m) => m.type === "login_ok" && m.userId === v.moves[solo].userId && passed(m.alone));
+  const fails = v.moves.filter((m) => m.type === "login_fail");
+  const cell = (m: (typeof v.moves)[number], side: "shared" | "alone", o = m[side]) =>
+    m.hold[side] ? <span>{t.events.result.held}</span> : m.type === "login_fail" && passed(o) ? <span>{t.attack.outcome[o === "alert" ? "warned" : "failed"]}</span> : o === null ? <span className="dim">{t.attack.waiting}</span> : <span className={o === "block" || o === "prevented" ? "font-semibold text-bad" : o === "alert" ? "font-semibold text-warn" : ""}>{t.attack.outcome[o]}</span>;
   return (
     <div className="cc-scroll px-4 pb-5 pt-3">
       <h2>{t.attack.title}</h2>
       <div role="status" className="mt-1">
         {done ? (
           <>
-            <p className="big">{stop >= 0 ? t.attack.caught(stop + 1) : took("shared") ? t.attack.free : inside ? t.attack.empty : t.attack.outside}</p>
+            <p className="big">{end.kind === "caught" ? t.attack.caught(end.step + 1) : end.kind === "held" ? t.attack.held(end.userId, end.warned) : t.attack[end.kind]}</p>
             {(took("shared") > 0 || took("alone") > 0) && <p>{t.attack.took(money(took("shared")), money(took("alone")))}</p>}
+            {stop >= 0 && solo >= 0 && !v.moves[solo].hold.alone && !took("alone") && <p>{t.attack.aloneToo(solo + 1, solo === stop, wasIn)}</p>}
+            {stop < 0 && v.origin === "mexico" && fails.length > 0 && !fails.some((m) => m.foreign) && <p>{t.attack.domestic}</p>}
           </>
         ) : (
           <>
@@ -156,12 +165,13 @@ function Result({ v, note, onAgain }: { v: VisitorAttack; note: string | null; o
           {v.moves.map((m, i) => (
             <tr key={m.eventId} className="border-b border-line align-top">
               <td className="py-1.5 pr-3">{i + 1}. {did[KIND[m.type]](m.userId, money(m.amount))}</td>
-              <td className="mini py-1.5 pr-3">{cell(m, m.shared)}</td>
-              <td className="mini py-1.5">{cell(m, m.alone)}</td>
+              <td className="mini py-1.5 pr-3">{cell(m, "shared")}</td>
+              <td className="mini py-1.5">{cell(m, "alone")}</td>
             </tr>
           ))}
         </tbody>
       </table>
+      {v.origin === "abroad" && v.moves.some((m) => m.type === "login_ok") && <p className="mini dim mt-3">{t.attack.quiet(QUIET_HOURS)}</p>}
       <button type="button" className="cc-btn mt-4" onClick={onAgain}>{t.attack.again}</button>
     </div>
   );

@@ -25,7 +25,9 @@ export function CentroPage({ lang }: { lang: Lang }) {
           <Link href={DICT[lang].home} className="dim ml-auto flex min-h-11 shrink-0 items-center hover:text-ink max-md:hidden">{t.home}</Link>
           <a href={CENTRO[other].path} hrefLang={other} lang={other} className="dim ml-auto flex min-h-11 items-center pl-1 hover:text-ink sm:pl-3 md:ml-0">{DICT[lang].other.long}</a>
         </header>
-        <p className="cc-lead mini border-b border-line-strong px-4 py-2 xl:hidden">{t.lead}</p>
+        <p className="cc-lead mini border-b border-line-strong px-4 py-2 xl:hidden">
+          {t.lead} {t.honest} <a className="whitespace-nowrap font-semibold underline underline-offset-2" href={`${DICT[lang].home}#meko`}>{t.official}</a>
+        </p>
         <noscript><p className="p-4">{t.noJs}</p></noscript>
         <ConsoleLoader lang={lang} />
       </main>

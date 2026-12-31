@@ -47,7 +47,7 @@ export function Ask() {
               {t.ask.kind[a.kind]} <span className="font-mono">{plain(a.entity)}</span>
               {a.held && <span className="text-bad">{t.ask.held[a.kind]}</span>}
             </h2>
-            <p className="mt-1.5">{a.signals.length ? t.ask.sum(a.signals.length, a.events, a.spanMs ? span(lang, a.spanMs) : null) : a.events ? t.ask.clean(a.events, a.stopped) : t.ask.none(plain(a.entity))}</p>
+            <p className="mt-1.5">{a.signals.length ? t.ask.sum(a.signals.length, a.events, a.spanMs ? span(lang, a.spanMs) : null) : a.events ? t.ask.clean(a.events, a.stopped, a.onHold) : t.ask.none(plain(a.entity))}</p>
             {a.kind !== "user" && led > 0 && <p>{t.ask.led(led)}</p>}
             {a.users.length > 0 && <List label={t.ask.users} ids={a.users.map((u) => `user:${u}`)} />}
             {a.hubs.length > 0 && <List label={t.ask.hubs} ids={a.hubs} />}

@@ -2,7 +2,7 @@
 
 Texto listo para copiar en el formulario de ContextCon. Cada campo va en **inglés**, porque los jueces son internacionales. Debajo de cada uno hay una nota en español con lo que dice o qué falta.
 
-Antes de enviar, sustituye los dos marcadores `⟨…⟩`: el link del video y el PDF. Si algún campo tiene límite de caracteres, conserva «For judges, in 30 seconds» y «Why this is a best use of shared memory», y recorta desde abajo: todo está completo en el README.
+Antes de enviar, sustituye los dos marcadores `⟨…⟩`: el link del video y el PDF. Si la descripción no cabe completa, pega «Description, short version», que tiene menos de 1,500 caracteres: todo está completo en el README.
 
 ---
 
@@ -24,11 +24,12 @@ Fraud-detection agents that share one memory in Meko, so a patient attacker can'
 
 ## Links
 ```
-Live demo:    https://mou-memory.vercel.app/en   (Spanish version at /)
-How it works: https://mou-memory.vercel.app/en/how-it-works   (4 steps and one real case, no video needed)
-Source code:  https://github.com/ALFA117/contextcon-atacante
-Video:        ⟨YouTube link, unlisted⟩
-Slides (PDF): ⟨attach docs/mou-memory-slides.pdf⟩
+Live demo:      https://mou-memory.vercel.app/en   (Spanish version at /)
+Control center: https://mou-memory.vercel.app/en/control-center   (run the agents and decide each case yourself)
+How it works:   https://mou-memory.vercel.app/en/how-it-works   (4 steps and one real case, no video needed)
+Source code:    https://github.com/ALFA117/contextcon-atacante
+Video:          ⟨YouTube link, unlisted⟩   (3:28 min, Spanish voice, English subtitles on screen)
+Slides (PDF):   ⟨attach docs/mou-memory-slides.pdf⟩
 ```
 
 ## Description
@@ -45,6 +46,13 @@ Result on a real Meko run (1,998 synthetic events, 5 hidden attacks, amounts in 
 - How early: attacker steps left before the first withdrawal when the block came: credential stuffing 12, impossible travel 2, device farm 1, phishing 2, slow campaign 1
 Proof that sharing is what matters: over 200 more simulated runs with a local shared memory, agents alone that remember all 3 days still lose $45,127 on average. With shared memory, $470.
 
+TRY IT
+- https://mou-memory.vercel.app/en/control-center is the analyst's console: the four agents run over the same 1,998 events. Press Next case, decide whether it is fraud or a customer, let the three days finish and bring the gang back a week later. You can also search the memory, launch your own attack or load your own events (the file never leaves your browser). It uses a local memory; Meko is not called.
+- https://mou-memory.vercel.app/en opens on the final result; every alert and block opens with its clues and trace.
+- https://mou-memory.vercel.app/en#intenta lets you be the thief: build an attack, choose the wait between moves and see who stops you. Same rules, with a local memory in your browser (Meko is not called).
+- https://mou-memory.vercel.app/en#evento-1653 is the return of the slow attack.
+- No keys needed: pnpm install, then pnpm run:compare 42 gives the same 12 alerts and blocks as the Meko run.
+
 WHY THIS IS A BEST USE OF SHARED MEMORY
 1. We ran the control. Giving each agent a longer memory is not enough: even with all 3 days, agents alone never stop the phishing takeover, because each one holds a different piece.
 2. Memory links attacks that look unrelated. The slow campaign returns almost two days after its first block, from a Mexican IP outside its blocked subnet, but with the phone of the device farm. Meko remembers that phone: it is one fraud ring, and the account is frozen 10 minutes before the withdrawal.
@@ -56,18 +64,33 @@ Three watchers (login, device, behavior) write only suspicious signals to Meko: 
 The Investigator forgets victims, not attackers: a signal stops counting after 24 hours, except the evidence that points to the attacker. A remembered pattern never blocks anyone by itself; it always needs a signal from today.
 
 WHO USES IT
-The risk team at a fintech, a neobank or a wallet. The analyst opens an alert or a block, sees which clues counted, which agent saw them and which were remembered from Meko, and opens the trace. In the demo, Confirm fraud and Release only act in that browser and save nothing.
+The risk team at a fintech, a neobank or a wallet. The analyst opens an alert or a block, sees which clues counted, which agent saw them and which were remembered from Meko, and opens the trace. In the control center you are that analyst: the same agents run event by event, you confirm or release each case, and your decision changes what happens next. Confirm the device farm, bring the gang back a week later, and the farm gets into 0 accounts instead of 2. It runs in your browser with a local memory; Meko is not called and nothing is saved.
 
 WHAT IT COSTS AND WHERE IT FAILS
-Over the 200 local runs, shared memory stops 4.9 of 5 attacks on average, raises 1.4 false alerts per run, and in 12 of 200 runs an honest customer is frozen. On real Meko we ran 3 seeds: stolen money drops from $251,000 to $4,500 (-98%). In one seed the farm takes $4,500 before its third sighting as a new device. Across the three: 0 to 5 false alerts, and one honest customer frozen in seed 7. Seeds 7 and 1337 were recorded with earlier rules. A phisher who already has the password and waits 3 hours or more between moves on one account still beats shared memory. All events are synthetic: logins, devices, withdrawals, and password, email and MFA changes. Password-reset requests are not simulated yet.
-
-TRY IT
-- https://mou-memory.vercel.app/en opens on the final result; every alert and block opens with its clues and trace.
-- https://mou-memory.vercel.app/en#intenta lets you be the thief: build an attack, choose the wait between moves and see who stops you. Same rules, with a local memory in your browser (Meko is not called).
-- https://mou-memory.vercel.app/en#evento-1653 is the return of the slow attack.
-- No keys needed: pnpm install, then pnpm run:compare 42 gives the same 12 alerts and blocks as the Meko run.
+Over the 200 local runs, shared memory stops 4.9 of 5 attacks on average, raises 1.4 false alerts per run, and in 12 of 200 runs an honest customer is frozen. On real Meko we ran 3 seeds: stolen money drops from $251,000 to $4,500 (-98%). In one seed the farm takes $4,500 before its third sighting as a new device. Across the three: 0 to 5 false alerts, and one honest customer frozen in seed 7. Seeds 7 and 1337 were recorded with earlier rules. A phisher who already has the password and waits 3 hours or more between moves on one account still beats shared memory. Once an account is frozen, its real owner is locked out too, until a person releases it: in seed 42, 173 of the 218 prevented events came from the owners of the 9 frozen accounts, including 10 withdrawals worth $31,600. All events are synthetic: logins, devices, withdrawals, and password, email and MFA changes. Password-reset requests are not simulated yet.
 ```
-> *Lo primero son 30 segundos de lectura: problema, por qué es difícil, qué se construyó y el resultado. Después va por qué merece «Best use of shared memory», cómo funciona, quién lo usa, qué cuesta y cómo probarlo. El detalle completo está en el README.*
+> *Lo primero son 30 segundos de lectura: problema, por qué es difícil, qué se construyó y el resultado. Después van cómo probarlo, por qué merece «Best use of shared memory», cómo funciona, quién lo usa y qué cuesta. El detalle completo está en el README.*
+
+## Description, short version (under 1,500 characters)
+```
+A patient thief tries one password every two hours, on twenty accounts. Each fraud agent only connects its own last 2 hours, so nobody sees the attack. Mou Memory gives four agents one shared memory in Meko. Same agents, same rules; only the memory changes.
+
+Real Meko run (1,998 synthetic events, 5 hidden attacks, Mexican pesos):
+- Attacks stopped before any money left: 2 of 5 alone, 5 of 5 with Meko
+- Money stolen: $84,500 alone, $0 with Meko
+- Cost: 1 false alert, no honest customer frozen
+
+Why shared memory:
+1. A longer memory is not enough: with all 3 days, agents alone never stop the phishing takeover.
+2. It links attacks that look unrelated: the slow campaign came back with the device farm's phone.
+3. It survives the week: when the gang returned, the farm got into 0 accounts instead of 2 (Meko, seed 7).
+
+Try it:
+- Control center: https://mou-memory.vercel.app/en/control-center (you are the analyst: run the agents and decide each case; local memory in your browser, Meko is not called)
+- Replay of the Meko run: https://mou-memory.vercel.app/en
+- Code, limits and evidence: https://github.com/ALFA117/contextcon-atacante
+```
+> *Para usarla si el campo no acepta el texto completo: el resultado, tres razones y los enlaces.*
 
 ## How we use Meko
 ```
@@ -111,7 +134,7 @@ TypeScript, Next.js 16 (App Router), React 19, Tailwind CSS 4, Motion, Vitest, P
 ## What's next
 ```
 - Stream real login logs instead of synthetic ones, with Meko memory scoped per tenant.
-- Put the analyst in the loop: today a pattern counts as confirmed when the Investigator blocks it. Next, an analyst confirms or releases each case, and only confirmed cases become patterns in the second datapack for the following week.
+- Write the analyst's decision to Meko. In the control center, what a person confirms already decides which patterns are remembered the following week, with a local memory. In the recorded Meko runs, the Investigator's own block is what confirms a pattern. Next, the analyst's decision goes to the second datapack.
 - Let the decay rule also delete old account signals from Meko, so they stop costing searches.
 ```
 
@@ -123,7 +146,7 @@ ALFA, Mongli DAO · solo developer
 ---
 
 ## Checklist antes de enviar
-- [ ] El video está en YouTube como **No listado** y dura menos de 5:00 (usa la versión nueva, no `video/mou-memory-final-en.mp4`, que muestra el sitio anterior).
+- [ ] El video está en YouTube como **No listado** y dura menos de 5:00.
 - [ ] El link del video abre en una ventana de incógnito.
 - [ ] Adjuntaste el PDF `docs/mou-memory-slides.pdf`.
 - [ ] https://mou-memory.vercel.app/en abre en inglés, la repetición abre en su final y «Play from the start» la reproduce.

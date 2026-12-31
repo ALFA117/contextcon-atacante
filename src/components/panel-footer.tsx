@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { HOME } from "@/lib/home-i18n";
 import { HOW } from "@/lib/how-i18n";
-import { type Dict } from "@/lib/i18n";
+import { CENTRO_PATH, type Dict } from "@/lib/i18n";
 import { Logo } from "./logo";
 import { type PanelData } from "./panel-data";
 import { Skeleton } from "./ui";
@@ -18,6 +18,9 @@ export function Footer({ t: tr, data }: { t: Dict; data: PanelData }) {
         <div className="flex flex-col items-start gap-2">
           <Logo large />
           <p className="small mt-6 font-semibold text-ink">{h.footer.materials}</p>
+          <Link className="link" href={CENTRO_PATH[lang]}>
+            {tr.hero.cta}
+          </Link>
           <Link className="link" href={HOW[lang].path}>
             {HOW[lang].nav}
           </Link>

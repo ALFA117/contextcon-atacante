@@ -51,7 +51,7 @@ export function Loom() {
   const moved = spread(nodes.filter((n) => n.kind === "user" && plated(n, near.has(n.id) || n.id === active)).map((n) => [n.id, row(n)]), h);
   const y = (n: WebNode) => moved.get(n.id) ?? row(n);
   const plates = [...moved.values()];
-  // Una raya pegada a un nombre lo tacharía, y aquí tachado quiere decir impedido.
+  // Una raya pegada a un nombre lo tacharía, y aquí tachado quiere decir que no pasó.
   const crossed = (n: WebNode) => n.kind === "user" && !moved.has(n.id) && plates.some((p) => Math.abs(p - row(n)) < 8);
   const chars = Math.max(10, Math.floor((w - x.device - 16) / 7.25));
 
