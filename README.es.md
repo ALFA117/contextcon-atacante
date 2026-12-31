@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/marca/orangutan.svg" width="88" alt="Logo de Mou Memory: la cara de un orangután que vigila"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/marca/orangutan-claro.svg"><img src="docs/marca/orangutan.svg" width="88" alt="Logo de Mou Memory: la cara de un mono que vigila"></picture></p>
 <h1 align="center">Mou Memory</h1>
 
 **Agentes antifraude que comparten una memoria en Meko, para que un atacante paciente no se esconda entre sus ventanas de contexto.**

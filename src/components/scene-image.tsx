@@ -1,4 +1,4 @@
-/* Las fotos del orangután (hechas en local con FLUX.2, ver docs/notas-de-diseno.md). Son decorativas: lo que cuentan ya está
+/* Las fotos del mono (hechas en local, ver docs/notas-de-diseno.md). Son decorativas: lo que cuentan ya está
    en el texto y en las cifras. Cada una tiene versión de día y de noche, y un recorte para celular. */
 type Shot = "solo" | "meko";
 

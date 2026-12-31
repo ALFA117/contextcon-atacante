@@ -1,24 +1,33 @@
-/* Marca: un orangután de frente, de la familia de Mongli. Sus cejas son los dos arcos de la «m» de Mou y sus ojos entornados
-   vigilan. Construido en una retícula de 32: mejillas anchas, mechón de tres puntas y cara recortada; lo generó
-   scripts/logo.py. Dos colores: el pelo y la cara. */
-export const MARK_HAIR =
-  "M15.84 4.16 L15.68 3.87 L15.40 3.48 L15.08 3.10 L14.70 2.72 L14.14 2.22 L13.53 1.72 L13.46 1.69 L13.39 1.68 L13.32 1.70 L13.25 1.73 L13.21 1.79 L13.18 1.87 L13.18 3.16 L13.13 3.65 L13.05 4.02 L12.94 4.39 L12.73 4.89 L12.54 5.27 L12.25 5.77 L11.71 5.98 L11.23 6.20 L10.67 6.50 L10.21 6.77 L9.69 7.12 L9.27 7.44 L8.79 7.85 L8.41 8.21 L8.05 8.58 L7.72 8.97 L7.41 9.37 L7.05 9.88 L6.59 10.65 L6.36 11.12 L6.06 11.79 L5.83 12.14 L5.54 12.45 L4.84 12.99 L4.28 13.50 L3.76 14.08 L3.28 14.71 L2.96 15.21 L2.67 15.73 L2.41 16.28 L2.18 16.83 L1.99 17.41 L1.84 17.99 L1.72 18.58 L1.64 19.18 L1.60 19.77 L1.60 20.37 L1.63 20.96 L1.70 21.54 L1.81 22.11 L1.95 22.67 L2.14 23.20 L2.35 23.72 L2.64 24.28 L2.94 24.76 L3.30 25.25 L3.72 25.71 L4.16 26.12 L4.59 26.45 L5.08 26.76 L5.55 26.99 L5.94 27.15 L6.41 27.30 L6.83 27.40 L7.25 27.47 L7.67 27.50 L8.10 27.51 L9.13 27.43 L9.57 27.49 L9.99 27.63 L10.64 27.98 L11.18 28.23 L12.04 28.57 L12.55 28.73 L13.06 28.86 L13.59 28.97 L14.24 29.08 L15.22 29.18 L16.21 29.20 L17.20 29.14 L18.18 29.02 L19.13 28.81 L19.64 28.67 L20.14 28.51 L20.62 28.32 L21.09 28.11 L22.01 27.63 L22.43 27.49 L22.87 27.43 L23.97 27.51 L24.40 27.50 L24.82 27.46 L25.26 27.38 L25.67 27.28 L26.13 27.12 L26.53 26.96 L27.12 26.63 L27.70 26.23 L28.27 25.72 L28.74 25.19 L29.16 24.60 L29.53 23.96 L29.86 23.20 L30.10 22.48 L30.27 21.73 L30.37 20.95 L30.41 20.07 L30.37 19.28 L30.26 18.48 L30.08 17.69 L29.82 16.83 L29.50 16.08 L29.23 15.55 L28.93 15.03 L28.60 14.54 L28.19 14.01 L27.86 13.64 L27.52 13.30 L27.09 12.93 L26.46 12.45 L26.24 12.23 L26.11 12.06 L25.94 11.79 L25.53 10.89 L25.16 10.22 L24.74 9.57 L24.20 8.87 L23.67 8.29 L23.02 7.68 L22.32 7.13 L21.58 6.64 L21.72 6.26 L21.81 5.89 L21.88 5.51 L21.96 4.92 L22.01 4.08 L22.02 3.20 L22.00 3.10 L21.95 3.03 L21.81 2.98 L21.73 2.99 L21.67 3.03 L20.93 3.85 L20.52 4.27 L20.06 4.64 L19.61 4.92 L19.62 4.34 L19.59 3.90 L19.48 3.23 L19.32 2.53 L19.12 1.81 L18.80 0.82 L18.77 0.76 L18.70 0.70 L18.56 0.68 L18.48 0.72 L18.41 0.79 L17.77 2.04 L17.51 2.47 L17.21 2.89 L16.88 3.28 L16.51 3.65 L16.08 3.99Z";
-export const MARK_FACE =
-  "M9.03 18.57 L9.29 18.79 L9.50 19.07 L9.61 19.32 L9.67 19.66 L9.67 19.86 L9.63 20.07 L9.33 20.92 L9.26 21.23 L9.21 21.59 L9.20 21.91 L9.22 22.27 L9.27 22.64 L9.36 22.99 L9.47 23.30 L9.62 23.64 L9.79 23.93 L10.00 24.25 L10.21 24.53 L10.49 24.83 L10.75 25.07 L11.07 25.35 L11.44 25.61 L11.88 25.88 L12.30 26.09 L12.79 26.31 L13.32 26.49 L13.78 26.63 L14.26 26.73 L14.83 26.83 L15.33 26.88 L15.91 26.90 L16.41 26.89 L16.99 26.85 L17.48 26.78 L18.05 26.67 L18.52 26.54 L19.05 26.37 L19.63 26.13 L20.19 25.84 L20.69 25.52 L21.20 25.12 L21.61 24.73 L21.96 24.31 L22.25 23.87 L22.48 23.41 L22.63 23.00 L22.73 22.63 L22.79 22.21 L22.80 21.78 L22.77 21.40 L22.69 20.99 L22.58 20.63 L22.40 20.20 L22.35 20.00 L22.33 19.73 L22.36 19.46 L22.47 19.13 L22.57 18.95 L22.70 18.79 L22.85 18.65 L23.26 18.37 L23.57 18.11 L23.90 17.78 L24.17 17.47 L24.37 17.18 L24.56 16.86 L24.75 16.50 L24.88 16.17 L25.02 15.76 L25.12 15.30 L25.18 14.88 L25.20 14.40 L25.18 13.92 L25.12 13.50 L25.02 13.04 L24.88 12.63 L24.64 12.09 L24.31 11.53 L23.94 11.06 L23.48 10.62 L23.01 10.26 L22.46 9.95 L21.92 9.73 L21.36 9.58 L20.74 9.51 L20.10 9.52 L19.52 9.61 L18.92 9.78 L18.38 10.03 L17.84 10.36 L17.47 10.65 L16.96 11.17 L16.74 11.33 L16.44 11.48 L16.24 11.53 L16.04 11.55 L15.83 11.54 L15.63 11.50 L15.32 11.37 L15.05 11.17 L14.74 10.85 L14.48 10.61 L14.01 10.26 L13.71 10.08 L13.40 9.92 L13.08 9.78 L12.75 9.68 L12.41 9.59 L12.02 9.53 L11.67 9.50 L11.32 9.50 L10.93 9.54 L10.59 9.59 L10.25 9.68 L9.91 9.79 L9.59 9.92 L9.29 10.08 L8.74 10.43 L8.47 10.65 L8.22 10.89 L7.79 11.39 L7.59 11.68 L7.41 11.98 L7.13 12.58 L7.02 12.92 L6.93 13.26 L6.82 13.92 L6.80 14.58 L6.83 14.94 L6.88 15.29 L7.04 15.94 L7.28 16.55 L7.44 16.86 L7.62 17.17 L8.02 17.69 L8.26 17.95 L8.52 18.18Z";
-export const MARK_EYES =
-  "M13.75 15.04 L13.70 14.66 L10.80 14.35 L10.72 14.57 L10.68 14.78 L10.65 15.21 L10.70 15.55 L10.81 15.87 L10.97 16.16 L11.17 16.41 L11.42 16.61 L11.68 16.75 L11.97 16.83 L12.28 16.85 L12.58 16.80 L12.86 16.68 L13.12 16.51 L13.34 16.29 L13.52 16.02 L13.65 15.71 L13.73 15.38ZM21.35 15.04 L21.31 14.70 L21.20 14.35 L18.30 14.66 L18.26 14.93 L18.25 15.21 L18.30 15.55 L18.41 15.87 L18.57 16.16 L18.77 16.41 L19.02 16.61 L19.28 16.75 L19.57 16.83 L19.88 16.85 L20.18 16.80 L20.46 16.68 L20.72 16.51 L20.94 16.29 L21.12 16.02 L21.25 15.71 L21.33 15.38ZM15.07 20.43 L15.13 20.26 L15.16 20.09 L15.16 19.92 L15.13 19.77 L15.07 19.63 L14.98 19.52 L14.88 19.44 L14.75 19.39 L14.62 19.38 L14.48 19.41 L14.34 19.47 L14.21 19.57 L14.09 19.69 L13.99 19.85 L13.91 20.01 L13.86 20.17 L13.84 20.46 L13.86 20.60 L13.90 20.72 L13.97 20.83 L14.05 20.91 L14.15 20.97 L14.25 21.01 L14.37 21.02 L14.49 21.00 L14.72 20.89 L14.92 20.69ZM18.06 19.93 L17.97 19.78 L17.86 19.63 L17.73 19.52 L17.60 19.44 L17.46 19.40 L17.32 19.38 L17.19 19.41 L17.07 19.47 L16.97 19.57 L16.90 19.69 L16.86 19.83 L16.84 19.99 L16.85 20.16 L16.89 20.34 L16.96 20.51 L17.05 20.66 L17.25 20.87 L17.37 20.94 L17.49 20.99 L17.61 21.01 L17.72 21.01 L17.83 20.98 L17.93 20.93 L18.01 20.85 L18.08 20.75 L18.13 20.63 L18.16 20.50 L18.15 20.21Z";
+import { type Ink, type Layer, MARK_FULL, WORD } from "./logo-paths";
 
-/** Orangután en SVG crudo (para icon.svg, og y diapositivas). */
-export function markSvg(hair: string, face: string) {
-  return `<path d="${MARK_HAIR}" fill="${hair}"/><path d="${MARK_FACE}" fill="${face}"/><path d="${MARK_EYES}" fill="${hair}"/>`;
+/* Marca: el mono de Mongli de frente. El pico de pelo en la frente dibuja la «m» de Mou, los mechones y las chapas van
+   grabados y los puntos dentro de las dos «o» del nombre son ojos que vigilan. La geometría sale de scripts/logo.py.
+   En claro el pelo es negro; en oscuro, oliva, para que se vea sin parecer canoso: los colores viven en globals.css. */
+const LIGHT: Record<Ink, string> = { hair: "#15170f", strand: "#b3d334", cheek: "#b3d334", face: "#d6f25c", line: "#15170f" };
+const TILE: Record<Ink, string> = { ...LIGHT, face: "#f1f8c8" }; // sobre la placa lima, la cara se aclara para no perderse
+const THEMED: Record<Ink, string> = { ...LIGHT, hair: "var(--mark-hair)", strand: "var(--mark-strand)" };
+
+/** El mono en SVG crudo de 128 × 128 (para los íconos y la imagen social). */
+export function markSvg(on: "claro" | "placa") {
+  const c = on === "claro" ? LIGHT : TILE;
+  const layer = ([d, ink]: Layer) => `<path d="${d}" fill="${c[ink]}"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">${MARK_FULL.map(layer).join("")}</svg>`;
 }
 
-export function Mark({ className = "size-9" }: { className?: string }) {
+/** El nombre en SVG crudo, en negro (para la imagen social). */
+export const WORD_RATIO = WORD.width / 980;
+export function wordSvg() {
+  const dots = WORD.dots.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#8fae1f"/>`).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -760 ${WORD.width} 980"><path d="${WORD.mou}${WORD.memory}" fill="${LIGHT.hair}"/>${dots}</svg>`;
+}
+
+/** El mono con los colores del modo. */
+function Mark({ className }: { className: string }) {
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden>
-      <path d={MARK_HAIR} fill="var(--brand)" />
-      <path d={MARK_FACE} fill="var(--mark-face)" />
-      <path d={MARK_EYES} fill="var(--brand)" />
+    <svg viewBox="0 0 128 128" className={className} aria-hidden>
+      {MARK_FULL.map(([d, ink], i) => (
+        <path key={i} d={d} fill={THEMED[ink]} />
+      ))}
     </svg>
   );
 }
@@ -26,10 +35,15 @@ export function Mark({ className = "size-9" }: { className?: string }) {
 export function Logo({ large = false }: { large?: boolean }) {
   return (
     <span className={`inline-flex items-center ${large ? "gap-3 sm:gap-4" : "gap-2.5"}`}>
-      <Mark className={large ? "size-15 sm:size-20" : "size-9"} />
-      <span className={`whitespace-nowrap leading-none tracking-[-0.04em] ${large ? "text-[31px] sm:text-[40px]" : "text-[22px]"}`}>
-        <b className="font-extrabold">Mou</b> <span className="font-medium">Memory</span>
-      </span>
+      <Mark className={large ? "size-20 sm:size-28" : "size-11"} />
+      <span className="sr-only">Mou Memory</span>
+      <svg viewBox={`0 -760 ${WORD.width} 980`} className={`w-auto ${large ? "h-8 sm:h-11" : "h-[23px]"}`} aria-hidden>
+        <path d={WORD.mou} fill="var(--ink)" />
+        <path d={WORD.memory} fill="var(--ink)" />
+        {WORD.dots.map(([cx, cy, r]) => (
+          <circle key={cx} cx={cx} cy={cy} r={r} fill="var(--mark-dot)" />
+        ))}
+      </svg>
     </span>
   );
 }
