@@ -13,11 +13,16 @@ export interface Centro {
   snap: Snapshot;
   /** El dato elegido: se marca igual en eventos, hilos y casos. */
   pick: string | null;
-  look: (entity: string | null) => void;
+  /** Elige un dato y abre lo que se sabe de él. `stay` deja el foco donde está (quien buscó quizá vuelva a escribir). */
+  look: (entity: string | null, stay?: boolean) => void;
   view: View;
   setView: (v: View) => void;
   openCase: number | null;
   setOpenCase: (seq: number | null) => void;
+  /** El caso que se está leyendo; null si al lado se ve otra cosa. Es lo que resaltan la tabla, los hilos y el reloj. */
+  reading: number | null;
+  /** A dónde va el foco después de dibujar, cuando el botón que se pulsó desaparece. */
+  focusNext: (id: string) => void;
 }
 const Ctx = createContext<Centro | null>(null);
 export const CentroProvider = Ctx.Provider;

@@ -18,9 +18,12 @@ export function Attack() {
   const [plan, setPlan] = useState<PlanId | "own">("phone");
   const [a, setA] = useState<Plan>(PLANS.phone);
   const [building, setBuilding] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
+  // La nota habla de esta corrida y de este ataque: si cambia cualquiera de los dos, ya no aplica.
+  const [said, setSaid] = useState<{ run: number; text: string } | null>(null);
+  const note = said?.run === snap.run ? said.text : null;
+  const setNote = (text: string | null) => setSaid(text === null ? null : { run: snap.run, text });
   const [busy, setBusy] = useState(false);
-  const change = (next: Partial<Plan>) => setA((p) => ({ ...p, ...next }));
+  const change = (next: Partial<Plan>) => (setNote(null), setA((p) => ({ ...p, ...next })));
 
   const launch = async () => {
     setBusy(true);
@@ -49,7 +52,7 @@ export function Attack() {
             role="radio"
             aria-checked={plan === id}
             tabIndex={plan === id ? 0 : -1}
-            onClick={() => (setPlan(id), setA(id === "own" ? { ...a, moves: [] } : PLANS[id]))}
+            onClick={() => (setNote(null), setPlan(id), setA(id === "own" ? { ...a, moves: [] } : PLANS[id]))}
             className="grid w-full cursor-pointer grid-cols-[16px_1fr] gap-x-2.5 border-b border-line py-2 text-left hover:bg-surface"
           >
             <span aria-hidden className={`mt-0.5 size-3.5 rounded-full border ${plan === id ? "border-[4.5px] border-ink" : "border-line-strong"}`} />

@@ -53,7 +53,7 @@ export function Events() {
 }
 
 function Row({ step }: { step: StreamStep }) {
-  const { t, lang, snap, openCase, setOpenCase, setView } = useCentro();
+  const { t, lang, snap, reading, setOpenCase, setView, focusNext } = useCentro();
   const { event: e, decision, signals, by } = step;
   const device = `device:${e.deviceId}`;
   const net = `subnet:${netOf(e.ip)}`;
@@ -61,27 +61,29 @@ function Row({ step }: { step: StreamStep }) {
   const known = (hub: string) => snap.web.edges.some((x) => x.hub === hub && x.seq < e.seq && x.user !== `user:${e.userId}`) || snap.remembered.some((p) => p.entity.replace(/^ip:(.*)\.\d+$/, "subnet:$1") === hub);
   // Una sola columna: el aparato, o la red cuando es lo que cuenta (un intento fallido, o una red que ya se conocía).
   const hub = e.type === "login_fail" || (known(net) && !known(device)) ? net : device;
-  const result = by !== null ? "prevented" : decision?.action === "BLOCK" ? "block" : decision?.action === "ALERT" ? "alert" : signals.length ? "signal" : "pass";
+  const result = by !== null ? "prevented" : decision?.action === "BLOCK" ? "block" : decision?.action === "ALERT" ? "alert" : signals.length || e.type === "login_fail" ? "signal" : "pass"; // «No entró» ya lo dice todo
   // El motivo que más pesa va junto a la acción; en los cambios de datos, la acción ya lo dice.
   const top = signals.length ? signals.reduce((a, b) => (b.severity > a.severity ? b : a)) : null;
   const why = top && t.events.why[top.kind];
   const seq = by ?? (result === "block" || result === "alert" ? e.seq : null);
   return (
-    <div role="row" className="cc-ev" data-new={snap.speed === "normal" || undefined} data-on={(seq !== null && seq === openCase && by === null) || undefined}>
+    <div role="row" className="cc-ev" data-new={snap.speed === "normal" || undefined} data-on={(seq !== null && seq === reading && by === null) || undefined}>
       <span role="cell" className="mini dim whitespace-nowrap"><Digits>{clock(lang, e.ts)}</Digits></span>
       <span role="cell" className="min-w-0"><Entity id={`user:${e.userId}`} /></span>
-      <span role="cell" title={top ? t.signal[top.kind] : undefined} className="truncate">
-        <span className={by !== null ? "line-through" : ""}>
-          {t.events.did[e.type]}
-          {e.amount !== undefined && <> <Digits>{money(e.amount)}</Digits></>}
+      <span role="cell" title={top ? t.signal[top.kind] : undefined} className="flex min-w-0 items-baseline">
+        <span className="min-w-0 truncate">
+          <span className={by !== null ? "line-through" : ""}>
+            {t.events.did[e.type]}
+            {e.amount !== undefined && <> <Digits>{money(e.amount)}</Digits></>}
+          </span>
+          {why && <span className="dim">, {why}</span>}
         </span>
-        {why && <span className="dim">, {why}</span>}
-        {e.attackId?.startsWith(VISITOR) && <b className="mini ml-1.5 font-semibold">{t.events.yours}</b>}
+        {e.attackId?.startsWith(VISITOR) && <b className="mini ml-1.5 shrink-0 font-semibold">{t.events.yours}</b>}
       </span>
       <span role="cell" data-hub><Entity id={hub} known={known(hub)} /></span>
       <span role="cell" data-result className={`mini ${TONE[result]}`}>
         {seq === null ? t.events.result[result] : (
-          <button type="button" aria-label={t.events.open(t.events.result[result])} onClick={() => (setOpenCase(seq), setView("cases"))}>{t.events.result[result]}</button>
+          <button type="button" aria-label={t.events.open(t.events.result[result])} onClick={() => (setOpenCase(seq), setView("cases"), focusNext("cc-caso"))}>{t.events.result[result]}</button>
         )}
       </span>
     </div>

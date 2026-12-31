@@ -20,7 +20,7 @@ export interface Case {
   status: CaseStatus;
   learned: Pattern[]; // lo que quedó guardado para la próxima vez
   setAside: number; // señales que dejaron de contar al liberar
-  /** Al liberar: otro caso que todavía sostiene el mismo bloqueo. */
+  /** Si este caso no bloquea nada (alerta sin revisar o liberado): el caso que hoy sí tiene bloqueado lo mismo. */
   heldBy: number | null;
   /** Qué habría pasado con este mismo evento si los agentes no compartieran memoria. */
   alone: { outcome: Outcome; score: number };
@@ -70,6 +70,7 @@ export class LiveSession {
 
   private patterns: Pattern[];
   private confirmed: number[] = []; // casos confirmados, en el orden en que se decidieron
+  private readonly freedAt = new Map<number, number>(); // caso liberado -> cuántas señales había escritas: lo de después sí cuenta
   private readonly shared;
   private readonly alone;
   private readonly builder: WebBuilder;
@@ -133,6 +134,7 @@ export class LiveSession {
         }
     if (step.decision && step.decision.action !== "ALLOW")
       this.cases.push({ seq: e.seq, event: e, decision: step.decision, status: "open", learned: [], setAside: 0, heldBy: null, alone: { outcome: alone, score: solo.decision?.score ?? 0 }, truth: this.labeled ? e.attackId !== null : null });
+    if (step.decision?.action === "BLOCK") this.settle();
     if (this.builder.add(step)) this.web = this.builder.snapshot();
     return step;
   }
@@ -207,12 +209,13 @@ export class LiveSession {
   confirm(seq: number): Case {
     const c = this.find(seq);
     if (c.status === "confirmed") return c;
-    for (const [id, by] of this.memory.setAside) if (by === seq) this.memory.setAside.delete(id);
     const { user, sources } = this.hold(c);
     if (user && !this.shared.frozenAt.has(user)) this.shared.frozenAt.set(user, seq);
     for (const s of sources) if (!this.shared.blockedSources.has(s)) this.shared.blockedSources.set(s, seq);
-    this.swap(c, { status: "confirmed", setAside: 0, heldBy: null });
+    this.swap(c, { status: "confirmed" });
     this.confirmed.push(seq);
+    this.freedAt.delete(seq);
+    this.settle();
     this.relearn();
     this.builder.mark(c.decision, c.event.deviceId, netOf(c.event.ip));
     this.builder.set(user ? `user:${user}` : `subnet:${netOf(c.event.ip)}`, "caught");
@@ -225,25 +228,20 @@ export class LiveSession {
     const c = this.find(seq);
     if (c.status === "released") return c;
     const { user, sources } = this.hold(c);
-    let setAside = 0;
-    for (const s of this.signals) {
-      const mine = user ? s.userId === user : s.entities.some((x) => sources.includes(x.slice(x.indexOf(":") + 1)));
-      if (!mine || this.memory.setAside.has(s.id)) continue;
-      this.memory.setAside.set(s.id, seq);
-      setAside++;
-    }
-    const free = this.swap(c, { status: "released", learned: [], setAside });
+    this.swap(c, { status: "released", learned: [] });
+    this.freedAt.set(seq, this.signals.length);
     this.confirmed = this.confirmed.filter((x) => x !== seq);
     const unblock = (map: Map<string, number>, what: string) => {
       const other = this.holder(what);
       if (other) map.set(what, other.seq);
       else map.delete(what);
-      return other?.seq ?? null;
     };
-    const heldBy = user ? unblock(this.shared.frozenAt, user) : sources.map((s) => unblock(this.shared.blockedSources, s))[0];
+    if (user) unblock(this.shared.frozenAt, user);
+    for (const s of sources) unblock(this.shared.blockedSources, s);
+    this.settle();
     this.relearn();
     if (user) {
-      if (heldBy === null) this.builder.set(`user:${user}`, "released");
+      if (!this.isHeld(`user:${user}`)) this.builder.set(`user:${user}`, "released");
       this.builder.dim(`user:${user}`);
     }
     // El aparato y la red también dejan de estar señalados, si ya no les queda ningún caso en pie.
@@ -253,7 +251,37 @@ export class LiveSession {
     ] as const)
       if (["caught", "alert"].includes(this.builder.state(id) ?? "") && !this.cases.some((x) => x.status !== "released" && touches(x.event))) this.builder.set(id, "released");
     this.web = this.builder.snapshot();
-    return this.swap(free, { heldBy });
+    return this.find(seq);
+  }
+
+  private signalsOf(c: Case, max = this.signals.length) {
+    const { user, sources } = this.hold(c);
+    return this.signals.slice(0, max).filter((s) => (user ? s.userId === user : s.entities.some((x) => sources.includes(x.slice(x.indexOf(":") + 1)))));
+  }
+  /**
+   * Pone al día lo que depende de todas las decisiones a la vez: qué señales no cuentan y quién sostiene cada bloqueo. Se saca
+   * completo cada vez, para que dé lo mismo en qué orden se decidió. Las señales en que se apoya un fraude confirmado sí cuentan.
+   */
+  private settle() {
+    const { setAside } = this.memory;
+    const proof = new Set(this.confirmed.map((seq) => this.find(seq)).flatMap((c) => {
+      const from = new Set(c.decision.reasons.map((r) => r.fromSeq));
+      return this.signalsOf(c).filter((s) => from.has(s.seq)).map((s) => s.id);
+    }));
+    setAside.clear();
+    for (const c of [...this.cases]) {
+      const mine = c.status === "released" ? this.signalsOf(c, this.freedAt.get(c.seq)).filter((s) => !proof.has(s.id)) : [];
+      for (const s of mine) setAside.set(s.id, c.seq);
+      const heldBy = this.heldBy(c);
+      if (c.setAside !== mine.length || c.heldBy !== heldBy) this.swap(c, { setAside: mine.length, heldBy });
+    }
+  }
+  private heldBy(c: Case): number | null {
+    if (c.status === "confirmed" || (c.status === "open" && c.decision.action === "BLOCK")) return null;
+    const { user } = this.hold(c);
+    const { frozenAt, blockedSources } = this.shared;
+    const by = user ? frozenAt.get(user) : blockedSources.get(c.event.ip) ?? blockedSources.get(netOf(c.event.ip));
+    return by === undefined || by === c.seq ? null : by;
   }
 
   /**
@@ -272,10 +300,11 @@ export class LiveSession {
     this.patterns = all;
   }
 
-  /** Estado de una cuenta, un aparato o una conexión para quien pregunta. */
+  /** Estado de una cuenta, un aparato o una conexión para quien pregunta. Una IP también lo está si se bloqueó su red. */
   isHeld(entity: string): boolean {
     const id = entity.slice(entity.indexOf(":") + 1);
-    return entity.startsWith("user:") ? this.shared.frozenAt.has(id) : this.shared.blockedSources.has(id);
+    if (entity.startsWith("user:")) return this.shared.frozenAt.has(id);
+    return this.shared.blockedSources.has(id) || (entity.startsWith("ip:") && this.shared.blockedSources.has(netOf(id)));
   }
 
   agent(name: AgentName): { wrote: number; last: Signal | null } {

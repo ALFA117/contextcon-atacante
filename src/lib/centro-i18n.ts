@@ -37,11 +37,12 @@ const es = {
   time: {
     label: "Los eventos a lo largo del tiempo. Se puede adelantar, no regresar.",
     window: "lo que recuerda un agente solo: 2 h",
+    windowShort: "un agente solo: 2 h",
     source: "Qué corrida es",
     go: (when: string) => `Adelantar hasta ${when}`,
     of: (pos: string, total: string) => `${pos} de ${total}`,
   },
-  money: { label: "Dinero robado", short: "Robado", shared: "Con memoria", alone: "Sin memoria" },
+  money: { label: "Dinero robado", shared: "Con memoria", alone: "Sin memoria", full: { shared: "Robado con memoria", alone: "Robado sin memoria" } },
   views: { label: "Qué ver", events: "Eventos", web: "Hilos", cases: "Casos", ask: "Buscar", attack: "Atacar", file: "Archivo" },
 
   events: {
@@ -115,12 +116,11 @@ const es = {
     } satisfies Record<EventType, (amount: string) => string>,
     result: { BLOCK: "bloqueado", ALERT: "con alerta" },
     hub: { device_farm: "nuevo en 3 cuentas o más", slow_campaign: "falló en 5 cuentas o más", ip_bruteforce: "falló en 5 cuentas", known_pattern: "ya lo habías confirmado" } as Partial<Record<Reason["kind"], string>>,
-    points: (x: number) => n(x, "punto", "puntos"),
     sum: "Suma",
     rule: (alert: number, block: number) => `Desde ${alert} puntos avisa; desde ${block}, bloquea.`,
     clear: "Sin señal de:",
     next: "Siguiente por revisar",
-    from: { now: "en este evento", memory: (ago: string) => `recordado, de hace ${ago}`, confirmed: (when: string) => `recordado, lo confirmaste el ${when}`, week1: "recordado de la semana 1" },
+    from: { now: "en este evento", memory: (ago: string) => `recordado, de hace ${ago}`, confirmed: (when: string) => `recordado, lo confirmaste el ${when}`, week1: "recordado de la semana 1", undone: "lo habías confirmado y luego cambiaste la decisión" },
     without: {
       pass: (x: number) => (x ? `Sin memoria: ${n(x, "punto", "puntos")}. Nadie lo habría frenado.` : "Sin memoria: ninguna señal. Nadie lo habría frenado."),
       alert: (x: number) => `Sin memoria: ${n(x, "punto", "puntos")}. Solo habría sido una alerta.`,
@@ -135,6 +135,7 @@ const es = {
       account: "El Investigador ya congeló la cuenta. ¿Es fraude?",
       source: (ip: string) => `Ya bloqueó la conexión ${ip}. ¿Es fraude?`,
       alert: "Solo avisó: la cuenta sigue abierta. ¿Es fraude?",
+      alertHeld: "Aquí solo avisó; el bloqueo lo puso otro caso. ¿Es fraude?",
       hint: "Si es un cliente, se desbloquea.",
     },
     did: {
@@ -143,8 +144,8 @@ const es = {
       learned: (what: string) => `Los agentes ya reconocen ${what}: la próxima vez suma 3 puntos desde el primer paso.`,
       already: (what: string) => `Los agentes ya reconocían ${what} por otro caso que confirmaste.`,
       nothing: "Este caso no deja patrón: solo se guardan granjas de aparatos, campañas lentas y fuerza bruta.",
-      released: (id: string, x: number) => `${id} puede seguir. ${x === 1 ? "Su señal ya no suma" : `Sus ${x} señales ya no suman`}; si aparece algo nuevo, se vuelve a investigar.`,
-      held: (id: string, when: string) => `${id} sigue con bloqueo por el caso de ${when}.`,
+      released: (id: string, x: number) => `${id} puede seguir. ${x === 0 ? "Si" : x === 1 ? "Su señal ya no suma; si" : `Sus ${x} señales ya no suman; si`} aparece algo nuevo, se vuelve a investigar.`,
+      held: (id: string, when: string) => `${id} tiene un bloqueo por el caso de ${when}.`,
       see: "Ver ese caso",
       undo: "Cambiar decisión",
     },
@@ -154,10 +155,10 @@ const es = {
   end: {
     run: (confirmed: number) => (confirmed ? `Terminaron los tres días. Los agentes aprendieron ${n(confirmed, "patrón", "patrones")} de lo que confirmaste.` : "Terminaron los tres días y no confirmaste ningún patrón: la próxima vez empezarán de cero."),
     next: "Que vuelva la banda",
-    week2: (knew: number, forgot: number, learned: boolean) =>
+    week2: (knew: number, forgot: number, freed: boolean) =>
       knew < forgot
         ? `La banda entró a ${n(knew, "cuenta", "cuentas")} con el mismo aparato. Sin lo que confirmaste habría entrado a ${forgot}.`
-        : learned || knew > forgot
+        : freed || knew > forgot
           ? `La banda entró a ${n(knew, "cuenta", "cuentas")}: liberaste accesos que eran suyos. Sin tocar nada habría entrado a ${forgot}.`
           : `La banda entró a ${n(knew, "cuenta", "cuentas")}, lo mismo que sin aprender nada: en la semana 1 no confirmaste su aparato.`,
     took: (money: string) => `Se llevó ${money}.`,
@@ -172,7 +173,7 @@ const es = {
     label: "Cuenta, aparato, IP o red",
     try: "Prueba con",
     vague: (example: string | null) => `Escribe una cuenta, un aparato o una red${example ? `, por ejemplo ${example}` : ""}.`,
-    many: (q: string, x: number) => `${x} datos empiezan con «${q}»:`,
+    many: (q: string, x: number, shown: number) => (x > shown ? `${x} datos empiezan con «${q}». Los primeros ${shown}:` : `${x} datos empiezan con «${q}»:`),
     submit: "Buscar",
     most: "Lo más mencionado",
     none: (q: string) => `Nadie ha visto «${q}» en lo que va de la corrida. Escribe el dato tal como sale en la tabla de eventos.`,
@@ -180,7 +181,7 @@ const es = {
     kind: { user: "Cuenta", device: "Aparato", ip: "IP", subnet: "Red" },
     held: { user: "congelada", device: "bloqueado", ip: "bloqueada", subnet: "bloqueada" },
     led: (x: number) => `Está en ${n(x, "caso bloqueado", "casos bloqueados")}.`,
-    clean: (events: number) => `${n(events, "evento", "eventos")} y ninguna señal. Los agentes no guardan lo que se ve normal.`,
+    clean: (events: number, stopped: number) => (stopped ? `${n(events, "evento", "eventos")}, ${n(stopped, "impedido", "impedidos")} por un bloqueo anterior.` : `${n(events, "evento", "eventos")} y ninguna señal. Los agentes no guardan lo que se ve normal.`),
     sum: (signals: number, events: number, span: string | null) => `${n(signals, "señal", "señales")} en ${n(events, "evento", "eventos")}${span ? `, a lo largo de ${span}` : ""}.`,
     users: "Cuentas que tocó",
     hubs: "Unida con",
@@ -274,11 +275,12 @@ const en: CentroDict = {
   time: {
     label: "Events over time. You can skip ahead, not back.",
     window: "what an agent alone remembers: 2 h",
+    windowShort: "one agent alone: 2 h",
     source: "Which run this is",
     go: (when) => `Skip ahead to ${when}`,
     of: (pos, total) => `${pos} of ${total}`,
   },
-  money: { label: "Money stolen", short: "Stolen", shared: "With memory", alone: "Without memory" },
+  money: { label: "Money stolen", shared: "With memory", alone: "Without memory", full: { shared: "Stolen with memory", alone: "Stolen without memory" } },
   views: { label: "What to see", events: "Events", web: "Threads", cases: "Cases", ask: "Search", attack: "Attack", file: "File" },
 
   events: {
@@ -352,12 +354,11 @@ const en: CentroDict = {
     },
     result: { BLOCK: "blocked", ALERT: "with alert" },
     hub: { device_farm: "new on 3 or more accounts", slow_campaign: "failed on 5 or more accounts", ip_bruteforce: "failed on 5 accounts", known_pattern: "you had confirmed it" },
-    points: (x) => n(x, "point", "points"),
     sum: "Total",
     rule: (alert, block) => `From ${alert} points it alerts; from ${block}, it blocks.`,
     clear: "No signal of:",
     next: "Next to review",
-    from: { now: "in this event", memory: (ago) => `remembered from ${ago} earlier`, confirmed: (when) => `remembered, you confirmed it ${when}`, week1: "remembered from week 1" },
+    from: { now: "in this event", memory: (ago) => `remembered from ${ago} earlier`, confirmed: (when) => `remembered, you confirmed it ${when}`, week1: "remembered from week 1", undone: "you had confirmed it, then changed the decision" },
     without: {
       pass: (x) => (x ? `Without memory: ${n(x, "point", "points")}. Nobody would have stopped it.` : "Without memory: no signal. Nobody would have stopped it."),
       alert: (x) => `Without memory: ${n(x, "point", "points")}. It would only have been an alert.`,
@@ -372,6 +373,7 @@ const en: CentroDict = {
       account: "The Investigator already froze this account. Is it fraud?",
       source: (ip) => `It already blocked connection ${ip}. Is it fraud?`,
       alert: "It only raised an alert: the account is still open. Is it fraud?",
+      alertHeld: "Here it only raised an alert; another case placed the block. Is it fraud?",
       hint: "If it is a customer, it gets unblocked.",
     },
     did: {
@@ -380,8 +382,8 @@ const en: CentroDict = {
       learned: (what) => `The agents now recognize ${what}: next time it adds 3 points from the first step.`,
       already: (what) => `The agents already recognized ${what} from another case you confirmed.`,
       nothing: "This case leaves no pattern: only device farms, slow campaigns and brute force are kept.",
-      released: (id, x) => `${id} can carry on. ${x === 1 ? "Its signal no longer counts" : `Its ${x} signals no longer count`}; if something new shows up, it is investigated again.`,
-      held: (id, when) => `${id} is still blocked by the case from ${when}.`,
+      released: (id, x) => `${id} can carry on. ${x === 0 ? "If" : x === 1 ? "Its signal no longer counts; if" : `Its ${x} signals no longer count; if`} something new shows up, it is investigated again.`,
+      held: (id, when) => `${id} is blocked by the case from ${when}.`,
       see: "See that case",
       undo: "Change decision",
     },
@@ -391,10 +393,10 @@ const en: CentroDict = {
   end: {
     run: (confirmed) => (confirmed ? `The three days are over. The agents learned ${n(confirmed, "pattern", "patterns")} from what you confirmed.` : "The three days are over and you confirmed no pattern: next time they start from zero."),
     next: "Bring the gang back",
-    week2: (knew, forgot, learned) =>
+    week2: (knew, forgot, freed) =>
       knew < forgot
         ? `The gang got into ${n(knew, "account", "accounts")} with the same device. Without what you confirmed it would have been ${forgot}.`
-        : learned || knew > forgot
+        : freed || knew > forgot
           ? `The gang got into ${n(knew, "account", "accounts")}: you released logins that were theirs. If you had left them alone it would have been ${forgot}.`
           : `The gang got into ${n(knew, "account", "accounts")}, the same as with nothing learned: you did not confirm its device in week 1.`,
     took: (money) => `It took ${money}.`,
@@ -409,7 +411,7 @@ const en: CentroDict = {
     label: "Account, device, IP or network",
     try: "Try",
     vague: (example) => `Type an account, a device or a network${example ? `, for example ${example}` : ""}.`,
-    many: (q, x) => `${x} entries start with “${q}”:`,
+    many: (q, x, shown) => (x > shown ? `${x} entries start with “${q}”. The first ${shown}:` : `${x} entries start with “${q}”:`),
     submit: "Search",
     most: "Most mentioned",
     none: (q) => `Nobody has seen “${q}” so far in this run. Type it the way it shows in the events table.`,
@@ -417,7 +419,7 @@ const en: CentroDict = {
     kind: { user: "Account", device: "Device", ip: "IP", subnet: "Network" },
     held: { user: "frozen", device: "blocked", ip: "blocked", subnet: "blocked" },
     led: (x) => `It is in ${n(x, "blocked case", "blocked cases")}.`,
-    clean: (events) => `${n(events, "event", "events")} and no signals. The agents do not store what looks normal.`,
+    clean: (events, stopped) => (stopped ? `${n(events, "event", "events")}, ${stopped} prevented by an earlier block.` : `${n(events, "event", "events")} and no signals. The agents do not store what looks normal.`),
     sum: (signals, events, span) => `${n(signals, "signal", "signals")} in ${n(events, "event", "events")}${span ? `, over ${span}` : ""}.`,
     users: "Accounts it touched",
     hubs: "Joined with",

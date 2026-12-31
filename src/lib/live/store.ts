@@ -55,7 +55,7 @@ export interface Snapshot {
   stolen: number;
   stolenAlone: number;
   visitor: VisitorAttack | null;
-  back: { knew: Reached; forgot: Reached } | null; // semana 2: qué logró la banda, con y sin lo aprendido
+  back: { knew: Reached; forgot: Reached; freed: boolean } | null; // semana 2: qué logró la banda, con y sin lo aprendido, y si la persona le liberó algún acceso
 }
 
 const WATCHERS: AgentName[] = ["vigilante-login", "vigilante-dispositivos", "vigilante-comportamiento"];
@@ -205,7 +205,7 @@ export class LiveStore {
     const forgot = new LiveSession({ events: ds.events, attacks: ds.attacks, labeled: true, week: 2 });
     while (!forgot.done) await forgot.next();
     const farm = ds.attacks.find((a) => a.kind === "device_farm")!.id;
-    this.back = { knew: this.session.reached(farm), forgot: forgot.reached(farm) };
+    this.back = { knew: this.session.reached(farm), forgot: forgot.reached(farm), freed: this.session.cases.some((c) => c.status === "released" && c.event.attackId === farm) };
   }
 
   private weekTwo() {

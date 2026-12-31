@@ -12,7 +12,7 @@ const BINS = 112;
  * son las 2 horas que recuerda un agente sin memoria compartida; al abrir un caso, el lima marca de cuándo salieron sus puntos.
  */
 export function Timeline() {
-  const { t, lang, snap, store, openCase } = useCentro();
+  const { t, lang, snap, store, reading } = useCentro();
   const { events } = snap;
   const from = Date.parse(events[0].ts);
   const to = Math.max(Date.parse(events[events.length - 1].ts), from + 60_000);
@@ -39,7 +39,7 @@ export function Timeline() {
   const x = at(now);
   const bin = Math.min(BINS, Math.ceil(x));
   const band = Math.min(x, WINDOW_MS / size);
-  const open = snap.cases.find((c) => c.seq === openCase);
+  const open = snap.cases.find((c) => c.seq === reading);
   const sources = open ? [...new Set(open.decision.reasons.map((r) => r.fromSeq))].filter((s) => s !== open.seq && events[s]) : [];
   return (
     <div className="relative h-14 min-w-0 flex-1 rounded-[3px] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand">
@@ -50,13 +50,13 @@ export function Timeline() {
           <rect key={i} x={i + 0.14} width={0.72} y={28 - v * 20} height={v * 20} fill={i < x ? "var(--ink-2)" : "var(--dot)"} />
         ))}
         {snap.cases.map((c) => (
-          <rect key={c.seq} x={at(c.event.ts) - 0.2} width={c.seq === openCase ? 0.7 : 0.4} y={-1} height={c.seq === openCase ? 30 : 7} fill={c.decision.action === "BLOCK" ? "var(--ink)" : "var(--warn)"} />
+          <rect key={c.seq} x={at(c.event.ts) - 0.2} width={c.seq === reading ? 0.7 : 0.4} y={-1} height={c.seq === reading ? 30 : 7} fill={c.decision.action === "BLOCK" ? "var(--ink)" : "var(--warn)"} />
         ))}
         {snap.pos > 0 && <rect x={x} width={0.35} y={-3} height={33} fill="var(--ink)" />}
       </svg>
       {snap.pos > 0 && (
         <span aria-hidden className="mini dim absolute -top-0.5 whitespace-nowrap" style={{ left: `${(x / BINS) * 100}%`, transform: `translateX(-${(x / BINS) * 100}%)` }}>
-          {t.time.window}
+          <span className="max-[479px]:hidden">{t.time.window}</span><span className="min-[480px]:hidden">{t.time.windowShort}</span>
         </span>
       )}
       {days.map((d) => (
@@ -73,7 +73,8 @@ export function Timeline() {
         title={t.time.label}
         onChange={(e) => {
           const v = Number(e.target.value);
-          if (v > bin) void store.goTo(from + v * size);
+          // Hasta el extremo es hasta el final: el último evento cae justo en esa hora.
+          if (v > bin || v === BINS) void store.goTo(v === BINS ? Infinity : from + v * size);
         }}
         className="cc-range absolute inset-0 size-full cursor-pointer outline-none"
       />

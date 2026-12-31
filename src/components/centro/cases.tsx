@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowLeft } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { ALERT_AT, BLOCK_AT } from "@/lib/agents/constants";
 import type { Reason, SignalKind } from "@/lib/agents/types";
 import type { EventType } from "@/lib/data/types";
@@ -22,27 +22,19 @@ const CHECKS: Partial<Record<EventType, Checked[]>> = {
 const HISTORY = 5;
 
 export function Cases() {
-  const { t, snap, openCase, setOpenCase } = useCentro();
-  // Al abrir, volver o decidir con el teclado, el foco sigue a la persona. Si el caso lo abrió el reloj, no se le quita de donde estaba.
-  const goal = useRef<string | null>(null);
-  useEffect(() => {
-    const el = goal.current && document.getElementById(goal.current);
-    if (!el) return;
-    goal.current = null;
-    el.focus();
-  });
+  // Al abrir, volver o decidir, el foco sigue a la persona.
+  const { t, snap, openCase, setOpenCase, focusNext } = useCentro();
   const go = (seq: number | null, focus: string) => {
-    goal.current = focus;
+    focusNext(focus);
     setOpenCase(seq);
   };
   const open = snap.cases.find((c) => c.seq === openCase);
-  if (open) return <Detail key={open.seq} c={open} go={go} decided={() => (goal.current = "cc-hecho")} />;
+  if (open) return <Detail key={open.seq} c={open} go={go} decided={() => focusNext("cc-hecho")} />;
   const todo = snap.cases.filter((c) => c.status === "open");
   return (
     <div className="cc-scroll">
-      <Ending />
       <div className="mini dim flex min-h-9 items-center justify-between gap-3 border-b border-line px-4 py-1">
-        <p>{snap.cases.length ? t.cases.open(todo.length) : t.cases.empty}</p>
+        <p id="cc-casos" tabIndex={-1} className="outline-none">{snap.cases.length ? t.cases.open(todo.length) : t.cases.empty}</p>
         {todo.length > 1 && (
           <button type="button" className="min-h-11 shrink-0 cursor-pointer font-semibold text-ink underline underline-offset-2 xl:min-h-6" onClick={() => go(todo.at(-1)!.seq, "cc-caso")}>{t.cases.oldest}</button>
         )}
@@ -72,15 +64,12 @@ function Line({ c, onOpen }: { c: Case; onOpen: () => void }) {
   return (
     <li className="border-b border-line">
       <button id={`cc-l${c.seq}`} type="button" onClick={onOpen} className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 px-4 py-2 text-left hover:bg-surface">
-        <span className="truncate">
+        <span className="min-w-0">
           <span className="id mr-1.5">{c.event.userId}</span> {what} <b className={`font-semibold ${tone(c)}`}>{result}</b>
         </span>
         <span className="mini dim text-right"><Digits>{clock(lang, c.event.ts)}</Digits></span>
-        <span className="mini dim truncate">{hub && short ? <><span className="font-mono">{plain(hub)}</span>, {short}</> : plainly[0].toUpperCase() + plainly.slice(1)}</span>
-        <span className="mini text-right">
-          <span className="dim">{t.cases.points(c.decision.score)}, </span>
-          <span className={c.status === "open" ? "font-semibold" : "dim"}>{t.cases.status[c.status].toLowerCase()}</span>
-        </span>
+        <span className="mini dim min-w-0">{hub && short ? <><span className="font-mono">{plain(hub)}</span>, {short}</> : plainly[0].toUpperCase() + plainly.slice(1)}</span>
+        <span className={`mini text-right ${c.status === "open" ? "font-semibold" : "dim"}`}>{t.cases.status[c.status].toLowerCase()}</span>
       </button>
     </li>
   );
@@ -94,7 +83,8 @@ function From({ r, c }: { r: Reason; c: Case }) {
     const p = snap.known.find((x) => x.entity === r.entity);
     const before = snap.remembered.some((x) => x.entity === r.entity);
     // La hora solo se dice si el caso es de esta misma corrida.
-    text = before ? t.cases.from.week1 : p && snap.events[p.seq] ? t.cases.from.confirmed(clock(lang, snap.events[p.seq].ts)) : null;
+    if (!p) return t.cases.from.undone;
+    text = before ? t.cases.from.week1 : snap.events[p.seq] ? t.cases.from.confirmed(clock(lang, snap.events[p.seq].ts)) : null;
   } else if (r.fromSeq !== c.seq && snap.events[r.fromSeq]) text = t.cases.from.memory(span(lang, Date.parse(c.event.ts) - Date.parse(snap.events[r.fromSeq].ts)));
   return text ? <mark className="cc-mark">{text}</mark> : t.cases.from.now;
 }
@@ -116,6 +106,7 @@ function Detail({ c, go, decided }: { c: Case; go: (seq: number | null, focus: s
   // «Sigue congelada» solo es cierto mientras nadie la haya soltado.
   const [changed, setChanged] = useState(false);
   const kept = block && !changed;
+  const seeHolder = <button type="button" className="cursor-pointer font-semibold underline underline-offset-2" onClick={() => go(c.heldBy, "cc-caso")}>{t.cases.did.see}</button>;
   const decide = (how: (seq: number) => unknown) => {
     decided();
     how(c.seq);
@@ -178,21 +169,22 @@ function Detail({ c, go, decided }: { c: Case; go: (seq: number | null, focus: s
 
         {c.status === "open" ? (
           <div className="cc-decide -mx-4 px-4 py-3" role="group" aria-labelledby="cc-decide">
-            <p id="cc-decide" className="font-semibold">{!block ? t.cases.ask.alert : source ? t.cases.ask.source(e.ip) : t.cases.ask.account}</p>
+            <p id="cc-decide" className="font-semibold">{!block ? (holder ? t.cases.ask.alertHeld : t.cases.ask.alert) : source ? t.cases.ask.source(e.ip) : t.cases.ask.account}</p>
             <div className="mt-2 grid grid-cols-2 gap-2">
               <button type="button" className="cc-btn xl:min-h-10" data-main onClick={() => decide(store.confirm)}>{t.cases.confirm} <kbd>1</kbd></button>
               <button type="button" className="cc-btn xl:min-h-10" onClick={() => decide(store.release)}>{t.cases.release} <kbd>2</kbd></button>
             </div>
             {block && <p className="mini dim mt-1.5">{t.cases.ask.hint}</p>}
+            {holder && <p className="mt-1.5">{seeHolder}</p>}
           </div>
         ) : (
-          <div id="cc-hecho" tabIndex={-1} className="cc-decide -mx-4 px-4 py-3 outline-none" role="status">
+          <div id="cc-hecho" tabIndex={-1} className="cc-decide -mx-4 px-4 py-3 outline-none" data-done role="status">
             <p className="font-semibold">{t.cases.status[c.status]}</p>
             <p className="mt-1">
               {holder ? (
                 <>
                   {t.cases.did.held(source ? e.ip : e.userId, clock(lang, holder.ts))}{" "}
-                  <button type="button" className="cursor-pointer font-semibold underline underline-offset-2" onClick={() => go(c.heldBy, "cc-caso")}>{t.cases.did.see}</button>
+                  {seeHolder}
                 </>
               ) : c.status === "released" ? t.cases.did.released(source ? e.ip : e.userId, c.setAside) : source ? t.cases.did.source(e.ip, kept) : t.cases.did.user(e.userId, kept)}
             </p>
@@ -218,39 +210,4 @@ function Detail({ c, go, decided }: { c: Case; go: (seq: number | null, focus: s
     const p = d.reasons.some((r) => ["device_farm", "slow_campaign", "ip_bruteforce", "known_pattern"].includes(r.kind)) && snap.known.find((k) => mine.includes(k.entity));
     return p ? t.cases.did.already(plain(p.entity)) : null;
   }
-}
-
-/** Qué se recuerda al empezar la segunda semana, qué pasó al terminar, y la invitación a comprobar si se aprendió algo. */
-function Ending() {
-  const { t, snap, store } = useCentro();
-  const box = "border-b border-line-strong bg-surface px-4 py-3";
-  if (snap.status !== "ended")
-    return snap.source !== "week2" ? null : (
-      <div className={box}>
-        <h2>{t.end.later}</h2>
-        <p className="mt-0.5">{snap.remembered.length ? <>{t.end.recall} {snap.remembered.map((p) => <mark key={p.entity} className="cc-mark id mr-1.5 whitespace-nowrap">{plain(p.entity)}</mark>)}</> : t.end.blank}</p>
-      </div>
-    );
-  const b = snap.back;
-  return (
-    <div className={box} role="status">
-      <p>
-        {snap.source === "file" ? t.end.file : b ? t.end.week2(b.knew.accounts, b.forgot.accounts, snap.remembered.some((p) => p.kind === "device_farm")) : t.end.run(snap.known.length)}
-        {b && b.knew.stolen > 0 && ` ${t.end.took(money(b.knew.stolen))}`}
-      </p>
-      {snap.source === "run" && (
-        <button
-          type="button"
-          className="cc-btn mt-2.5"
-          data-main
-          onClick={async () => {
-            await store.weekLater();
-            await store.begin(!matchMedia("(prefers-reduced-motion: reduce)").matches);
-          }}
-        >
-          {t.end.next}
-        </button>
-      )}
-    </div>
-  );
 }

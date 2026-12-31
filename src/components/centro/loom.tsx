@@ -25,7 +25,7 @@ const plated = (n: WebNode, on: boolean) => on || n.state === "caught" || n.stat
 
 /** El telar: redes a la izquierda, cuentas al centro, aparatos a la derecha. Cada punto conserva su lugar. */
 export function Loom() {
-  const { t, lang, snap, pick, look, openCase } = useCentro();
+  const { t, lang, snap, pick, look, reading } = useCentro();
   const box = useRef<HTMLDivElement>(null);
   const [{ w, h }, setSize] = useState({ w: 0, h: 0 });
   const [over, setOver] = useState<string | null>(null);
@@ -40,7 +40,7 @@ export function Loom() {
   const { nodes, edges, hidden } = snap.web;
   const x = { net: Math.max(118, w * 0.2), user: w / 2, device: w - Math.max(104, w * 0.2) };
   const at = new Map(nodes.map((n) => [n.id, n]));
-  const open = snap.cases.find((c) => c.seq === openCase);
+  const open = snap.cases.find((c) => c.seq === reading);
   // Una IP se busca como dato propio, pero en el telar vive dentro de su red.
   const chosen = pick?.startsWith("ip:") ? `subnet:${netOf(pick.slice(3))}` : pick;
   const active = [over, chosen, open && focusOf(open)].find((id) => id && at.has(id)) ?? null;
@@ -50,6 +50,9 @@ export function Loom() {
   const row = (n: WebNode) => 10 + n.y * (h - 20);
   const moved = spread(nodes.filter((n) => n.kind === "user" && plated(n, near.has(n.id) || n.id === active)).map((n) => [n.id, row(n)]), h);
   const y = (n: WebNode) => moved.get(n.id) ?? row(n);
+  const plates = [...moved.values()];
+  // Una raya pegada a un nombre lo tacharía, y aquí tachado quiere decir impedido.
+  const crossed = (n: WebNode) => n.kind === "user" && !moved.has(n.id) && plates.some((p) => Math.abs(p - row(n)) < 8);
   const chars = Math.max(10, Math.floor((w - x.device - 16) / 7.25));
 
   const nearest = (e: MouseEvent | PointerEvent) => {
@@ -71,7 +74,7 @@ export function Loom() {
     return `M${x1} ${y(u)}C${mid} ${y(u)} ${mid} ${y(k)} ${x2} ${y(k)}`;
   };
   const shown = edges.filter((e) => at.has(e.user) && at.has(e.hub));
-  const off = (id: string) => (active && !near.has(id) && id !== active ? 0.3 : 1);
+  const off = (id: string) => !!active && !near.has(id) && id !== active;
   const hub = active && at.get(active)!.kind !== "user" ? at.get(active)! : null;
   const times = mine.flatMap((e) => (snap.events[e.seq] ? [Date.parse(snap.events[e.seq].ts)] : []));
 
@@ -103,9 +106,9 @@ export function Loom() {
               const strong = e.lit || mine.includes(e);
               return <path key={e.id} pathLength={1} d={thread(e)} stroke={e.lit ? "var(--thread, var(--ink))" : strong ? "var(--ink)" : "var(--line-strong)"} strokeWidth={strong ? 1.5 : 1} opacity={active && !mine.includes(e) ? 0.25 : 1} />;
             })}
-            {nodes.map((n) => (
-              <g key={n.id} opacity={off(n.id)}>
-                {n.kind === "user" ? <Account n={n} x={x.user} y={y(n)} on={near.has(n.id) || n.id === active} /> : <Hub n={n} chars={n.kind === "net" ? 14 : chars} x={x[n.kind]} y={y(n)} on={near.has(n.id) || n.id === active} />}
+            {nodes.map((n) => crossed(n) ? null : (
+              <g key={n.id}>
+                {n.kind === "user" ? <Account n={n} off={off(n.id)} x={x.user} y={y(n)} on={near.has(n.id) || n.id === active} /> : <Hub n={n} off={off(n.id)} chars={n.kind === "net" ? 14 : chars} x={x[n.kind]} y={y(n)} on={near.has(n.id) || n.id === active} />}
               </g>
             ))}
           </svg>
@@ -125,18 +128,19 @@ export function Loom() {
   );
 }
 
-function Account({ n, x, y, on }: { n: WebNode; x: number; y: number; on: boolean }) {
-  const held = n.state === "caught";
-  if (!plated(n, on)) return <line x1={x - 7} x2={x + 7} y1={y} y2={y} stroke={n.state === "quiet" ? "var(--dot)" : "var(--ink-2)"} strokeWidth={2} />;
+/** Lo que no viene al caso baja de peso, pero su nombre se sigue leyendo. */
+function Account({ n, x, y, on, off }: { n: WebNode; off: boolean; x: number; y: number; on: boolean }) {
+  const held = n.state === "caught" && !off;
+  if (!plated(n, on)) return <line x1={x - 7} x2={x + 7} y1={y} y2={y} opacity={off ? 0.4 : 1} stroke={n.state === "quiet" ? "var(--dot)" : "var(--ink-2)"} strokeWidth={2} />;
   return (
     <>
-      <rect x={x - HALF + 1} y={y - 6} width={HALF * 2 - 2} height={12} rx={2} fill={held ? "var(--ink)" : "var(--base)"} stroke={n.state === "alert" ? "var(--warn)" : "none"} />
-      <text x={x} y={y + 0.5} textAnchor="middle" style={{ fontSize: 11, fill: held ? "var(--paper)" : "var(--ink)" }}>{cut(plain(n.id), 6)}</text>
+      <rect x={x - HALF + 1} y={y - 6} width={HALF * 2 - 2} height={12} rx={2} fill={held ? "var(--ink)" : "var(--base)"} stroke={off ? (n.state === "caught" ? "var(--line-strong)" : "none") : n.state === "alert" ? "var(--warn)" : "none"} />
+      <text x={x} y={y + 0.5} textAnchor="middle" style={{ fontSize: 11, fill: held ? "var(--paper)" : off ? "var(--ink-2)" : "var(--ink)" }}>{cut(plain(n.id), 6)}</text>
     </>
   );
 }
 
-function Hub({ n, x, y, on, chars }: { n: WebNode; chars: number; x: number; y: number; on: boolean }) {
+function Hub({ n, x, y, on, off, chars }: { n: WebNode; off: boolean; chars: number; x: number; y: number; on: boolean }) {
   const left = n.kind === "net";
   const named = on || n.users > 1 || n.state === "caught" || n.state === "alert" || n.state === "released";
   return (
@@ -144,12 +148,12 @@ function Hub({ n, x, y, on, chars }: { n: WebNode; chars: number; x: number; y: 
       <title>{plain(n.id)}</title>
       {/* La forma también dice el estado: lleno y con aro, bloqueado; hueco, liberado. */}
       {n.state === "caught" ? (
-        <circle cx={x} cy={y} r={6.5} fill="var(--bad)" stroke="var(--ink)" strokeWidth={1.5} />
+        <circle cx={x} cy={y} r={6.5} opacity={off ? 0.35 : 1} fill="var(--bad)" stroke="var(--ink)" strokeWidth={1.5} />
       ) : (
-        <circle cx={x} cy={y} r={4} fill={n.state === "released" ? "var(--base)" : n.state === "alert" ? "var(--warn)" : "var(--ink-2)"} stroke="var(--ink-2)" />
+        <circle cx={x} cy={y} r={4} opacity={off ? 0.35 : 1} fill={n.state === "released" ? "var(--base)" : n.state === "alert" ? "var(--warn)" : "var(--ink-2)"} stroke="var(--ink-2)" />
       )}
       {named && (
-        <text x={left ? x - 12 : x + 12} y={y + 0.5} textAnchor={left ? "end" : "start"} style={{ fill: "var(--ink)" }}>{cut(plain(n.id), chars)}</text>
+        <text x={left ? x - 12 : x + 12} y={y + 0.5} textAnchor={left ? "end" : "start"} style={{ fill: off ? "var(--ink-2)" : "var(--ink)" }}>{cut(plain(n.id), chars)}</text>
       )}
     </>
   );

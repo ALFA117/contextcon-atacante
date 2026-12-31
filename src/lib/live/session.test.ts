@@ -132,6 +132,67 @@ describe("cambiar de opinión no deja cabos sueltos", () => {
   });
 });
 
+describe("lo que dice un caso ya decidido sigue siendo cierto después", () => {
+  const file = () => {
+    const f = parseEvents(JSON.parse(readFileSync("examples/eventos-ejemplo.json", "utf8")));
+    return new LiveSession({ events: f.events, labeled: f.labeled });
+  };
+  const get = (s: LiveSession, seq: number) => s.cases.find((c) => c.seq === seq)!;
+
+  it("si llega otro bloqueo de la cuenta liberada, el caso lo señala; y deja de hacerlo cuando ese también se libera", async () => {
+    const s = await until(open(), (x) => x.cases.some((c) => c.event.userId === "u033"));
+    const first = s.cases.at(-1)!.seq;
+    expect(s.release(first).heldBy).toBeNull();
+    await until(s, (x) => x.cases.at(-1)!.seq !== first && x.cases.at(-1)!.event.userId === "u033");
+    const second = s.cases.at(-1)!.seq;
+    expect(get(s, first).heldBy).toBe(second);
+    s.release(second);
+    expect([get(s, first).heldBy, get(s, second).heldBy, s.isHeld("user:u033")]).toEqual([null, null, false]);
+  });
+
+  it("una alerta sin revisar sabe si otro caso ya congeló la cuenta", async () => {
+    const s = await end(file());
+    const alert = s.cases.find((c) => c.decision.action === "ALERT" && s.isHeld(`user:${c.event.userId}`))!;
+    expect(get(s, alert.heldBy!).decision.action).toBe("BLOCK");
+    expect(get(s, alert.heldBy!).event.userId).toBe(alert.event.userId);
+  });
+
+  it("las señales de un fraude confirmado cuentan, aunque otro caso de la misma cuenta esté liberado, en cualquier orden", async () => {
+    const pair = async () => {
+      const s = await end(file());
+      const user = s.cases.find((c) => c.decision.action === "ALERT")!.event.userId;
+      return { s, user, seqs: s.cases.filter((c) => c.event.userId === user).map((c) => c.seq) };
+    };
+    const { s, user, seqs: [a, b] } = await pair();
+    s.release(a);
+    // Liberar el segundo también dice cuántas dejan de sumar: nunca «0 señales».
+    expect(s.release(b).setAside).toBeGreaterThan(0);
+    s.confirm(b);
+    const proof = new Set(get(s, b).decision.reasons.map((r) => r.fromSeq));
+    const kept = ask(s, `user:${user}`).signals.filter((x) => proof.has(x.seq));
+    expect(kept.length).toBeGreaterThan(0);
+    expect(kept.every((x) => !x.aside)).toBe(true);
+    const other = await pair();
+    other.s.confirm(b);
+    other.s.release(a);
+    expect([...other.s.memory.setAside.keys()].length).toBe([...s.memory.setAside.keys()].length);
+  });
+
+  it("una IP de una red bloqueada también está bloqueada, y se dice cuántos intentos se impidieron", async () => {
+    const s = await end(open());
+    const stopped = s.steps.find((x) => x.event.type === "login_fail" && x.by !== null && !x.signals.length)!.event.ip;
+    const a = ask(s, `ip:${stopped}`);
+    expect(a.held).toBe(true);
+    expect(a.stopped).toBeGreaterThan(0);
+  });
+
+  it("dos letras bastan para ofrecer lo que empieza igual", async () => {
+    const s = await until(open(), (x) => x.pos >= 340);
+    expect(lookup(s, "u0").starts.length).toBeGreaterThan(5);
+    expect(lookup(s, "45").starts).toContain("subnet:45.83.244");
+  });
+});
+
 describe("el ataque del visitante", () => {
   it("con historia suficiente entra entre los demás eventos, en orden y sin tocar lo que ya pasó", async () => {
     const s = await until(open(), (x) => x.canAttack(PLANS.phone));

@@ -1,7 +1,7 @@
 "use client";
 
 import { Pause, Play, RotateCcw } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { CENTRO } from "@/lib/centro-i18n";
 import { money } from "@/lib/format";
 import { DICT, type Lang } from "@/lib/i18n";
@@ -12,6 +12,7 @@ import { Ask } from "./ask";
 import { Attack } from "./attack";
 import { Cases } from "./cases";
 import { CentroProvider, useCentro, type View } from "./context";
+import { Ending, endText } from "./ending";
 import { Events } from "./events";
 import { EventsFilePanel } from "./file";
 import { clock } from "./format";
@@ -36,7 +37,27 @@ export default function Console({ lang }: { lang: Lang }) {
   const openCase = opened.run === snap.run ? opened.seq : null;
   const setPick = useCallback((id: string | null) => setPicked({ run: store.getSnapshot().run, id }), [store]);
   const setOpenCase = useCallback((seq: number | null) => setOpened({ run: store.getSnapshot().run, seq }), [store]);
+  const reading = side === "cases" ? openCase : null;
   const [keys, setKeys] = useState(true);
+  const bar = useRef<HTMLDivElement>(null);
+  const body = useRef<HTMLDivElement>(null);
+  const goal = useRef<{ id: string; until: number } | null>(null);
+  const focusNext = useCallback((id: string) => {
+    goal.current = { id, until: performance.now() + 1500 };
+  }, []);
+  // En el celular todas las vistas comparten el desplazamiento: al cambiar de una a otra se empieza por arriba, no a la mitad.
+  useEffect(() => {
+    if (innerWidth >= 1280 || !bar.current || !body.current) return;
+    const gap = body.current.getBoundingClientRect().top - bar.current.getBoundingClientRect().bottom;
+    if (gap < -1) scrollBy({ top: gap, behavior: "instant" });
+  }, [view, pick, openCase, snap.run]);
+  // Sin dependencias a propósito: lo que se busca puede tardar uno o dos dibujos en aparecer.
+  useEffect(() => {
+    const g = goal.current;
+    const el = g && document.getElementById(g.id);
+    if (g && (el || performance.now() > g.until)) goal.current = null;
+    if (g && performance.now() <= g.until) el?.focus();
+  });
   // Abre ya empezada y en marcha, para que se vea trabajar a los agentes; con «reducir movimiento» espera a que la persona le dé.
   useEffect(() => {
     void store.begin(!matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -48,20 +69,24 @@ export default function Console({ lang }: { lang: Lang }) {
     if (SIDE.includes(v)) setSide(v);
   }, []);
   const look = useCallback(
-    (id: string | null) => {
+    (id: string | null, stay = false) => {
       setPick(id);
-      if (id) setView("ask");
+      if (!id) return;
+      setView("ask");
+      if (!stay) focusNext("cc-a");
     },
-    [setView, setPick],
+    [setView, setPick, focusNext],
   );
   const nextCase = useCallback(async () => {
+    const pressed = document.activeElement?.id === "cc-sig";
     await store.nextCase();
+    if (pressed && store.getSnapshot().status === "ended") focusNext("cc-main");
     const c = store.getSnapshot().cases[0];
     if (!c) return;
     setPick(null);
     setOpenCase(store.getSnapshot().status === "ended" ? null : c.seq);
     setView("cases");
-  }, [store, setView, setPick, setOpenCase]);
+  }, [store, setView, setPick, setOpenCase, focusNext]);
 
   // Atajos: solo con la consola a la vista, nunca mientras se escribe, y se pueden apagar.
   useEffect(() => {
@@ -86,10 +111,22 @@ export default function Console({ lang }: { lang: Lang }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [keys, store, nextCase, openCase, side, setView]);
 
-  const ctx = useMemo(() => ({ lang, t, store, snap, pick, look, view, setView, openCase, setOpenCase }), [lang, t, store, snap, pick, look, view, setView, openCase, setOpenCase]);
+  const ctx = useMemo(() => ({ lang, t, store, snap, pick, look, view, setView, openCase, setOpenCase, reading, focusNext }), [lang, t, store, snap, pick, look, view, setView, openCase, setOpenCase, reading, focusNext]);
   const playing = snap.status === "playing";
   const ended = snap.status === "ended";
   const latest = snap.cases[0];
+  const again = ended && snap.source === "run"; // terminó la semana 1: lo que sigue es ver si se aprendió algo
+  const motion = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const main = async () => {
+    if (!ended) return playing ? store.pause() : store.play();
+    if (!again) return void store.restart();
+    await store.weekLater();
+    await store.begin(motion());
+  };
+  const restart = () => {
+    focusNext("cc-main");
+    void store.restart();
+  };
   const tabs = (e: KeyboardEvent<HTMLElement>) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!step) return;
@@ -104,18 +141,16 @@ export default function Console({ lang }: { lang: Lang }) {
     <CentroProvider value={ctx}>
       <div className="contents" data-source={snap.source}>
         {/* Reloj de la corrida */}
-        <div className="z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line-strong bg-base px-4 py-2 max-xl:sticky max-xl:top-0 xl:h-[72px] xl:flex-nowrap" role="group" aria-label={t.controls.label}>
+        <div ref={bar} className="z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line-strong bg-base px-4 py-2 max-xl:sticky max-xl:top-0 xl:h-[72px] xl:flex-nowrap" role="group" aria-label={t.controls.label}>
           <div className="flex items-center gap-2">
-            {ended ? (
-              <button type="button" className="cc-btn" onClick={() => void store.restart()}><RotateCcw {...ICON} /> {t.controls.restart}</button>
-            ) : (
-              <button type="button" className="cc-btn min-w-[128px] max-[359px]:min-w-0" data-main onClick={playing ? store.pause : store.play}>
-                {playing ? <Pause {...ICON} /> : <Play {...ICON} />} {playing ? t.controls.pause : snap.pos ? t.controls.resume : t.controls.play} <kbd>P</kbd>
-              </button>
-            )}
-            <button type="button" className="cc-btn" disabled={ended} onClick={nextCase}>{t.controls.next} <kbd>N</kbd></button>
-            {!ended && snap.pos > 0 && <button type="button" className="cc-btn min-w-11 px-0! xl:min-w-8" aria-label={t.controls.restart} title={t.controls.restart} onClick={() => void store.restart()}><RotateCcw {...ICON} /></button>}
-            <button type="button" className="cc-btn max-sm:hidden" disabled={ended} onClick={() => store.stepOnce()}>{t.controls.step}</button>
+            {/* Siempre el mismo botón, aunque cambie lo que hace: así no se pierde el foco de quien lo pulsó. */}
+            <button id="cc-main" type="button" className="cc-btn min-w-[128px] max-[359px]:min-w-0" data-main onClick={() => void main()}>
+              {ended && !again ? <RotateCcw {...ICON} /> : playing ? <Pause {...ICON} /> : <Play {...ICON} />}{" "}
+              {again ? t.end.next : ended ? t.controls.restart : playing ? t.controls.pause : snap.pos ? t.controls.resume : t.controls.play} {!ended && <kbd>P</kbd>}
+            </button>
+            {!ended && <button id="cc-sig" type="button" className="cc-btn" onClick={nextCase}>{t.controls.next} <kbd>N</kbd></button>}
+            {snap.pos > 0 && (!ended || again) && <button type="button" className="cc-btn min-w-11 px-0! xl:min-w-8" aria-label={t.controls.restart} title={t.controls.restart} onClick={restart}><RotateCcw {...ICON} /></button>}
+            {!ended && <button type="button" className="cc-btn max-sm:hidden" onClick={() => void store.stepOnce()}>{t.controls.step}</button>}
           </div>
           <div role="radiogroup" aria-label={t.controls.speed} onKeyDown={arrowRadio} className="cc-pair max-sm:hidden">
             {(["normal", "fast"] as const).map((s) => (
@@ -131,14 +166,14 @@ export default function Console({ lang }: { lang: Lang }) {
             </p>
           </div>
           {snap.labeled && (
-            <div className="cc-money flex max-xl:w-full max-xl:items-baseline max-xl:gap-x-3 xl:flex-col xl:border-l xl:border-line-strong xl:pl-4">
-            <p id="cc-robado" className="mini dim whitespace-nowrap"><span className="max-xl:hidden">{t.money.label}</span><span className="xl:hidden">{t.money.short}</span></p>
-            <dl aria-labelledby="cc-robado" className="flex items-baseline gap-x-4">
-              {(["shared", "alone"] as const).map((k, i) => {
+            <div className="cc-money max-xl:w-full xl:border-l xl:border-line-strong xl:pl-4">
+            <p id="cc-robado" className="mini dim whitespace-nowrap max-xl:hidden">{t.money.label}</p>
+            <dl aria-labelledby="cc-robado" className="flex gap-x-4 max-xl:grid max-xl:max-w-[420px] max-xl:grid-cols-2">
+              {(["shared", "alone"] as const).map((k) => {
                 const v = k === "shared" ? snap.stolen : snap.stolenAlone;
                 return (
-                  <div key={k} className="flex max-xl:items-baseline max-xl:gap-2 whitespace-nowrap xl:min-w-[92px] xl:flex-col">
-                    <dt className="mini">{i ? t.money.alone : t.money.shared}</dt>
+                  <div key={k} className="whitespace-nowrap xl:min-w-[92px]">
+                    <dt className="mini"><span className="max-xl:hidden">{t.money[k]}</span><span className="xl:hidden">{t.money.full[k]}</span></dt>
                     <dd className={`big ${v ? "text-bad" : ""}`}><Digits>{money(v)}</Digits></dd>
                   </div>
                 );
@@ -148,7 +183,8 @@ export default function Console({ lang }: { lang: Lang }) {
           )}
         </div>
 
-        <div className="cc-body">
+        <Ending />
+        <div ref={body} className="cc-body">
           <section className="cc-zone" data-hide={view !== "events" || undefined} aria-label={t.events.title}><Events /></section>
           <section className="cc-zone" data-floor data-hide={view !== "web" || undefined} aria-label={t.web.title}><Loom /></section>
           <Agents />
@@ -179,7 +215,7 @@ export default function Console({ lang }: { lang: Lang }) {
           {VIEWS.map((v) => <Tab key={v} v={v} on={view === v} />)}
         </div>
         <p className="sr-only" aria-live="polite">
-          {latest && snap.speed === "normal" ? t.announce(t.cases.head[latest.decision.action as "ALERT" | "BLOCK"], latest.event.userId, latest.decision.score) : ""}
+          {ended ? endText(t, snap) : !latest && snap.source === "week2" ? t.end.later : latest && snap.speed === "normal" ? t.announce(t.cases.head[latest.decision.action as "ALERT" | "BLOCK"], latest.event.userId, latest.decision.score) : ""}
         </p>
       </div>
     </CentroProvider>

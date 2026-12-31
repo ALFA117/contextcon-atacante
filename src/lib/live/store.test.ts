@@ -123,4 +123,22 @@ describe("el reloj del centro de control", () => {
     await store.skipAttack();
     expect(snap().visitor!.moves.every((m) => m.shared && m.alone)).toBe(true);
   });
+
+  it("sin liberar nada, la semana 2 no acusa a nadie de haber liberado, aunque se haya aprendido otro aparato", async () => {
+    await store.nextCase();
+    await store.attack(PLANS.phone);
+    await store.skipAttack();
+    while (snap().status !== "ended") await store.nextCase();
+    for (const c of snap().cases) if (c.event.deviceId === "cel-visitante") await store.confirm(c.seq);
+    expect(snap().known.length).toBeGreaterThan(0);
+    await store.weekLater();
+    while (snap().status !== "ended") await store.nextCase();
+    const b = snap().back!;
+    expect([b.freed, b.knew.accounts]).toEqual([false, b.forgot.accounts]);
+  });
+
+  it("adelantar hasta el final llega al último evento", async () => {
+    await store.goTo(Infinity);
+    expect(snap()).toMatchObject({ status: "ended", pos: 1998 });
+  });
 });

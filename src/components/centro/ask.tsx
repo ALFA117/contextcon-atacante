@@ -8,6 +8,7 @@ import { Entity } from "./entity";
 import { clock, plain, span } from "./format";
 
 const MAX = 12;
+const STARTS = 30;
 
 export function Ask() {
   const { t, lang, store, pick, look } = useCentro();
@@ -20,10 +21,11 @@ export function Ask() {
     const { exact, starts } = lookup(store.session, q);
     const found = exact ?? (starts.length === 1 ? starts[0] : null);
     setMissed(found ? null : { q: q.trim(), starts });
-    look(found);
+    look(found, true);
   };
   // El dato elegido puede no haber aparecido todavía (por ejemplo, después de empezar de cero).
   const a = pick ? ask(store.session, pick) : null;
+  const led = a?.cases.filter((c) => c.decision.action === "BLOCK" && c.status !== "released").length ?? 0;
   const top = mostRemembered(store.session, 6);
   const example = top[0] ? plain(top[0]) : null;
   return (
@@ -38,15 +40,15 @@ export function Ask() {
       </form>
 
       <div aria-live="polite">
-        {missed && !pick && (missed.starts.length ? <List label={t.ask.many(missed.q, missed.starts.length)} ids={missed.starts.slice(0, 30)} /> : <p className="mt-4">{/\d/.test(missed.q) ? t.ask.none(missed.q) : t.ask.vague(example)}</p>)}
+        {missed && !pick && (missed.starts.length ? <List label={t.ask.many(missed.q, missed.starts.length, STARTS)} ids={missed.starts.slice(0, STARTS)} /> : <p className="mt-4">{/\d/.test(missed.q) ? t.ask.none(missed.q) : t.ask.vague(example)}</p>)}
         {a && (
           <section className="mt-4 border-t border-line-strong pt-3" aria-labelledby="cc-a">
-            <h2 id="cc-a" className="flex flex-wrap items-baseline gap-x-2 big">
+            <h2 id="cc-a" tabIndex={-1} className="outline-none flex flex-wrap items-baseline gap-x-2 big">
               {t.ask.kind[a.kind]} <span className="font-mono">{plain(a.entity)}</span>
               {a.held && <span className="text-bad">{t.ask.held[a.kind]}</span>}
             </h2>
-            <p className="mt-1.5">{a.signals.length ? t.ask.sum(a.signals.length, a.events, a.spanMs ? span(lang, a.spanMs) : null) : a.events ? t.ask.clean(a.events) : t.ask.none(plain(a.entity))}</p>
-            {a.kind !== "user" && a.cases.some((c) => c.decision.action === "BLOCK") && <p>{t.ask.led(a.cases.filter((c) => c.decision.action === "BLOCK").length)}</p>}
+            <p className="mt-1.5">{a.signals.length ? t.ask.sum(a.signals.length, a.events, a.spanMs ? span(lang, a.spanMs) : null) : a.events ? t.ask.clean(a.events, a.stopped) : t.ask.none(plain(a.entity))}</p>
+            {a.kind !== "user" && led > 0 && <p>{t.ask.led(led)}</p>}
             {a.users.length > 0 && <List label={t.ask.users} ids={a.users.map((u) => `user:${u}`)} />}
             {a.hubs.length > 0 && <List label={t.ask.hubs} ids={a.hubs} />}
             {a.signals.length > 0 && (

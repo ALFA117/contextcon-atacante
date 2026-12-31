@@ -11,7 +11,7 @@ const COUNTRIES = ["MX", "AR", "BO", "BR", "CA", "CL", "CO", "CR", "DE", "DO", "
 
 /** Lee los eventos en el navegador, con el mismo lector que la terminal. */
 export function EventsFilePanel() {
-  const { t, lang, store, snap, setView } = useCentro();
+  const { t, lang, store, snap, setView, focusNext } = useCentro();
   const input = useRef<HTMLInputElement>(null);
   const [country, setCountry] = useState<string>(HOME_COUNTRY);
   const [error, setError] = useState<string | null>(null);
@@ -32,7 +32,7 @@ export function EventsFilePanel() {
       fail(e instanceof EventsFileError ? e.in(lang) : t.file.unread);
     }
   };
-  const fail = (text: string) => (setError(text), setDone(null));
+  const fail = (text: string) => setError(text); // el archivo que ya estaba corriendo sigue ahí
   const take = async (file: File | undefined) => {
     setOver(false);
     if (!file) return;
@@ -65,7 +65,7 @@ export function EventsFilePanel() {
 
   return (
     <div className="cc-scroll px-4 pb-5 pt-3">
-      <h2>{t.file.title}</h2>
+      <h2 id="cc-archivo" tabIndex={-1} className="outline-none">{t.file.title}</h2>
       <p className="mt-1">{t.file.lead}</p>
       <div className="mt-3">
         <label htmlFor="cc-pais" className="font-semibold">{t.file.country}</label>
@@ -102,8 +102,8 @@ export function EventsFilePanel() {
           <p>{done.text}</p>
           {!done.labeled && <p className="dim mt-1">{t.file.unlabeled}</p>}
           {done.warnings.map((w) => <p key={w} className="mt-1 text-warn">{w}</p>)}
-          {snap.status === "idle" && <button type="button" className="cc-btn mt-3" data-main onClick={() => (store.play(), setView("cases"))}>{t.file.run}</button>}
-          <button type="button" className="cc-btn mt-3 max-w-full" data-plain onClick={() => (setDone(null), void store.example())}>{t.file.example}</button>
+          {snap.status === "idle" && <button type="button" className="cc-btn mt-3" data-main onClick={() => (store.play(), setView("cases"), focusNext("cc-casos"))}>{t.file.run}</button>}
+          <button type="button" className="cc-btn mt-3 max-w-full" data-plain onClick={() => (setDone(null), setError(null), focusNext("cc-archivo"), void store.example())}>{t.file.example}</button>
         </div>
       )}
       <p className="mini dim mt-4">{t.file.samples}</p>

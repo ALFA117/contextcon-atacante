@@ -16,6 +16,7 @@ export interface Answer {
   hubs: Entity[]; // aparatos y redes con los que quedó unida una cuenta
   cases: Case[];
   events: number; // eventos vistos hasta ahora
+  stopped: number; // de esos, los que impidió un bloqueo anterior
   devices: number;
   cities: string[];
   spanMs: number; // entre la primera señal y la última
@@ -50,7 +51,7 @@ export function lookup(session: LiveSession, question: string): { exact: Entity 
   for (const [id, entity] of ids) {
     const k = clean(id);
     if (words.has(k) || (k.includes(" ") && q.includes(k))) exact = entity;
-    else if (k.startsWith(q) && q.length >= 3) starts.push(entity);
+    else if (k.startsWith(q)) starts.push(entity);
   }
   return { exact, starts: starts.sort() };
 }
@@ -58,7 +59,8 @@ export function lookup(session: LiveSession, question: string): { exact: Entity 
 export function ask(session: LiveSession, entity: Entity): Answer {
   const kind = entity.slice(0, entity.indexOf(":")) as AskKind;
   const id = entity.slice(entity.indexOf(":") + 1);
-  const seen = session.steps.filter((s) => touches(s.event, kind, id)).map((s) => s.event);
+  const steps = session.steps.filter((s) => touches(s.event, kind, id));
+  const seen = steps.map((s) => s.event);
   const own = session.signals.filter((s) => (kind === "user" ? s.userId === id : s.entities.includes(entity)));
   const signals = own.map((s) => ({ ...s, aside: session.memory.setAside.has(s.id) })).reverse();
   const links = session.web.edges.filter((e) => e.user === entity || e.hub === entity || (kind === "ip" && e.hub === `subnet:${netOf(id)}` && own.some((s) => `user:${s.userId}` === e.user)));
@@ -73,6 +75,7 @@ export function ask(session: LiveSession, entity: Entity): Answer {
     hubs: kind === "user" ? [...new Set(links.map((l) => l.hub))] : [],
     cases: session.cases.filter((c) => touches(c.event, kind, id)),
     events: seen.length,
+    stopped: steps.filter((s) => s.by !== null).length,
     devices: new Set(seen.map((e) => e.deviceId)).size,
     cities: [...new Set(seen.map((e) => e.city))],
     spanMs: own.length > 1 ? Date.parse(own.at(-1)!.ts) - Date.parse(own[0].ts) : 0,

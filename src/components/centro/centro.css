@@ -64,7 +64,7 @@
 .cc-tabs > button:hover { color: var(--ink); }
 .cc-tabs > button[aria-selected="true"] { color: var(--ink); font-weight: 600; box-shadow: inset 0 -2px 0 var(--ink); }
 .cc-dock { position: fixed; inset: auto 0 0; z-index: 30; background: var(--paper); border-top: 1px solid var(--line-strong); border-bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
-.cc-dock > button { min-height: 56px; font-size: 12px; }
+.cc-dock > button { flex: 1 1 auto; min-height: 56px; font-size: 12px; }
 .cc-dock > button[aria-selected="true"] { box-shadow: inset 0 2px 0 var(--ink); }
 
 .cc-body { flex: 1; }
@@ -75,6 +75,9 @@
 .cc-agents > li { display: grid; grid-template-columns: 1fr auto; align-items: baseline; column-gap: 12px; padding: 8px 16px; border-bottom: 1px solid var(--line); background: var(--paper); }
 .cc-foot { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 .cc-decide { position: sticky; bottom: calc(56px + env(safe-area-inset-bottom)); background: var(--paper); border-top: 1px solid var(--line-strong); }
+
+/* Ya decidido no estorba: en el celular baja con lo demás en vez de tapar el caso. */
+.cc-decide[data-done] { position: static; }
 
 /* El control real va encima de las barras: solo se dibuja su cursor. */
 .cc-range { appearance: none; background: transparent; margin: 0; }
@@ -89,7 +92,7 @@
   .cc kbd { display: inline-block; }
   .cc-btn, .cc-pair > button { min-height: 32px; }
   .cc-field { min-height: 32px; font-size: 14px; }
-  .cc-body { display: grid; min-height: 0; grid-template: auto minmax(0, 1fr) / minmax(456px, 32fr) minmax(420px, 40fr) minmax(376px, 28fr); }
+  .cc-body { display: grid; min-height: 0; grid-template: auto minmax(0, 1fr) / minmax(464px, 32fr) minmax(420px, 40fr) minmax(376px, 28fr); }
   .cc-agents, .cc-agents[data-hide] { order: -1; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-bottom: 1px solid var(--line-strong); }
   .cc-agents > li { border-bottom: 0; border-right: 1px solid var(--line); }
   .cc-agents > li:last-child { border-right: 0; background: var(--surface); }
@@ -98,14 +101,14 @@
   .cc-zone:last-child { border-right: 0; }
   .cc-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
   .cc-loom-box { flex: 1; height: auto; min-height: 0; }
-  .cc-ev, .cc-head { display: grid; grid-template-columns: 62px 42px minmax(0, 1fr) 98px 58px; column-gap: 8px; min-height: 32px; align-items: center; padding: 0 16px; }
+  .cc-ev, .cc-head { display: grid; grid-template-columns: 62px 47px minmax(0, 1fr) 98px 58px; column-gap: 8px; min-height: 32px; align-items: center; padding: 0 16px; }
   .cc-ev > [data-hub], .cc-ev > [data-hub]:not(:has([data-known])) { display: block; grid-area: auto; padding: 0; min-width: 0; }
   .cc-ev > [data-result] { grid-area: auto; }
   .cc-ev > [data-result] > button { min-height: 24px; margin: 0; }
   .cc-head { position: static; width: auto; height: auto; clip-path: none; }
   .cc-head > :last-child { text-align: right; }
   .cc-foot { padding-bottom: 6px; }
-  .cc-decide { bottom: 0; }
+  .cc-decide, .cc-decide[data-done] { position: sticky; bottom: 0; }
 }
 @media (forced-colors: active) { .cc-tabs > button[aria-selected="true"], .cc-pair > button[aria-checked="true"] { outline: 2px solid Highlight; outline-offset: -2px; } .cc-mark, .cc-id[data-known] { forced-color-adjust: none; } }
 }
