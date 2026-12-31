@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { HOW } from "@/lib/how-i18n";
-import { DICT, money, type Lang } from "@/lib/i18n";
+import { CENTRO_PATH, DICT, money, type Lang } from "@/lib/i18n";
 import type { FieldData } from "./field-data";
 import { MagneticLink } from "./motion/magnetic-link";
 import { useReduced } from "./motion/use-reduced";
@@ -203,7 +203,7 @@ export function HeroField({ lang, field, stats }: { lang: Lang; field: FieldData
             </h1>
             <p className="lead sube mt-5 max-w-[38ch] text-ink! lg:max-w-[34ch] [--i:1] lg:mt-7">{t.lead}</p>
             <div className="sube mt-7 flex flex-wrap gap-3 [--i:2] lg:mt-9">
-              <MagneticLink href="#repeticion" wrapClassName="max-sm:flex-1" className={`${buttonClass("primary")} max-sm:px-3`}>
+              <MagneticLink href={CENTRO_PATH[lang]} wrapClassName="max-sm:flex-1" className={`${buttonClass("primary")} max-sm:px-3`}>
                 {t.cta}
               </MagneticLink>
               <a href="#intenta" className={`${buttonClass("secondary")} max-sm:flex-1 max-sm:px-3`}>

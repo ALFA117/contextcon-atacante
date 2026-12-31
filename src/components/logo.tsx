@@ -22,7 +22,7 @@ export function wordSvg() {
 }
 
 /** El mono con los colores del modo. */
-function Mark({ className }: { className: string }) {
+export function Mark({ className }: { className: string }) {
   return (
     <svg viewBox="0 0 128 128" className={className} aria-hidden>
       {MARK_FULL.map(([d, ink], i) => (

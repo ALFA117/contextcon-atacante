@@ -144,21 +144,21 @@ describe("preguntarle a la memoria", () => {
   });
 });
 
-describe("la red", () => {
-  it("cada punto queda en su lugar, dentro del círculo y sin repetir hueco", async () => {
+describe("el telar", () => {
+  it("cada punto conserva su lugar y no hay dos en el mismo", async () => {
     const s = open();
     const first = new Map<string, string>();
     while (!s.done) {
       await s.next();
       for (const n of s.web.nodes) {
-        const where = `${n.x},${n.y}`;
+        const where = `${n.kind} ${n.y}`;
         expect(first.get(n.id) ?? where).toBe(where);
         first.set(n.id, where);
-        expect(Math.hypot(n.x, n.y)).toBeLessThanOrEqual(1);
       }
     }
-    const hubs = s.web.nodes.filter((n) => n.kind !== "user").map((n) => `${n.x},${n.y}`);
-    expect(new Set(hubs).size).toBe(hubs.length);
+    const places = s.web.nodes.map((n) => `${n.kind} ${n.y}`);
+    expect(new Set(places).size).toBe(places.length);
+    expect(s.web.hidden).toBe(0);
     const farm = s.web.nodes.find((n) => n.id === `device:${ds.attacks.find((a) => a.kind === "device_farm")!.devices[0]}`)!;
     expect(farm.state).toBe("caught");
     expect(s.web.edges.filter((e) => e.hub === farm.id && e.lit).length).toBeGreaterThanOrEqual(3);

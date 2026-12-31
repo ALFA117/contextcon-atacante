@@ -1,16 +1,16 @@
 import type { StreamStep } from "../agents/pipeline";
 import type { Decision, Signal } from "../agents/types";
 
-// La red del centro de control: quién quedó unido con quién por lo que los agentes escribieron. Solo la forma y el lugar de
-// cada punto; el dibujo está en components/centro/. Los puntos no se mueven una vez puestos: así se puede seguir con la vista.
+// El telar del centro de control: las cuentas en una columna al centro, las redes a la izquierda y los aparatos a la derecha.
+// Un hilo aparece cuando un agente escribe una señal que une una cuenta con uno de ellos. Cada punto conserva su lugar desde
+// que aparece, para que se pueda seguir con la vista. Aquí van la forma y las posiciones; el dibujo está en components/centro/.
 
 export type NodeKind = "user" | "device" | "net";
 export type NodeState = "quiet" | "seen" | "alert" | "caught" | "released";
 export interface WebNode {
   id: string; // «user:u034», «device:dev-07d33f», «subnet:185.220.101»
   kind: NodeKind;
-  x: number; // de -1 a 1, con el centro en 0
-  y: number;
+  y: number; // de 0 (arriba) a 1 (abajo), dentro de su columna
   state: NodeState;
   users: number; // cuentas que toca (aparatos y redes)
 }
@@ -24,66 +24,61 @@ export interface WebEdge {
 export interface Web {
   nodes: WebNode[];
   edges: WebEdge[];
-  hidden: number; // cuentas o puntos que ya no cupieron
+  rows: number; // renglones de la columna de cuentas
+  hidden: number; // puntos que ya no cupieron
 }
 
-const RING = 60; // cuentas en el aro de afuera
-const SLOTS = [0.4, 0.63].flatMap((r, ring) => {
-  const n = ring ? 30 : 18;
-  return Array.from({ length: n }, (_, i) => ({ r, a: ((i + (ring ? 0.5 : 0)) / n) * Math.PI * 2 }));
-});
-const at = (r: number, a: number) => ({ x: Math.cos(a) * r, y: Math.sin(a) * r });
-const turn = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+const ROWS = 60; // cuentas a la vista como máximo
+const SLOTS = 22; // aparatos o redes por lado: caben con su nombre escrito
 
 export const netOf = (ip: string) => ip.split(".").slice(0, 3).join(".");
 
-/** Qué señales dibujan un punto. Un cambio de correo o un retiro dicen algo de la cuenta, no de un aparato o una red. */
+/** Qué señales tejen un hilo. Un cambio de correo o un retiro dicen algo de la cuenta, no de un aparato o una red. */
 const DEVICE = new Set<Signal["kind"]>(["new_device", "device_shared"]);
 const NET = new Set<Signal["kind"]>(["ip_bruteforce", "ip_known_bad", "foreign_fail", "foreign_login", "impossible_travel"]);
 /** Razones que salen de la historia de muchas cuentas: prenden todos los hilos de ese aparato o esa red. */
 const WHOLE_HUB = { device_farm: "device", device_shared: "device", slow_campaign: "net", ip_bruteforce: "net" } as const;
 
 export class WebBuilder {
-  private nodes = new Map<string, WebNode & { angle: number; slot: number }>();
+  private nodes = new Map<string, WebNode>();
   private edges = new Map<string, WebEdge>();
-  private taken = new Set<number>();
+  private taken = { device: new Set<number>(), net: new Set<number>() };
   private hidden = new Set<string>();
-  private readonly ring: number;
+  private readonly rows: number;
+  private placed = 0;
 
   constructor(users: string[]) {
-    this.ring = Math.min(Math.max(users.length, 12), RING);
-    if (users.length <= RING) for (const u of users) this.user(u);
+    this.rows = Math.min(Math.max(users.length, 12), ROWS);
+    // Si caben todas, están desde el principio en orden; si no, cada una toma su renglón cuando deja su primera señal.
+    if (users.length <= ROWS) for (const u of users) this.user(u);
   }
 
-  private user(id: string): (WebNode & { angle: number }) | null {
+  private user(id: string): WebNode | null {
     const key = `user:${id}`;
     const old = this.nodes.get(key);
     if (old) return old;
-    const i = [...this.nodes.values()].filter((n) => n.kind === "user").length;
-    if (i >= this.ring) {
+    if (this.placed >= this.rows) {
       this.hidden.add(key);
       return null;
     }
-    const angle = (i / this.ring) * Math.PI * 2 - Math.PI / 2;
-    const node = { id: key, kind: "user" as const, ...at(0.93, angle), angle, slot: -1, state: "quiet" as const, users: 1 };
+    const node: WebNode = { id: key, kind: "user", y: (this.placed++ + 0.5) / this.rows, state: "quiet", users: 1 };
     this.nodes.set(key, node);
     return node;
   }
 
-  /** El hueco libre más cercano a la primera cuenta que lo usó. */
-  private hub(id: string, kind: "device" | "net", angle: number) {
+  /** El lugar libre más cercano a la altura de la primera cuenta que lo usó. */
+  private hub(id: string, kind: "device" | "net", y: number): WebNode | null {
     const old = this.nodes.get(id);
     if (old) return old;
-    let best = -1;
-    SLOTS.forEach((s, i) => {
-      if (!this.taken.has(i) && (best < 0 || turn(s.a, angle) + s.r * 0.2 < turn(SLOTS[best].a, angle) + SLOTS[best].r * 0.2)) best = i;
-    });
-    if (best < 0) {
+    const free = Array.from({ length: SLOTS }, (_, i) => i).filter((i) => !this.taken[kind].has(i));
+    if (!free.length) {
       this.hidden.add(id);
       return null;
     }
-    this.taken.add(best);
-    const node = { id, kind, ...at(SLOTS[best].r, SLOTS[best].a), angle: SLOTS[best].a, slot: best, state: "seen" as const, users: 0 };
+    const at = (i: number) => (i + 0.5) / SLOTS;
+    const slot = free.reduce((best, i) => (Math.abs(at(i) - y) < Math.abs(at(best) - y) ? i : best));
+    this.taken[kind].add(slot);
+    const node: WebNode = { id, kind, y: at(slot), state: "seen", users: 0 };
     this.nodes.set(id, node);
     return node;
   }
@@ -95,14 +90,16 @@ export class WebBuilder {
     if (u?.state === "quiet" && signals.length) u.state = "seen";
     for (const s of signals) {
       const kind = DEVICE.has(s.kind) ? "device" : NET.has(s.kind) ? "net" : null;
-      if (kind && u) this.join(u.id, kind === "device" ? `device:${e.deviceId}` : `subnet:${netOf(e.ip)}`, kind, u.angle, s.seq);
+      // Entrar desde otro país no une a nadie por sí solo (un cliente de viaje estrena red en cada acceso): solo si esa red ya estaba.
+      if (s.kind === "foreign_login" && !this.nodes.has(`subnet:${netOf(e.ip)}`)) continue;
+      if (kind && u) this.join(u.id, kind === "device" ? `device:${e.deviceId}` : `subnet:${netOf(e.ip)}`, kind, u.y, s.seq);
     }
     if (decision && decision.action !== "ALLOW") this.mark(decision, e.deviceId, netOf(e.ip));
     return true;
   }
 
-  private join(user: string, id: string, kind: "device" | "net", angle: number, seq: number) {
-    const hub = this.hub(id, kind, angle);
+  private join(user: string, id: string, kind: "device" | "net", y: number, seq: number) {
+    const hub = this.hub(id, kind, y);
     if (!hub) return;
     const key = `${user}|${id}`;
     if (this.edges.has(key)) return;
@@ -143,8 +140,9 @@ export class WebBuilder {
 
   snapshot(): Web {
     return {
-      nodes: [...this.nodes.values()].map(({ id, kind, x, y, state, users }) => ({ id, kind, x, y, state, users })),
+      nodes: [...this.nodes.values()].map((n) => ({ ...n })),
       edges: [...this.edges.values()].map((e) => ({ ...e })),
+      rows: this.rows,
       hidden: this.hidden.size,
     };
   }

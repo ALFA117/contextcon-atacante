@@ -3,6 +3,8 @@ import type { AgentName, Reason } from "./agents/types";
 import type { AttackKind, EventType } from "./data/types";
 
 export type Lang = "es" | "en";
+/** El centro de control. Va aquí y no con sus textos para que la portada no los cargue. */
+export const CENTRO_PATH: Record<Lang, string> = { es: "/centro", en: "/en/control-center" };
 
 const es = {
   locale: "es-MX",
@@ -14,7 +16,7 @@ const es = {
     h1: ["Agentes antifraude\nque ", "recuerdan", "\nal\u00a0atacante."],
     lead: "El ladrón prueba despacio, en muchas cuentas y con pasos que parecen normales. Cuatro agentes comparten una memoria en Meko y lo frenan a tiempo.",
     facts: "3 días simulados, 50 cuentas y 5 ataques escondidos. Meko, de Yugabyte, es una plataforma de memoria y contexto para agentes de IA.",
-    cta: "Ver la repetición",
+    cta: "Centro de control",
     cta2: "Intenta robar",
     result: (n: number, of: number, falseAlerts?: number) => `MXN robados. ${n} de ${of} ataques detenidos${falseAlerts ? `, con ${falseAlerts} ${falseAlerts === 1 ? "alerta falsa" : "alertas falsas"}` : ""}.`,
     switch: "Qué sistema dibuja la gráfica",
@@ -291,7 +293,7 @@ const en: Dict = {
     h1: ["Fraud-detection agents that ", "remember", " the\u00a0attacker."],
     lead: "The thief moves slowly, across many accounts, with steps that look normal. Four agents share one memory in Meko and stop it in time.",
     facts: "3 simulated days, 50 accounts and 5 hidden attacks. Meko, by Yugabyte, is a memory and context platform for AI agents.",
-    cta: "Watch the replay",
+    cta: "Control center",
     cta2: "Rob the bank",
     // Junto a la cifra: un jurado de EE. UU. leería «$84,500» como dólares (la nota de pesos queda bajo el pliegue en celular).
     result: (n, of, falseAlerts) => `MXN stolen. ${n} of ${of} attacks stopped${falseAlerts ? `, with ${falseAlerts} false ${falseAlerts === 1 ? "alert" : "alerts"}` : ""}.`,

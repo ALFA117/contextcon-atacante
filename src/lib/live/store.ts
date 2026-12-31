@@ -22,16 +22,22 @@ export interface AgentView {
   last: Signal | null;
   active: boolean; // habló en el evento que está en pantalla
 }
+/** Un evento que dejó algo, o varios seguidos sin novedad. */
+export interface FeedRow {
+  step: StreamStep; // el primero del grupo
+  quiet: number; // 0: el evento habla por sí mismo
+}
 export interface Snapshot {
   status: Status;
   speed: Speed;
   source: Source;
   labeled: boolean;
+  events: AuthEvent[]; // todos, también los que faltan
   pos: number;
-  total: number;
   now: StreamStep | null; // el evento en pantalla
   focus: StreamStep | null; // el último que dejó algo que contar
   recent: StreamStep[]; // el más nuevo primero
+  feed: FeedRow[]; // lo mismo, con lo que no dice nada junto en un renglón
   agents: AgentView[];
   web: Web;
   cases: Case[]; // el más nuevo primero
@@ -45,6 +51,7 @@ export interface Snapshot {
 
 const WATCHERS: AgentName[] = ["vigilante-login", "vigilante-dispositivos", "vigilante-comportamiento"];
 const TICK = 50;
+const ROWS = 60; // renglones de la tabla de eventos
 const PACE = { normal: { batch: 4, signal: 700, visitor: 1100, case: 2200 }, fast: { batch: 24, signal: 60, visitor: 260, case: 500 } } satisfies Record<Speed, Record<string, number>>;
 const WEEK = 7 * 24 * 3600_000;
 
@@ -94,10 +101,11 @@ export class LiveStore {
       source: this.source,
       labeled: s.labeled,
       pos: s.pos,
-      total: s.events.length,
+      events: s.events,
       now,
       focus: this.focus,
-      recent: s.steps.slice(-40).reverse(),
+      recent: s.steps.slice(-ROWS).reverse(),
+      feed: this.feed(),
       agents: [
         ...WATCHERS.map((name) => ({ name, ...s.agent(name), active: talking.has(name) })),
         { name: "investigador", wrote: s.cases.length, last: null, active: !!now && decided?.seq === now.event.seq },
@@ -111,6 +119,22 @@ export class LiveStore {
       visitor: s.visitors.length ? { ...s.visitors.at(-1)!, moves: s.visitors.at(-1)!.moves.map((m) => ({ ...m })) } : null,
       back: this.back,
     };
+  }
+
+  private feed(): FeedRow[] {
+    const rows: FeedRow[] = [];
+    const { steps } = this.session;
+    for (let i = steps.length - 1; i >= 0; i--) {
+      const step = steps[i];
+      const last = rows.at(-1);
+      if (speaks(step) || isVisitor(step.event)) {
+        if (rows.length === ROWS) break;
+        rows.push({ step, quiet: 0 });
+      } else if (last?.quiet) rows[rows.length - 1] = { step, quiet: last.quiet + 1 };
+      else if (rows.length === ROWS) break;
+      else rows.push({ step, quiet: 1 });
+    }
+    return rows;
   }
 
   private emit() {
@@ -206,6 +230,19 @@ export class LiveStore {
       if (this.session.done) await this.finish();
       else this.status = "paused";
       this.emit();
+    });
+  };
+
+  /** Adelanta hasta una hora. Hacia atrás no: los agentes ya decidieron. */
+  goTo = (ms: number) => {
+    const playing = this.status === "playing";
+    this.pause();
+    return this.run(async () => {
+      while (!this.session.done && Date.parse(this.session.events[this.session.pos].ts) < ms) await this.advance();
+      if (this.session.done) await this.finish();
+      else this.status = playing ? "playing" : "paused";
+      this.emit();
+      if (this.status === "playing") this.schedule(300);
     });
   };
 
