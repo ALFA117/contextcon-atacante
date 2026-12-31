@@ -3,7 +3,7 @@
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
 import { money } from "@/lib/format";
-import type { VisitorAttack } from "@/lib/live/session";
+import type { Outcome, VisitorAttack } from "@/lib/live/session";
 import { TRY } from "@/lib/try-i18n";
 import { addMove, canAdd, CUSTOMERS, MAX_MOVES, MOVE_KINDS, PLAN_IDS, PLANS, removeMove, WAITS, type Attack as Plan, type Origin, type PlanId } from "@/lib/try-plans";
 import type { EventType } from "@/lib/data/types";
@@ -24,10 +24,10 @@ export function Attack() {
 
   const launch = async () => {
     setBusy(true);
-    const skipped = await store.attack(a);
+    const r = await store.attack(a);
     setBusy(false);
-    setNote(skipped === null ? t.attack.none : skipped ? t.attack.skipped(skipped) : null);
-    if (skipped !== null) setBuilding(false);
+    setNote("need" in r ? t.attack.none(r.need, r.have, snap.source === "file") : r.skipped ? t.attack.skipped(r.skipped) : null);
+    if ("skipped" in r) setBuilding(false);
   };
 
   if (snap.visitor && !building) return <Result v={snap.visitor} note={note} onAgain={() => (setBuilding(true), setNote(null))} />;
@@ -35,7 +35,10 @@ export function Attack() {
   const order = [...new Set(a.moves.map((m) => m.who))];
   return (
     <div className="cc-scroll px-4 pt-3">
-      <h2>{t.attack.title}</h2>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2>{t.attack.title}</h2>
+        {snap.visitor && <button type="button" className="cursor-pointer font-semibold underline underline-offset-2 max-xl:min-h-11" onClick={() => (setBuilding(false), setNote(null))}>{t.attack.mine}</button>}
+      </div>
       <p className="mt-1">{t.attack.lead}</p>
 
       <div role="radiogroup" aria-label={y.plans.label} onKeyDown={arrowRadio} className="mt-3 border-t border-line-strong">
@@ -110,27 +113,33 @@ function Pair<T extends string | number>({ label, value, options, onChange }: { 
 }
 
 function Result({ v, note, onAgain }: { v: VisitorAttack; note: string | null; onAgain: () => void }) {
-  const { t, lang } = useCentro();
+  const { t, lang, store } = useCentro();
   const did = TRY[lang].moves.did;
   const done = v.moves.every((m) => m.shared !== null);
   const stop = v.moves.findIndex((m) => m.shared === "block" || m.shared === "prevented");
-  const took = (side: "shared" | "alone") => money(v.moves.reduce((sum, m) => sum + (m[side] === "pass" || m[side] === "alert" ? m.amount : 0), 0));
-  const cell = (o: (typeof v.moves)[number]["shared"]) =>
-    o === null ? <span className="dim">{t.attack.waiting}</span> : <span className={o === "block" || o === "prevented" ? "font-semibold text-bad" : o === "alert" ? "font-semibold text-warn" : ""}>{t.attack.outcome[o]}</span>;
+  const passed = (o: Outcome | null) => o === "pass" || o === "alert";
+  const took = (side: "shared" | "alone") => v.moves.reduce((sum, m) => sum + (passed(m[side]) ? m.amount : 0), 0);
+  const inside = v.moves.some((m) => m.type !== "login_fail" && passed(m.shared));
+  const cell = (m: (typeof v.moves)[number], o: Outcome | null) =>
+    m.type === "login_fail" && passed(o) ? <span>{t.attack.outcome[o === "alert" ? "warned" : "failed"]}</span> : o === null ? <span className="dim">{t.attack.waiting}</span> : <span className={o === "block" || o === "prevented" ? "font-semibold text-bad" : o === "alert" ? "font-semibold text-warn" : ""}>{t.attack.outcome[o]}</span>;
   return (
     <div className="cc-scroll px-4 pb-5 pt-3">
       <h2>{t.attack.title}</h2>
       <div role="status" className="mt-1">
         {done ? (
           <>
-            <p className="big">{stop >= 0 ? t.attack.caught(stop + 1) : t.attack.free}</p>
-            <p>{t.attack.took(took("shared"), took("alone"))}</p>
+            <p className="big">{stop >= 0 ? t.attack.caught(stop + 1) : took("shared") ? t.attack.free : inside ? t.attack.empty : t.attack.outside}</p>
+            {(took("shared") > 0 || took("alone") > 0) && <p>{t.attack.took(money(took("shared")), money(took("alone")))}</p>}
           </>
         ) : (
-          <p>{t.attack.going}</p>
+          <>
+            {stop >= 0 && <p className="big">{t.attack.caught(stop + 1)}</p>}
+            <p>{t.attack.going}</p>
+          </>
         )}
         {note && <p className="dim mt-1">{note}</p>}
       </div>
+      {!done && <button type="button" className="cc-btn mt-2.5" onClick={() => void store.skipAttack()}>{t.attack.skip}</button>}
       <table className="mt-3 w-full border-collapse text-left">
         <caption className="sr-only">{t.attack.steps}</caption>
         <thead>
@@ -144,8 +153,8 @@ function Result({ v, note, onAgain }: { v: VisitorAttack; note: string | null; o
           {v.moves.map((m, i) => (
             <tr key={m.eventId} className="border-b border-line align-top">
               <td className="py-1.5 pr-3">{i + 1}. {did[KIND[m.type]](m.userId, money(m.amount))}</td>
-              <td className="mini py-1.5 pr-3">{cell(m.shared)}</td>
-              <td className="mini py-1.5">{cell(m.alone)}</td>
+              <td className="mini py-1.5 pr-3">{cell(m, m.shared)}</td>
+              <td className="mini py-1.5">{cell(m, m.alone)}</td>
             </tr>
           ))}
         </tbody>

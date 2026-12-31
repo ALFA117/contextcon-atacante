@@ -107,7 +107,8 @@ export class WebBuilder {
     hub.users++;
   }
 
-  private mark(d: Decision, deviceId: string, net: string) {
+  /** Lo que usó una decisión: prende sus hilos y señala la cuenta, el aparato o la red. */
+  mark(d: Decision, deviceId: string, net: string) {
     const user = `user:${d.userId}`;
     const hubs = { device: `device:${deviceId}`, net: `subnet:${net}` };
     const caught = d.action === "BLOCK";
@@ -132,6 +133,9 @@ export class WebBuilder {
   set(id: string, state: NodeState) {
     const n = this.nodes.get(id);
     if (n) n.state = state;
+  }
+  state(id: string): NodeState | undefined {
+    return this.nodes.get(id)?.state;
   }
   /** Una cuenta o un punto con menos de lo que tenía: apaga los hilos que ya no sostienen nada. */
   dim(user: string) {

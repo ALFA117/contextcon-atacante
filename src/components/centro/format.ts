@@ -1,4 +1,6 @@
 import type { Lang } from "@/lib/i18n";
+import type { Case } from "@/lib/live/session";
+import { netOf } from "@/lib/live/web";
 
 // Las horas van en la Ciudad de México, como en el resto del sitio: ahí viven los clientes de la corrida.
 const TZ = "America/Mexico_City";
@@ -33,4 +35,13 @@ export const span = (lang: Lang, ms: number) => {
 export const plain = (entity: string) => {
   const id = entity.slice(entity.indexOf(":") + 1);
   return entity.startsWith("subnet:") ? `${id}.*` : id;
+};
+
+/** El aparato o la red que juntó a varias cuentas en un caso; null si el caso solo habla de la cuenta. */
+export const hubOf = ({ event: e, decision: d }: Case): string | null => {
+  const has = (...k: string[]) => d.reasons.some((r) => k.includes(r.kind));
+  if (has("device_farm", "device_shared")) return `device:${e.deviceId}`;
+  if (has("slow_campaign", "ip_bruteforce", "ip_known_bad")) return `subnet:${netOf(e.ip)}`;
+  const known = d.reasons.find((r) => r.kind === "known_pattern")?.entity;
+  return known?.replace(/^ip:(.*)\.\d+$/, "subnet:$1") ?? null;
 };

@@ -18,11 +18,14 @@ export function CentroPage({ lang }: { lang: Lang }) {
         <header className="flex min-h-12 items-center gap-3 border-b border-line-strong px-4">
           <Link href={DICT[lang].home} aria-label={`Mou Memory. ${t.home}`} className="flex min-h-11 items-center">
             <Mark className="size-7" />
+            <span className="ml-2 text-[14px] font-semibold max-[359px]:hidden">Mou Memory</span>
           </Link>
-          <h1 className="">{t.title}</h1>
-          <Link href={DICT[lang].home} className="dim ml-auto flex min-h-11 items-center hover:text-ink max-sm:hidden">{t.home}</Link>
-          <a href={CENTRO[other].path} hrefLang={other} lang={other} className="dim ml-auto flex min-h-11 items-center pl-4 hover:text-ink sm:ml-0">{DICT[lang].other.long}</a>
+          <h1 className="border-l border-line-strong pl-3">{t.title}</h1>
+          <p className="cc-lead dim ml-2 max-xl:hidden">{t.lead}</p>
+          <Link href={DICT[lang].home} className="dim ml-auto flex min-h-11 shrink-0 items-center hover:text-ink max-md:hidden">{t.home}</Link>
+          <a href={CENTRO[other].path} hrefLang={other} lang={other} className="dim ml-auto flex min-h-11 items-center pl-1 hover:text-ink sm:pl-4 md:ml-0">{DICT[lang].other.long}</a>
         </header>
+        <p className="cc-lead mini border-b border-line-strong px-4 py-2 xl:hidden">{t.lead}</p>
         <noscript><p className="p-4">{t.noJs}</p></noscript>
         <ConsoleLoader lang={lang} />
       </main>

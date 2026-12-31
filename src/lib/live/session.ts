@@ -20,6 +20,10 @@ export interface Case {
   status: CaseStatus;
   learned: Pattern[]; // lo que quedó guardado para la próxima vez
   setAside: number; // señales que dejaron de contar al liberar
+  /** Al liberar: otro caso que todavía sostiene el mismo bloqueo. */
+  heldBy: number | null;
+  /** Qué habría pasado con este mismo evento si los agentes no compartieran memoria. */
+  alone: { outcome: Outcome; score: number };
   /** ¿Era del atacante? Null si los datos no traen la respuesta. Se enseña solo después de decidir. */
   truth: boolean | null;
 }
@@ -65,6 +69,7 @@ export class LiveSession {
   web: Web;
 
   private patterns: Pattern[];
+  private confirmed: number[] = []; // casos confirmados, en el orden en que se decidieron
   private readonly shared;
   private readonly alone;
   private readonly builder: WebBuilder;
@@ -96,6 +101,10 @@ export class LiveSession {
   get signals(): readonly Signal[] {
     return this.shared.signals;
   }
+  /** Patrones que ya venían de semanas anteriores. */
+  get remembered(): readonly Pattern[] {
+    return this.input.patterns ?? [];
+  }
   get known(): readonly Pattern[] {
     return this.patterns;
   }
@@ -107,7 +116,8 @@ export class LiveSession {
     const e = this.events[this.pos];
     if (!e) return null;
     const step = await this.shared.step(e);
-    const alone = outcomeOf(await this.alone.step(e));
+    const solo = await this.alone.step(e);
+    const alone = outcomeOf(solo);
     const mine = outcomeOf(step);
     this.steps.push(step);
     if (e.type === "login_ok" && mine !== "block" && mine !== "prevented") this.logins.set(e.userId, { n: (this.logins.get(e.userId)?.n ?? 0) + 1, last: e });
@@ -122,7 +132,7 @@ export class LiveSession {
           m.alone = alone;
         }
     if (step.decision && step.decision.action !== "ALLOW")
-      this.cases.push({ seq: e.seq, event: e, decision: step.decision, status: "open", learned: [], setAside: 0, truth: this.labeled ? e.attackId !== null : null });
+      this.cases.push({ seq: e.seq, event: e, decision: step.decision, status: "open", learned: [], setAside: 0, heldBy: null, alone: { outcome: alone, score: solo.decision?.score ?? 0 }, truth: this.labeled ? e.attackId !== null : null });
     if (this.builder.add(step)) this.web = this.builder.snapshot();
     return step;
   }
@@ -134,6 +144,19 @@ export class LiveSession {
       .filter(([u, l]) => l.n >= HISTORY_LOGINS && !this.shared.frozenAt.has(u) && !this.attacked.has(u))
       .sort(([a], [b]) => Number(suspicious.has(a)) - Number(suspicious.has(b)) || a.localeCompare(b))
       .map(([, l]) => l.last);
+  }
+
+  /** Cuántas cuentas podrían llegar a tener historia con los eventos que faltan. Si no alcanzan, no vale la pena adelantar el reloj. */
+  reachable(): number {
+    const n = new Map([...this.logins].map(([u, l]) => [u, l.n]));
+    for (const e of this.events.slice(this.pos)) if (e.type === "login_ok") n.set(e.userId, (n.get(e.userId) ?? 0) + 1);
+    return [...n].filter(([u, x]) => x >= HISTORY_LOGINS && !this.shared.frozenAt.has(u) && !this.attacked.has(u)).length;
+  }
+
+  /** Lo que logró un ataque de la corrida: cuentas donde pasó algún acceso o retiro, y el dinero que salió. */
+  reached(attackId: string): { accounts: number; stolen: number } {
+    const passed = this.steps.filter((s) => s.event.attackId === attackId && (s.event.type === "login_ok" || s.event.type === "payout") && lost(outcomeOf(s)));
+    return { accounts: new Set(passed.map((s) => s.event.userId)).size, stolen: passed.reduce((sum, s) => sum + (s.event.type === "payout" ? s.event.amount ?? 0 : 0), 0) };
   }
 
   /** ¿Ya hay clientes a quienes atacar? Si no, hay que dejar pasar más eventos antes. */
@@ -169,7 +192,15 @@ export class LiveSession {
   /** Lo que se bloquea en este caso: la cuenta, o el origen si era un intento fallido (ahí la cuenta es la víctima). */
   private hold({ event: e, decision: d }: Case) {
     if (e.type !== "login_fail") return { user: e.userId, sources: [] as string[] };
-    return { user: null, sources: [e.ip, ...(d.reasons.some((r) => r.kind === "slow_campaign" || r.kind === "known_pattern") ? [netOf(e.ip)] : [])] };
+    const net = netOf(e.ip);
+    return { user: null, sources: [e.ip, ...(d.reasons.some((r) => r.kind === "slow_campaign" || (r.kind === "known_pattern" && r.entity === `subnet:${net}`)) ? [net] : [])] };
+  }
+  /** Otro caso que sostiene el mismo bloqueo: uno confirmado, o uno sin revisar que el Investigador ya bloqueó. */
+  private holder(what: string): Case | undefined {
+    return this.cases.find((c) => {
+      const { user, sources } = this.hold(c);
+      return (c.status === "confirmed" || (c.status === "open" && c.decision.action === "BLOCK")) && (user === what || sources.includes(what));
+    });
   }
 
   /** «Sí es fraude»: la cuenta o el origen quedan bloqueados y, si el caso deja un patrón, los agentes lo reconocen desde ya. */
@@ -180,22 +211,20 @@ export class LiveSession {
     const { user, sources } = this.hold(c);
     if (user && !this.shared.frozenAt.has(user)) this.shared.frozenAt.set(user, seq);
     for (const s of sources) if (!this.shared.blockedSources.has(s)) this.shared.blockedSources.set(s, seq);
-    // Las mismas reglas con las que se guardaron los patrones de la semana 1; aquí el bloqueo lo firma el analista.
-    const found = confirmPatterns({ seed: 0, generatedAt: "", users: 0, attacks: [], events: this.events }, { decisions: [{ ...c.decision, action: "BLOCK" }] }, `semana ${this.week}`);
-    const learned = found.filter((p) => !this.patterns.some((x) => x.entity === p.entity));
-    this.patterns = [...this.patterns, ...learned];
-    this.repaint(c, "caught");
-    return this.swap(c, { status: "confirmed", learned, setAside: 0 });
+    this.swap(c, { status: "confirmed", setAside: 0, heldBy: null });
+    this.confirmed.push(seq);
+    this.relearn();
+    this.builder.mark(c.decision, c.event.deviceId, netOf(c.event.ip));
+    this.builder.set(user ? `user:${user}` : `subnet:${netOf(c.event.ip)}`, "caught");
+    this.web = this.builder.snapshot();
+    return this.find(seq);
   }
 
-  /** «Es un cliente»: se quita el bloqueo, se olvida lo aprendido en este caso y sus señales dejan de sumar. Lo nuevo sí cuenta. */
+  /** «Es un cliente»: se quita el bloqueo (si ningún otro caso lo sostiene) y sus señales dejan de sumar. Lo nuevo sí cuenta. */
   release(seq: number): Case {
     const c = this.find(seq);
     if (c.status === "released") return c;
     const { user, sources } = this.hold(c);
-    if (user) this.shared.frozenAt.delete(user);
-    for (const s of sources) this.shared.blockedSources.delete(s);
-    this.patterns = this.patterns.filter((p) => !c.learned.includes(p));
     let setAside = 0;
     for (const s of this.signals) {
       const mine = user ? s.userId === user : s.entities.some((x) => sources.includes(x.slice(x.indexOf(":") + 1)));
@@ -203,17 +232,44 @@ export class LiveSession {
       this.memory.setAside.set(s.id, seq);
       setAside++;
     }
-    this.repaint(c, "released");
-    return this.swap(c, { status: "released", learned: [], setAside });
+    const free = this.swap(c, { status: "released", learned: [], setAside });
+    this.confirmed = this.confirmed.filter((x) => x !== seq);
+    const unblock = (map: Map<string, number>, what: string) => {
+      const other = this.holder(what);
+      if (other) map.set(what, other.seq);
+      else map.delete(what);
+      return other?.seq ?? null;
+    };
+    const heldBy = user ? unblock(this.shared.frozenAt, user) : sources.map((s) => unblock(this.shared.blockedSources, s))[0];
+    this.relearn();
+    if (user) {
+      if (heldBy === null) this.builder.set(`user:${user}`, "released");
+      this.builder.dim(`user:${user}`);
+    }
+    // El aparato y la red también dejan de estar señalados, si ya no les queda ningún caso en pie.
+    for (const [id, touches] of [
+      [`device:${c.event.deviceId}`, (x: AuthEvent) => x.deviceId === c.event.deviceId],
+      [`subnet:${netOf(c.event.ip)}`, (x: AuthEvent) => netOf(x.ip) === netOf(c.event.ip)],
+    ] as const)
+      if (["caught", "alert"].includes(this.builder.state(id) ?? "") && !this.cases.some((x) => x.status !== "released" && touches(x.event))) this.builder.set(id, "released");
+    this.web = this.builder.snapshot();
+    return this.swap(free, { heldBy });
   }
 
-  private repaint(c: Case, state: "caught" | "released") {
-    const { user } = this.hold(c);
-    if (user) {
-      this.builder.set(`user:${user}`, state);
-      if (state === "released") this.builder.dim(`user:${user}`);
-    } else this.builder.set(`subnet:${netOf(c.event.ip)}`, state);
-    this.web = this.builder.snapshot();
+  /**
+   * Lo aprendido se saca otra vez de todos los casos confirmados: liberar uno no borra lo que otro todavía demuestra.
+   * Son las mismas reglas con las que se guardaron los patrones de la semana 1; aquí el bloqueo lo firma el analista.
+   */
+  private relearn() {
+    const all = [...this.remembered];
+    for (const seq of this.confirmed) {
+      const c = this.find(seq);
+      const found = confirmPatterns({ seed: 0, generatedAt: "", users: 0, attacks: [], events: this.events }, { decisions: [{ ...c.decision, action: "BLOCK" }] }, `semana ${this.week}`);
+      const learned = found.filter((p) => !all.some((x) => x.entity === p.entity));
+      all.push(...learned);
+      this.swap(c, { learned });
+    }
+    this.patterns = all;
   }
 
   /** Estado de una cuenta, un aparato o una conexión para quien pregunta. */

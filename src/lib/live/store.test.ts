@@ -50,8 +50,8 @@ describe("el reloj del centro de control", () => {
   });
 
   it("al atacar desde el principio adelanta el reloj hasta que hay clientes con historia", async () => {
-    const skipped = await store.attack(PLANS.phone);
-    expect(skipped).toBeGreaterThan(0);
+    const r = await store.attack(PLANS.phone);
+    expect("skipped" in r && r.skipped).toBeGreaterThan(0);
     expect(snap().status).toBe("playing");
     await vi.advanceTimersByTimeAsync(200_000);
     expect(snap().visitor?.moves.every((m) => m.shared && m.alone)).toBe(true);
@@ -64,9 +64,63 @@ describe("el reloj del centro de control", () => {
     expect(snap()).toMatchObject({ status: "idle", source: "week2", pos: 0, signals: 0 });
     expect(snap().known.length).toBeGreaterThan(0);
     while (snap().status !== "ended") await store.nextCase();
-    expect(snap().back!.knew.farmAccountsEntered).toBeLessThan(snap().back!.forgot.farmAccountsEntered);
+    expect(snap().back!.knew.accounts).toBeLessThan(snap().back!.forgot.accounts);
     await store.restart();
     expect(snap()).toMatchObject({ status: "idle", source: "run", pos: 0 });
     expect(snap().known).toHaveLength(0);
+  });
+
+  it("abre ya empezada, con un caso, y solo una vez", async () => {
+    await store.begin(false);
+    expect(snap()).toMatchObject({ status: "paused", pos: 340 });
+    expect(snap().cases).toHaveLength(1);
+    await store.begin(true);
+    expect(snap()).toMatchObject({ status: "paused", pos: 340 });
+  });
+
+  it("los retiros y cambios impedidos tienen su renglón, y la tabla cuenta todos los eventos", async () => {
+    while (snap().status !== "ended") await store.nextCase();
+    const { feed } = snap();
+    expect(feed.filter((r) => !r.quiet && r.step.by !== null && r.step.event.type === "payout").length).toBeGreaterThan(3);
+    expect(feed.some((r) => r.stopped > 0)).toBe(true);
+    expect(feed.every((r) => r.stopped <= r.quiet)).toBe(true);
+  });
+
+  it("si la persona libera a la banda, el resumen de la semana 2 no la da por frenada", async () => {
+    while (snap().status !== "ended") await store.nextCase();
+    for (const c of snap().cases) if (c.truth) await store.confirm(c.seq);
+    await store.weekLater();
+    while (snap().status !== "ended") {
+      await store.nextCase();
+      for (const c of snap().cases) if (c.status === "open" && c.event.type !== "login_fail") await store.release(c.seq);
+    }
+    const { knew } = snap().back!;
+    expect(knew.stolen).toBeGreaterThan(0);
+    expect(knew.accounts).toBeGreaterThan(0);
+  });
+
+  it("con un archivo propio, empezar de cero repite ese archivo; el ejemplo se pide aparte", async () => {
+    const events = snap().events.slice(0, 60);
+    await store.load(events, false, "MX");
+    await store.nextCase();
+    const { run } = snap();
+    await store.restart();
+    expect(snap()).toMatchObject({ source: "file", pos: 0, run: run + 1 });
+    expect(snap().events).toHaveLength(60);
+    await store.example();
+    expect(snap()).toMatchObject({ source: "run", pos: 0 });
+  });
+
+  it("un ataque imposible lo dice sin mover el reloj", async () => {
+    await store.load(snap().events.slice(0, 60), false, "MX");
+    await store.stepOnce();
+    expect(await store.attack(PLANS.phone)).toEqual({ need: 4, have: 0 });
+    expect(snap()).toMatchObject({ status: "paused", pos: 1 });
+  });
+
+  it("«ver el resultado» lleva hasta la última jugada", async () => {
+    await store.attack(PLANS.phone);
+    await store.skipAttack();
+    expect(snap().visitor!.moves.every((m) => m.shared && m.alone)).toBe(true);
   });
 });

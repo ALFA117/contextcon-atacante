@@ -13,7 +13,7 @@ async function open(page: Page, path = "/centro") {
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto(path);
-  await expect(btn(page, path === "/centro" ? /^Reproducir/ : /^Play/)).toBeVisible();
+  await expect(btn(page, path === "/centro" ? /^Seguir/ : /^Resume/)).toBeVisible();
   return errors;
 }
 /** Avanza hasta que el caso abierto sea el que se busca. */
@@ -44,14 +44,16 @@ test("la portada lleva al centro de control y de regreso", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Agentes antifraude que recuerdan al atacante.");
 });
 
-test("sin decidir nada da las cifras publicadas y la banda vuelve a entrar igual", async ({ page }) => {
+test("sin decidir nada da las cifras publicadas y la banda vuelve a entrar igual", async ({ page, isMobile }) => {
   const errors = await open(page);
   for (let i = 0; i < 15 && !(await btn(page, "Que vuelva la banda").isVisible()); i++) await btn(page, /^Siguiente caso|^Empezar/).click();
   await expect(page.getByText("1,998 de 1,998")).toBeVisible();
-  const money = page.locator('dl[aria-label="Dinero robado"] dd');
+  const money = page.locator('.cc-money dd');
   await expect(money).toHaveText(["$0", "$84,500"]);
   await expect(page.getByText("no confirmaste ningún patrón")).toBeVisible();
-  await expect(page.locator("li").filter({ hasText: "Por decidir" })).toHaveCount(12);
+  // Lo que se salvó se ve en la tabla.
+  if (!isMobile) await expect(page.getByRole("button", { name: "Impedido: abrir el caso" }).first()).toBeVisible();
+  await expect(page.locator("li").filter({ hasText: /por revisar/ })).toHaveCount(12);
   expect(errors).toEqual([]);
 });
 
@@ -64,6 +66,9 @@ test("confirmar la granja se recuerda en la semana 2", async ({ page }) => {
   await expect(page.getByText("Acertaste:")).toBeVisible();
   for (let i = 0; i < 15 && !(await btn(page, "Que vuelva la banda").isVisible()); i++) await btn(page, /^Siguiente caso/).click();
   await btn(page, "Que vuelva la banda").click();
+  await expect(page.getByText("Una semana después.")).toBeVisible();
+  await expect(page.getByText("Semana 2")).toBeVisible();
+  await until(page, "recordado de la semana 1");
   for (let i = 0; i < 25 && !(await page.getByText("La banda entró a").isVisible()); i++) await btn(page, /^Siguiente caso/).click();
   await expect(page.getByText("La banda entró a 0 cuentas con el mismo aparato. Sin lo que confirmaste habría entrado a 2.")).toBeVisible();
 });
@@ -86,9 +91,9 @@ test("busca un aparato con una pregunta", async ({ page }) => {
   await page.getByLabel("Cuenta, aparato, IP o red").press("Enter");
   await expect(page.getByRole("heading", { name: "Aparato dev-07d33f" })).toBeVisible();
   await expect(page.getByText("3 señales en 4 eventos, a lo largo de 2 h 51 min.").or(page.getByText(/3 señales en \d eventos, a lo largo de 2 h 51 min\./)).first()).toBeVisible();
-  await page.getByLabel("Cuenta, aparato, IP o red").fill("zzz");
+  await page.getByLabel("Cuenta, aparato, IP o red").fill("u999");
   await btn(page, "Buscar").click();
-  await expect(page.getByText("Nadie ha visto «zzz»")).toBeVisible();
+  await expect(page.getByText("Nadie ha visto «u999»")).toBeVisible();
 });
 
 test("tu ataque entra entre los clientes y la memoria lo frena", async ({ page }) => {
@@ -96,13 +101,7 @@ test("tu ataque entra entre los clientes y la memoria lo frena", async ({ page }
   await tab(page, "Atacar").click();
   await btn(page, "Lanzar ataque").click();
   await expect(page.getByText("Tu ataque está en marcha.")).toBeVisible();
-  await btn(page, /^Pausar/).click();
-  // Se adelanta en lugar de esperar al reloj; al detenerse en un caso se vuelve al ataque.
-  for (let i = 0; i < 12; i++) {
-    await btn(page, /^Siguiente caso/).click();
-    await tab(page, "Atacar").click();
-    if (await page.getByText("Te atraparon en la jugada 3.").isVisible()) break;
-  }
+  await btn(page, "Ver el resultado").click();
   await expect(page.getByText("Te atraparon en la jugada 3.")).toBeVisible();
   await expect(page.getByText(/^Te llevaste \$0\./)).toBeVisible();
 });
@@ -117,8 +116,43 @@ test("lee un archivo propio y explica lo que falla", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: "evento 1 del archivo" })).toBeVisible();
   await input.setInputFiles("examples/eventos-ejemplo.json");
   await expect(page.getByText(/^eventos-ejemplo\.json: \d+ eventos/)).toBeVisible();
-  await btn(page, /^Siguiente caso/).click();
-  await expect(btn(page, "Todos los casos").or(btn(page, "Empezar de cero")).first()).toBeVisible();
+  await btn(page, "Correr mis eventos").click();
+  for (let i = 0; i < 9 && !(await page.getByText("Terminó tu archivo.").isVisible()); i++) await btn(page, /^Siguiente caso/).click();
+  await btn(page, "Empezar de cero").click();
+  // Vuelve a empezar su archivo, no el ejemplo.
+  await expect(page.getByText("Tu archivo", { exact: true })).toBeVisible();
+  await tab(page, "Archivo").click();
+  await btn(page, "Volver a la corrida de ejemplo").click();
+  await expect(page.getByText("0 de 1,998")).toBeVisible();
+});
+
+test("una búsqueda sin resultado no deja muerto el panel, y ofrece los que empiezan igual", async ({ page }) => {
+  await open(page);
+  await tab(page, "Buscar").click();
+  const field = page.getByLabel("Cuenta, aparato, IP o red");
+  await field.fill("u03");
+  await field.press("Enter");
+  await expect(page.getByText(/datos empiezan con «u03»/)).toBeVisible();
+  await btn(page, "u034").click();
+  await expect(page.getByRole("heading", { name: /Cuenta u034/ })).toBeVisible();
+  await field.fill("¿quién es el ladrón?");
+  await field.press("Enter");
+  await expect(page.getByText(/^Escribe una cuenta, un aparato o una red, por ejemplo/)).toBeVisible();
+});
+
+test("con teclado, el foco sigue al abrir, decidir y volver", async ({ page, isMobile }) => {
+  test.skip(isMobile, "sin teclado");
+  await open(page);
+  const line = page.getByRole("button", { name: /^u005 Intento bloqueado/ });
+  await line.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#cc-caso")).toBeFocused();
+  await btn(page, /^Sí es fraude/).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#cc-hecho")).toBeFocused();
+  await btn(page, "Todos los casos").focus();
+  await page.keyboard.press("Enter");
+  await expect(line).toBeFocused();
 });
 
 test("los atajos funcionan, no estorban al escribir y se apagan", async ({ page, isMobile }) => {

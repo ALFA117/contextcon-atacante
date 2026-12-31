@@ -4,18 +4,24 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 
 import type { Case } from "@/lib/live/session";
 import { netOf, type WebNode } from "@/lib/live/web";
 import { useCentro } from "./context";
-import { plain, span } from "./format";
+import { hubOf, plain, span } from "./format";
 
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 4)}…${s.slice(-3)}` : s);
 const HALF = 20; // medio ancho de la columna de cuentas
 
 /** Lo que importa ver de un caso: el aparato o la red que juntó a varias cuentas; si no hubo, la cuenta. */
-const focusOf = ({ event: e, decision: d }: Case) => {
-  const has = (...k: string[]) => d.reasons.some((r) => k.includes(r.kind));
-  if (has("device_farm", "device_shared")) return `device:${e.deviceId}`;
-  if (has("slow_campaign", "ip_bruteforce", "ip_known_bad")) return `subnet:${netOf(e.ip)}`;
-  return `user:${e.userId}`;
-};
+const focusOf = (c: Case) => hubOf(c) ?? `user:${c.event.userId}`;
+const PLATE = 13; // alto que ocupa el nombre de una cuenta
+
+/** Las cuentas con nombre a la vista se separan lo justo para que no se encimen; las demás se quedan en su lugar. */
+function spread(ys: [string, number][], h: number) {
+  const out = ys.sort((a, b) => a[1] - b[1]).map(([id, y]) => ({ id, y }));
+  for (let i = 1; i < out.length; i++) out[i].y = Math.max(out[i].y, out[i - 1].y + PLATE);
+  let max = h - 8;
+  for (let i = out.length - 1; i >= 0 && out[i].y > max; i--, max -= PLATE) out[i].y = max;
+  return new Map(out.map((x) => [x.id, x.y]));
+}
+const plated = (n: WebNode, on: boolean) => on || n.state === "caught" || n.state === "alert" || n.state === "released";
 
 /** El telar: redes a la izquierda, cuentas al centro, aparatos a la derecha. Cada punto conserva su lugar. */
 export function Loom() {
@@ -33,7 +39,6 @@ export function Loom() {
 
   const { nodes, edges, hidden } = snap.web;
   const x = { net: Math.max(118, w * 0.2), user: w / 2, device: w - Math.max(104, w * 0.2) };
-  const y = (n: WebNode) => 10 + n.y * (h - 20);
   const at = new Map(nodes.map((n) => [n.id, n]));
   const open = snap.cases.find((c) => c.seq === openCase);
   // Una IP se busca como dato propio, pero en el telar vive dentro de su red.
@@ -41,6 +46,11 @@ export function Loom() {
   const active = [over, chosen, open && focusOf(open)].find((id) => id && at.has(id)) ?? null;
   const mine = active ? edges.filter((e) => e.user === active || e.hub === active) : [];
   const near = new Set(mine.flatMap((e) => [e.user, e.hub]));
+
+  const row = (n: WebNode) => 10 + n.y * (h - 20);
+  const moved = spread(nodes.filter((n) => n.kind === "user" && plated(n, near.has(n.id) || n.id === active)).map((n) => [n.id, row(n)]), h);
+  const y = (n: WebNode) => moved.get(n.id) ?? row(n);
+  const chars = Math.max(10, Math.floor((w - x.device - 16) / 7.25));
 
   const nearest = (e: MouseEvent | PointerEvent) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -81,7 +91,7 @@ export function Loom() {
           <svg
             viewBox={`0 0 ${w} ${h}`}
             role="img"
-            aria-label={t.web.aria(nodes.filter((n) => n.kind === "user").length, nodes.filter((n) => n.kind !== "user").length, nodes.filter((n) => n.state === "caught").length)}
+            aria-label={t.web.aria(nodes.filter((n) => n.kind === "user").length, nodes.filter((n) => n.kind !== "user").length, nodes.filter((n) => n.kind === "user" && n.state === "caught").length, nodes.filter((n) => n.kind !== "user" && n.state === "caught").length)}
             className="absolute inset-0"
             onPointerMove={(e) => e.pointerType === "mouse" && setOver(nearest(e))}
             onPointerLeave={() => setOver(null)}
@@ -95,14 +105,14 @@ export function Loom() {
             })}
             {nodes.map((n) => (
               <g key={n.id} opacity={off(n.id)}>
-                {n.kind === "user" ? <Account n={n} x={x.user} y={y(n)} on={near.has(n.id) || n.id === active} /> : <Hub n={n} x={x[n.kind]} y={y(n)} on={near.has(n.id) || n.id === active} />}
+                {n.kind === "user" ? <Account n={n} x={x.user} y={y(n)} on={near.has(n.id) || n.id === active} /> : <Hub n={n} chars={n.kind === "net" ? 14 : chars} x={x[n.kind]} y={y(n)} on={near.has(n.id) || n.id === active} />}
               </g>
             ))}
           </svg>
         )}
         {!edges.length && <p className="pointer-events-none absolute inset-x-0 top-[38%] mx-auto max-w-[38ch] bg-base px-3 py-2 text-center">{t.web.empty}</p>}
       </div>
-      <p className="min-h-12 border-t border-line px-4 py-2">
+      <p className="min-h-[53px] border-t border-line px-4 py-2">
         {active ? (
           <>
             <b className="font-mono text-[12px] font-semibold">{plain(active)}</b> {hub ? t.web.joins(mine.length, times.length > 1 ? span(lang, Math.max(...times) - Math.min(...times)) : null) : t.web.tied(mine.length)}
@@ -117,7 +127,7 @@ export function Loom() {
 
 function Account({ n, x, y, on }: { n: WebNode; x: number; y: number; on: boolean }) {
   const held = n.state === "caught";
-  if (!on && !held && n.state !== "alert" && n.state !== "released") return <line x1={x - 7} x2={x + 7} y1={y} y2={y} stroke={n.state === "quiet" ? "var(--dot)" : "var(--ink-2)"} strokeWidth={2} />;
+  if (!plated(n, on)) return <line x1={x - 7} x2={x + 7} y1={y} y2={y} stroke={n.state === "quiet" ? "var(--dot)" : "var(--ink-2)"} strokeWidth={2} />;
   return (
     <>
       <rect x={x - HALF + 1} y={y - 6} width={HALF * 2 - 2} height={12} rx={2} fill={held ? "var(--ink)" : "var(--base)"} stroke={n.state === "alert" ? "var(--warn)" : "none"} />
@@ -126,11 +136,12 @@ function Account({ n, x, y, on }: { n: WebNode; x: number; y: number; on: boolea
   );
 }
 
-function Hub({ n, x, y, on }: { n: WebNode; x: number; y: number; on: boolean }) {
+function Hub({ n, x, y, on, chars }: { n: WebNode; chars: number; x: number; y: number; on: boolean }) {
   const left = n.kind === "net";
   const named = on || n.users > 1 || n.state === "caught" || n.state === "alert" || n.state === "released";
   return (
     <>
+      <title>{plain(n.id)}</title>
       {/* La forma también dice el estado: lleno y con aro, bloqueado; hueco, liberado. */}
       {n.state === "caught" ? (
         <circle cx={x} cy={y} r={6.5} fill="var(--bad)" stroke="var(--ink)" strokeWidth={1.5} />
@@ -138,7 +149,7 @@ function Hub({ n, x, y, on }: { n: WebNode; x: number; y: number; on: boolean })
         <circle cx={x} cy={y} r={4} fill={n.state === "released" ? "var(--base)" : n.state === "alert" ? "var(--warn)" : "var(--ink-2)"} stroke="var(--ink-2)" />
       )}
       {named && (
-        <text x={left ? x - 12 : x + 12} y={y + 0.5} textAnchor={left ? "end" : "start"} style={{ fill: "var(--ink)" }}>{cut(plain(n.id), left ? 14 : 12)}</text>
+        <text x={left ? x - 12 : x + 12} y={y + 0.5} textAnchor={left ? "end" : "start"} style={{ fill: "var(--ink)" }}>{cut(plain(n.id), chars)}</text>
       )}
     </>
   );

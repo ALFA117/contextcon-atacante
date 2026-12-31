@@ -28,8 +28,15 @@ const clean = (s: string) => s.normalize("NFC").toLowerCase();
 
 /** Encuentra de qué se habla: vale el dato solo («dev-07d33f») o dentro de una frase («¿qué sabes de la cuenta u034?»). */
 export function findEntity(session: LiveSession, question: string): Entity | null {
+  const { exact, starts } = lookup(session, question);
+  // Un comienzo vale si solo hay uno: con varios se adivinaría.
+  return exact ?? (starts.length === 1 ? starts[0] : null);
+}
+
+/** El dato exacto que trae la pregunta y, si no, todos los que empiezan así. */
+export function lookup(session: LiveSession, question: string): { exact: Entity | null; starts: Entity[] } {
   const q = clean(question).trim().replace(/\.\*/g, "");
-  if (!q) return null;
+  if (!q) return { exact: null, starts: [] };
   const ids = new Map<string, Entity>();
   for (const { event: e } of session.steps) {
     ids.set(e.userId, `user:${e.userId}`);
@@ -45,8 +52,7 @@ export function findEntity(session: LiveSession, question: string): Entity | nul
     if (words.has(k) || (k.includes(" ") && q.includes(k))) exact = entity;
     else if (k.startsWith(q) && q.length >= 3) starts.push(entity);
   }
-  // Un comienzo vale si solo hay uno: con varios se adivinaría.
-  return exact ?? (starts.length === 1 ? starts[0] : null);
+  return { exact, starts: starts.sort() };
 }
 
 export function ask(session: LiveSession, entity: Entity): Answer {

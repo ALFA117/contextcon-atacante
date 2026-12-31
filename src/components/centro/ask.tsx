@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ask, findEntity, mostRemembered } from "@/lib/live/ask";
+import { ask, lookup, mostRemembered } from "@/lib/live/ask";
 import { Digits } from "../ui";
 import { useCentro } from "./context";
 import { Entity } from "./entity";
@@ -13,37 +13,40 @@ export function Ask() {
   const { t, lang, store, pick, look } = useCentro();
   // useCentro redibuja con cada foto nueva: la respuesta crece mientras corren los eventos.
   const [q, setQ] = useState("");
-  const [missed, setMissed] = useState<string | null>(null);
+  const [missed, setMissed] = useState<{ q: string; starts: string[] } | null>(null);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (!q.trim()) return;
-    const found = findEntity(store.session, q);
-    setMissed(found ? null : q.trim());
+    const { exact, starts } = lookup(store.session, q);
+    const found = exact ?? (starts.length === 1 ? starts[0] : null);
+    setMissed(found ? null : { q: q.trim(), starts });
     look(found);
   };
   // El dato elegido puede no haber aparecido todavía (por ejemplo, después de empezar de cero).
-  const a = pick && !missed ? ask(store.session, pick) : null;
+  const a = pick ? ask(store.session, pick) : null;
   const top = mostRemembered(store.session, 6);
+  const example = top[0] ? plain(top[0]) : null;
   return (
     <div className="cc-scroll px-4 pb-5 pt-3">
       <form onSubmit={submit} role="search" aria-label={t.ask.title}>
         <label htmlFor="cc-q" className="text-[14px] font-semibold">{t.ask.label}</label>
         <div className="mt-1.5 flex gap-2">
-          <input id="cc-q" value={q} onChange={(e) => setQ(e.target.value)} aria-describedby="cc-q-hint" autoComplete="off" autoCapitalize="off" spellCheck={false} className="cc-field" />
+          <input id="cc-q" value={q} onChange={(e) => setQ(e.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} className="cc-field" />
           <button type="submit" className="cc-btn" data-main>{t.ask.submit}</button>
         </div>
-        <p id="cc-q-hint" className="mini dim mt-1.5">{t.ask.hint}</p>
+        {top[0] && !pick && <p className="mini dim mt-1.5">{t.ask.try} <Entity id={top[0]} /></p>}
       </form>
 
       <div aria-live="polite">
-        {missed && <p className="mt-4">{t.ask.none(missed)}</p>}
+        {missed && !pick && (missed.starts.length ? <List label={t.ask.many(missed.q, missed.starts.length)} ids={missed.starts.slice(0, 30)} /> : <p className="mt-4">{/\d/.test(missed.q) ? t.ask.none(missed.q) : t.ask.vague(example)}</p>)}
         {a && (
           <section className="mt-4 border-t border-line-strong pt-3" aria-labelledby="cc-a">
             <h2 id="cc-a" className="flex flex-wrap items-baseline gap-x-2 big">
               {t.ask.kind[a.kind]} <span className="font-mono">{plain(a.entity)}</span>
-              {a.held && <span className="text-bad">{t.ask.held}</span>}
+              {a.held && <span className="text-bad">{t.ask.held[a.kind]}</span>}
             </h2>
             <p className="mt-1.5">{a.signals.length ? t.ask.sum(a.signals.length, a.events, a.spanMs ? span(lang, a.spanMs) : null) : a.events ? t.ask.clean(a.events) : t.ask.none(plain(a.entity))}</p>
+            {a.kind !== "user" && a.cases.some((c) => c.decision.action === "BLOCK") && <p>{t.ask.led(a.cases.filter((c) => c.decision.action === "BLOCK").length)}</p>}
             {a.users.length > 0 && <List label={t.ask.users} ids={a.users.map((u) => `user:${u}`)} />}
             {a.hubs.length > 0 && <List label={t.ask.hubs} ids={a.hubs} />}
             {a.signals.length > 0 && (

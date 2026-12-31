@@ -1,11 +1,11 @@
 import type { AgentName, Signal } from "../agents/types";
-import { returnOutcome, weekTwo, type ReturnOutcome } from "../agents/week2";
+import { weekTwo } from "../agents/week2";
 import { generateDataset } from "../data/generator";
 import type { AuthEvent } from "../data/types";
 import type { StreamStep } from "../agents/pipeline";
 import type { Pattern } from "../agents/patterns";
 import type { Attack } from "../try-plans";
-import { VISITOR } from "./attack";
+import { targetsOf, VISITOR } from "./attack";
 import { LiveSession, type Case, type VisitorAttack } from "./session";
 import type { Web } from "./web";
 
@@ -22,15 +22,23 @@ export interface AgentView {
   last: Signal | null;
   active: boolean; // habló en el evento que está en pantalla
 }
+export interface Reached {
+  accounts: number;
+  stolen: number;
+}
+/** Si el ataque no se puede lanzar: cuántas cuentas con historia hacen falta y cuántas hay. */
+export type Launch = { skipped: number } | { need: number; have: number };
 /** Un evento que dejó algo, o varios seguidos sin novedad. */
 export interface FeedRow {
   step: StreamStep; // el primero del grupo
-  quiet: number; // 0: el evento habla por sí mismo
+  quiet: number; // cuántos seguidos sin novedad; 0: el evento habla por sí mismo
+  stopped: number; // de esos seguidos, cuántos no llegaron a pasar por un bloqueo anterior
 }
 export interface Snapshot {
   status: Status;
   speed: Speed;
   source: Source;
+  run: number; // cambia cada vez que se empieza otra corrida: lo elegido en la anterior ya no vale
   labeled: boolean;
   events: AuthEvent[]; // todos, también los que faltan
   pos: number;
@@ -42,26 +50,34 @@ export interface Snapshot {
   web: Web;
   cases: Case[]; // el más nuevo primero
   known: readonly Pattern[];
+  remembered: readonly Pattern[]; // los que ya venían de la semana anterior
   signals: number;
   stolen: number;
   stolenAlone: number;
   visitor: VisitorAttack | null;
-  back: { knew: ReturnOutcome; forgot: ReturnOutcome } | null; // semana 2: qué logró la banda, con y sin lo aprendido
+  back: { knew: Reached; forgot: Reached } | null; // semana 2: qué logró la banda, con y sin lo aprendido
 }
 
 const WATCHERS: AgentName[] = ["vigilante-login", "vigilante-dispositivos", "vigilante-comportamiento"];
 const TICK = 50;
 const ROWS = 60; // renglones de la tabla de eventos
 const PACE = { normal: { batch: 4, signal: 700, visitor: 1100, case: 2200 }, fast: { batch: 24, signal: 60, visitor: 260, case: 500 } } satisfies Record<Speed, Record<string, number>>;
+const OPENING = 340; // la consola abre aquí (lunes por la tarde): ya hay hilos y un caso, y el siguiente llega en segundos
 const WEEK = 7 * 24 * 3600_000;
 
 const isVisitor = (e: AuthEvent) => e.attackId?.startsWith(VISITOR) ?? false;
+const CHANGES = new Set<AuthEvent["type"]>(["payout", "email_change", "password_change", "mfa_change"]);
+/** Un retiro o un cambio que no pasó gracias a un bloqueo anterior: es lo que se salvó, y merece su renglón. */
+const saved = (s: StreamStep) => s.by !== null && CHANGES.has(s.event.type);
+const waiting = (s: LiveSession) => s.visitors.some((v) => v.moves.some((m) => m.shared === null));
 const isCase = (s: StreamStep) => !!s.decision && s.decision.action !== "ALLOW";
 const speaks = (s: StreamStep) => s.signals.length > 0 || isCase(s);
 
 export class LiveStore {
   session: LiveSession;
   private source: Source = "run";
+  private runs = 0;
+  private file: { events: AuthEvent[]; labeled: boolean; homeCountry: string } | null = null;
   private status: Status = "idle";
   private speed: Speed = "normal";
   private focus: StreamStep | null = null;
@@ -99,6 +115,7 @@ export class LiveStore {
       status: this.status,
       speed: this.speed,
       source: this.source,
+      run: this.runs,
       labeled: s.labeled,
       pos: s.pos,
       events: s.events,
@@ -113,6 +130,7 @@ export class LiveStore {
       web: s.web,
       cases: [...s.cases].reverse(),
       known: s.known,
+      remembered: s.remembered,
       signals: s.signals.length,
       stolen: s.stolen,
       stolenAlone: s.stolenAlone,
@@ -127,12 +145,12 @@ export class LiveStore {
     for (let i = steps.length - 1; i >= 0; i--) {
       const step = steps[i];
       const last = rows.at(-1);
-      if (speaks(step) || isVisitor(step.event)) {
+      if (speaks(step) || isVisitor(step.event) || saved(step)) {
         if (rows.length === ROWS) break;
-        rows.push({ step, quiet: 0 });
-      } else if (last?.quiet) rows[rows.length - 1] = { step, quiet: last.quiet + 1 };
+        rows.push({ step, quiet: 0, stopped: 0 });
+      } else if (last?.quiet) rows[rows.length - 1] = { step, quiet: last.quiet + 1, stopped: last.stopped + Number(step.by !== null) };
       else if (rows.length === ROWS) break;
-      else rows.push({ step, quiet: 1 });
+      else rows.push({ step, quiet: 1, stopped: Number(step.by !== null) });
     }
     return rows;
   }
@@ -162,7 +180,8 @@ export class LiveStore {
 
   private async tick() {
     if (this.status !== "playing") return;
-    const pace = PACE[this.speed];
+    // Con un ataque del visitante en camino, lo de los demás pasa rápido: solo sus jugadas se detienen.
+    const pace = waiting(this.session) ? { ...PACE.fast, visitor: PACE[this.speed].visitor } : PACE[this.speed];
     let wait = TICK;
     for (let i = 0; i < pace.batch; i++) {
       const step = await this.advance();
@@ -185,14 +204,24 @@ export class LiveStore {
     const ds = this.weekTwo();
     const forgot = new LiveSession({ events: ds.events, attacks: ds.attacks, labeled: true, week: 2 });
     while (!forgot.done) await forgot.next();
-    const view = (s: LiveSession) => returnOutcome({ ...ds, events: s.events }, { prevented: new Set(s.prevented) });
-    this.back = { knew: view(this.session), forgot: view(forgot) };
+    const farm = ds.attacks.find((a) => a.kind === "device_farm")!.id;
+    this.back = { knew: this.session.reached(farm), forgot: forgot.reached(farm) };
   }
 
   private weekTwo() {
     const ds = weekTwo(this.week1, 7);
     return { ...ds, events: ds.events.map((e) => ({ ...e, ts: new Date(Date.parse(e.ts) + WEEK).toISOString() })) };
   }
+
+  /** Abre una semana ya empezada, para que lo primero que se vea sea trabajo y no una pantalla vacía. */
+  begin = (play: boolean) =>
+    this.run(async () => {
+      if (this.source === "file" || this.status !== "idle" || this.session.pos) return;
+      while (this.session.pos < OPENING) await this.advance();
+      this.status = "paused";
+      this.emit();
+      if (play) this.play();
+    });
 
   play = () => {
     if (this.session.done || this.status === "playing") return;
@@ -249,20 +278,35 @@ export class LiveStore {
   confirm = (seq: number) => this.run(() => (this.session.confirm(seq), this.emit()));
   release = (seq: number) => this.run(() => (this.session.release(seq), this.emit()));
 
-  /** Lanza el ataque; si los clientes todavía no tienen historia, adelanta el reloj lo justo. Devuelve cuántos eventos adelantó, o null si no hay a quién atacar. */
-  attack = (a: Attack): Promise<number | null> => {
+  /** Lanza el ataque; si los clientes todavía no tienen historia, adelanta el reloj lo justo. Si no van a alcanzar, no mueve nada. */
+  attack = (a: Attack): Promise<Launch> => {
     const playing = this.status === "playing";
+    const need = targetsOf(a);
     this.pause();
     return this.run(async () => {
       const from = this.session.pos;
-      while (!this.session.canAttack(a) && !this.session.done) await this.advance();
+      const have = this.session.reachable();
+      const possible = have >= need;
+      while (possible && !this.session.canAttack(a) && !this.session.done) await this.advance();
       const ready = this.session.canAttack(a);
       if (ready) this.session.attack(a);
-      this.status = ready ? "playing" : playing ? "paused" : this.status;
-      if (!ready && this.session.done) await this.finish();
+      if (ready || (playing && !this.session.done)) this.status = "playing";
+      if (!ready && possible && this.session.done) await this.finish();
       this.emit();
-      if (ready) this.schedule(400);
-      return ready ? this.session.pos - from : null;
+      if (this.status === "playing") this.schedule(400);
+      return ready ? { skipped: this.session.pos - from } : { need, have: Math.min(have, need - 1) };
+    });
+  };
+  /** Adelanta hasta la última jugada del visitante. */
+  skipAttack = () => {
+    const playing = this.status === "playing";
+    this.pause();
+    return this.run(async () => {
+      while (!this.session.done && waiting(this.session)) await this.advance();
+      if (this.session.done) await this.finish();
+      else if (playing) this.status = "playing";
+      this.emit();
+      if (this.status === "playing") this.schedule(1500);
     });
   };
 
@@ -274,10 +318,15 @@ export class LiveStore {
       this.focus = null;
       this.back = null;
       this.status = "idle";
+      this.runs++;
       this.emit();
     });
   }
-  restart = () => this.swap("run", () => this.fresh());
+  private reopen = () => this.swap("file", () => new LiveSession({ ...this.file! }));
+  /** Desde el primer evento: el archivo de la persona si es lo que está viendo; si no, la semana 1. */
+  restart = () => (this.source === "file" ? this.reopen() : this.example());
+  /** La corrida de ejemplo, desde el principio. */
+  example = () => this.swap("run", () => this.fresh());
   /** Pasa una semana: otros clientes, memoria limpia y solo lo que el analista confirmó. */
   weekLater = () => {
     const patterns = [...this.session.known];
@@ -286,7 +335,10 @@ export class LiveStore {
       return new LiveSession({ events: ds.events, attacks: ds.attacks, labeled: true, week: 2, patterns });
     });
   };
-  load = (events: AuthEvent[], labeled: boolean, homeCountry: string) => this.swap("file", () => new LiveSession({ events, labeled, homeCountry }));
+  load = (events: AuthEvent[], labeled: boolean, homeCountry: string) => {
+    this.file = { events, labeled, homeCountry };
+    return this.reopen();
+  };
 
   destroy = () => {
     if (this.timer) clearTimeout(this.timer);

@@ -41,7 +41,6 @@ export function Timeline() {
   const band = Math.min(x, WINDOW_MS / size);
   const open = snap.cases.find((c) => c.seq === openCase);
   const sources = open ? [...new Set(open.decision.reasons.map((r) => r.fromSeq))].filter((s) => s !== open.seq && events[s]) : [];
-  const right = x < BINS * 0.55;
   return (
     <div className="relative h-14 min-w-0 flex-1 rounded-[3px] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand">
       <svg viewBox={`0 0 ${BINS} 28`} preserveAspectRatio="none" aria-hidden className="absolute inset-x-0 top-4 h-6 w-full overflow-visible">
@@ -56,7 +55,7 @@ export function Timeline() {
         {snap.pos > 0 && <rect x={x} width={0.35} y={-3} height={33} fill="var(--ink)" />}
       </svg>
       {snap.pos > 0 && (
-        <span aria-hidden className="mini dim absolute -top-0.5 whitespace-nowrap" style={right ? { left: `${((x - band) / BINS) * 100}%` } : { right: `${(1 - x / BINS) * 100}%` }}>
+        <span aria-hidden className="mini dim absolute -top-0.5 whitespace-nowrap" style={{ left: `${(x / BINS) * 100}%`, transform: `translateX(-${(x / BINS) * 100}%)` }}>
           {t.time.window}
         </span>
       )}

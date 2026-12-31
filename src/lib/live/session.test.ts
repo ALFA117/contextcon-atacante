@@ -9,7 +9,7 @@ import { parseEvents } from "../data/events-file";
 import { generateDataset } from "../data/generator";
 import type { Dataset } from "../data/types";
 import { PLANS } from "../try-plans";
-import { ask, findEntity, mostRemembered } from "./ask";
+import { ask, findEntity, lookup, mostRemembered } from "./ask";
 import { LiveSession } from "./session";
 
 const ds = generateDataset({ seed: 42 });
@@ -86,6 +86,52 @@ describe("lo que decide el analista cambia lo que pasa después", () => {
   });
 });
 
+describe("cambiar de opinión no deja cabos sueltos", () => {
+  const farmCases = async () => {
+    const s = await until(open(), (x) => x.cases.filter((c) => c.decision.reasons.some((r) => r.kind === "device_farm")).length >= 2);
+    return { s, two: s.cases.filter((c) => c.decision.reasons.some((r) => r.kind === "device_farm")).slice(0, 2) };
+  };
+  it("dos casos del mismo aparato: liberar el que lo enseñó no borra lo que el otro demuestra", async () => {
+    const { s, two: [a, b] } = await farmCases();
+    s.confirm(a.seq);
+    expect(s.confirm(b.seq).learned).toEqual([]);
+    s.release(a.seq);
+    expect(s.known.map((p) => p.entity)).toEqual([`device:${b.event.deviceId}`]);
+    expect(s.cases.find((c) => c.seq === b.seq)!.learned).toHaveLength(1);
+    expect(s.web.nodes.find((n) => n.id === `device:${b.event.deviceId}`)!.state).toBe("caught");
+    s.release(b.seq);
+    expect(s.known).toEqual([]);
+    // Y sin ningún caso en pie, el aparato deja de estar señalado.
+    expect(s.web.nodes.find((n) => n.id === `device:${b.event.deviceId}`)!.state).toBe("released");
+  });
+  it("dos casos de la misma cuenta: liberar uno no la descongela si el otro la sostiene", async () => {
+    const s = await until(open(), (x) => x.cases.some((c) => c.event.type !== "login_fail" && c.decision.action === "BLOCK"));
+    const first = s.cases.at(-1)!;
+    const user = `user:${first.event.userId}`;
+    s.release(first.seq);
+    await until(s, (x) => x.cases.some((c) => c.seq !== first.seq && c.event.userId === first.event.userId));
+    const second = s.cases.find((c) => c.seq !== first.seq && c.event.userId === first.event.userId);
+    if (!second) throw new Error("La semilla ya no da dos casos de la misma cuenta.");
+    s.confirm(second.seq);
+    s.confirm(first.seq);
+    expect(s.release(first.seq).heldBy).toBe(second.seq);
+    expect(s.isHeld(user)).toBe(true);
+    expect(s.release(second.seq).heldBy).toBeNull();
+    expect(s.isHeld(user)).toBe(false);
+  });
+  it("cada caso sabe qué habría pasado sin memoria compartida", async () => {
+    const s = await end(open());
+    const alone = await runStream(ds, new IsolatedMemory());
+    for (const c of s.cases) {
+      const d = alone.decisions.find((x) => x.seq === c.seq);
+      const by = alone.preventedBy.get(c.seq);
+      expect(c.alone.outcome).toBe(by !== undefined && by !== c.seq ? "prevented" : d ? { ALLOW: "pass", ALERT: "alert", BLOCK: "block" }[d.action] : "pass");
+      expect(c.alone.score).toBe(d?.score ?? 0);
+    }
+    expect(s.cases.filter((c) => c.alone.outcome === "pass").length).toBe(9);
+  });
+});
+
 describe("el ataque del visitante", () => {
   it("con historia suficiente entra entre los demás eventos, en orden y sin tocar lo que ya pasó", async () => {
     const s = await until(open(), (x) => x.canAttack(PLANS.phone));
@@ -131,6 +177,9 @@ describe("preguntarle a la memoria", () => {
     expect(findEntity(s, "la cuenta u034, por favor.")).toBe("user:u034");
     expect(findEntity(s, "hola")).toBeNull();
     expect(findEntity(s, "")).toBeNull();
+    // Con varios que empiezan igual no adivina: los ofrece todos.
+    expect(findEntity(s, "u03")).toBeNull();
+    expect(lookup(s, "u03").starts).toHaveLength(10);
     const a = ask(s, `device:${farm}`);
     expect(a.users.length).toBeGreaterThanOrEqual(3);
     expect(a.cases.length).toBeGreaterThan(0);
