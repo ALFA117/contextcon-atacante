@@ -28,7 +28,7 @@ Live demo:      https://mou-memory.vercel.app/en   (Spanish version at /)
 Control center: https://mou-memory.vercel.app/en/control-center   (run the agents and decide each case yourself)
 How it works:   https://mou-memory.vercel.app/en/how-it-works   (4 steps and one real case, no video needed)
 Source code:    https://github.com/ALFA117/contextcon-atacante
-Video:          ⟨YouTube link, unlisted⟩   (3:28 min, Spanish voice, English subtitles on screen)
+Video:          ⟨YouTube link, unlisted⟩   (2:11 min, Spanish voice, English subtitles on screen)
 Slides (PDF):   ⟨attach docs/mou-memory-slides.pdf⟩
 ```
 
