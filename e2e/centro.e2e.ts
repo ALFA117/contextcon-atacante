@@ -16,6 +16,12 @@ async function open(page: Page, path = "/centro") {
   await expect(btn(page, path === "/centro" ? /^Seguir/ : /^Resume/)).toBeVisible();
   return errors;
 }
+/** Al terminar, un clic inmediato se ignora a propósito. */
+async function again(page: Page) {
+  await expect(btn(page, "Que vuelva la banda")).toBeVisible();
+  await page.waitForTimeout(850);
+  await btn(page, "Que vuelva la banda").click();
+}
 /** Avanza hasta que el caso abierto sea el que se busca. */
 async function until(page: Page, text: string | RegExp) {
   for (let i = 0; i < 14; i++) {
@@ -54,7 +60,7 @@ test("sin decidir nada da las cifras publicadas y la banda vuelve a entrar igual
   // Lo que se salvó se ve en la tabla.
   if (!isMobile) await expect(page.getByRole("button", { name: "Impedido: abrir el caso" }).first()).toBeVisible();
   await expect(page.locator("li").filter({ hasText: /por revisar/ })).toHaveCount(12);
-  await btn(page, "Que vuelva la banda").click();
+  await again(page);
   for (let i = 0; i < 25 && !(await page.getByText("La banda entró a").first().isVisible()); i++) await btn(page, /^Siguiente caso/).click();
   await expect(page.getByText(/no confirmaste su aparato/).first()).toBeVisible();
   expect(errors).toEqual([]);
@@ -68,7 +74,7 @@ test("confirmar la granja se recuerda en la semana 2", async ({ page }) => {
   await expect(page.getByText("Los agentes ya reconocen dev-07d33f")).toBeVisible();
   await expect(page.getByText("Acertaste:")).toBeVisible();
   for (let i = 0; i < 15 && !(await btn(page, "Que vuelva la banda").isVisible()); i++) await btn(page, /^Siguiente caso/).click();
-  await btn(page, "Que vuelva la banda").click();
+  await again(page);
   await expect(page.getByText("Una semana después.").filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByText("Semana 2")).toBeVisible();
   await until(page, "recordado de la semana 1");
@@ -126,6 +132,7 @@ test("lee un archivo propio y explica lo que falla", async ({ page }) => {
   await input.setInputFiles({ name: "malo.json", mimeType: "application/json", buffer: Buffer.from("{no") });
   await expect(page.getByRole("alert").filter({ hasText: "no es JSON válido" })).toBeVisible();
   await expect(btn(page, "Volver a la corrida de ejemplo")).toBeVisible();
+  await page.waitForTimeout(850);
   await btn(page, "Empezar de cero").click();
   // Vuelve a empezar su archivo, no el ejemplo.
   await expect(page.getByText("Tu archivo", { exact: true })).toBeVisible();
@@ -171,10 +178,46 @@ test("el final se ve desde cualquier vista, y la línea de tiempo llega hasta é
   await expect(page.getByText("1,998 de 1,998")).toBeVisible();
   await expect(page.locator("p").filter({ hasText: /^Terminaron los tres días/ }).first()).toBeVisible();
   // El botón principal es el mismo: conserva el foco al cambiar lo que hace.
+  await page.waitForTimeout(850);
   await btn(page, "Que vuelva la banda").focus();
   await page.keyboard.press("Enter");
   await expect(page.getByText("Semana 2")).toBeVisible();
   await expect(page.locator("#cc-main")).toBeFocused();
+});
+
+test("un clic de más en «Siguiente caso» al terminar no borra lo decidido", async ({ page }) => {
+  await open(page);
+  await btn(page, /^Siguiente caso/).click();
+  await btn(page, /^Sí es fraude/).click();
+  const box = (await btn(page, /^Siguiente caso/).boundingBox())!;
+  const x = box.x + box.width / 2;
+  for (let i = 0; i < 16 && !(await page.getByText("1,998 de 1,998").isVisible()); i++) {
+    const now = (await btn(page, /^Siguiente caso/).boundingBox())!;
+    await page.mouse.click(x, now.y + now.height / 2);
+    await page.waitForTimeout(60);
+  }
+  await expect(page.getByText("1,998 de 1,998")).toBeVisible();
+  await expect(page.locator("#cc-fin")).toBeFocused();
+  const main = (await page.locator("#cc-main").boundingBox())!;
+  await page.mouse.click(x, main.y + main.height / 2);
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(1000);
+  await page.keyboard.press("Enter");
+  await expect(page.getByText("1,998 de 1,998")).toBeVisible();
+});
+
+test("en el celular, lo que sigue después de decidir no queda bajo la barra", async ({ page, isMobile }) => {
+  test.skip(!isMobile, "solo en el celular");
+  for (const [width, height] of [[390, 844], [412, 915], [360, 800]]) {
+    await page.setViewportSize({ width, height });
+    await open(page);
+    await btn(page, /^Siguiente caso/).click();
+    await btn(page, /^Siguiente caso/).click();
+    await btn(page, /^Sí es fraude/).click();
+    const next = (await btn(page, "Siguiente por revisar").boundingBox())!;
+    const dock = (await page.locator(".cc-dock").boundingBox())!;
+    expect(next.y + next.height).toBeLessThanOrEqual(dock.y);
+  }
 });
 
 test("el foco no se pierde cuando desaparece lo que se pulsó", async ({ page }) => {
@@ -210,6 +253,8 @@ test("en el celular cada vista empieza por arriba", async ({ page, isMobile }) =
   await page.evaluate(() => scrollTo({ top: 900, behavior: "instant" }));
   await tab(page, "Atacar").click();
   await expect(page.getByRole("heading", { name: "Ataca tú" })).toBeInViewport();
+  // La franja del final queda a la vista, no detrás del reloj.
+  await expect.poll(() => page.evaluate(() => document.getElementById("cc-fin")!.getBoundingClientRect().top - document.getElementById("cc-main")!.closest("[role=group]")!.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(-1);
 });
 
 test("los atajos funcionan, no estorban al escribir y se apagan", async ({ page, isMobile }) => {

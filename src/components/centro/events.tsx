@@ -70,15 +70,13 @@ function Row({ step }: { step: StreamStep }) {
     <div role="row" className="cc-ev" data-new={snap.speed === "normal" || undefined} data-on={(seq !== null && seq === reading && by === null) || undefined}>
       <span role="cell" className="mini dim whitespace-nowrap"><Digits>{clock(lang, e.ts)}</Digits></span>
       <span role="cell" className="min-w-0"><Entity id={`user:${e.userId}`} /></span>
-      <span role="cell" title={top ? t.signal[top.kind] : undefined} className="flex min-w-0 items-baseline">
-        <span className="min-w-0 truncate">
-          <span className={by !== null ? "line-through" : ""}>
-            {t.events.did[e.type]}
-            {e.amount !== undefined && <> <Digits>{money(e.amount)}</Digits></>}
-          </span>
-          {why && <span className="dim">, {why}</span>}
+      <span role="cell" title={top ? t.signal[top.kind] : undefined} className="flex min-w-0 items-baseline max-xl:flex-wrap">
+        <span className={`shrink-0 whitespace-nowrap ${by !== null ? "line-through" : ""}`}>
+          {t.events.did[e.type]}
+          {e.amount !== undefined && <> <Digits>{money(e.amount)}</Digits></>}
         </span>
-        {e.attackId?.startsWith(VISITOR) && <b className="mini ml-1.5 shrink-0 font-semibold">{t.events.yours}</b>}
+        {why && <span className="dim min-w-0 truncate whitespace-pre max-xl:mr-1">, {why}</span>}
+        {e.attackId?.startsWith(VISITOR) && <b className="mini shrink-0 xl:ml-1 font-semibold">{t.events.yours}</b>}
       </span>
       <span role="cell" data-hub><Entity id={hub} known={known(hub)} /></span>
       <span role="cell" data-result className={`mini ${TONE[result]}`}>

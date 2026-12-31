@@ -78,6 +78,8 @@
 
 /* Ya decidido no estorba: en el celular baja con lo demás en vez de tapar el caso. */
 .cc-decide[data-done] { position: static; }
+/* Lo que recibe el foco se detiene entre la barra de arriba y la de abajo, no detrás de ellas. */
+@media (max-width: 1279px) { .cc-decide[data-done], .cc-scroll li > button { scroll-margin: 200px 0 calc(72px + env(safe-area-inset-bottom)); } }
 
 /* El control real va encima de las barras: solo se dibuja su cursor. */
 .cc-range { appearance: none; background: transparent; margin: 0; }

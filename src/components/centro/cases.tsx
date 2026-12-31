@@ -83,7 +83,8 @@ function From({ r, c }: { r: Reason; c: Case }) {
     const p = snap.known.find((x) => x.entity === r.entity);
     const before = snap.remembered.some((x) => x.entity === r.entity);
     // La hora solo se dice si el caso es de esta misma corrida.
-    if (!p) return t.cases.from.undone;
+    // Si se cambió la decisión de donde venía, el patrón puede seguir en pie por este mismo caso o por uno posterior: eso no es recordar.
+    if (!p || (!before && p.seq >= c.seq)) return t.cases.from.undone;
     text = before ? t.cases.from.week1 : snap.events[p.seq] ? t.cases.from.confirmed(clock(lang, snap.events[p.seq].ts)) : null;
   } else if (r.fromSeq !== c.seq && snap.events[r.fromSeq]) text = t.cases.from.memory(span(lang, Date.parse(c.event.ts) - Date.parse(snap.events[r.fromSeq].ts)));
   return text ? <mark className="cc-mark">{text}</mark> : t.cases.from.now;

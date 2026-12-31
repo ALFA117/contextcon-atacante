@@ -155,11 +155,11 @@ const es = {
   end: {
     run: (confirmed: number) => (confirmed ? `Terminaron los tres días. Los agentes aprendieron ${n(confirmed, "patrón", "patrones")} de lo que confirmaste.` : "Terminaron los tres días y no confirmaste ningún patrón: la próxima vez empezarán de cero."),
     next: "Que vuelva la banda",
-    week2: (knew: number, forgot: number, freed: boolean) =>
+    week2: (knew: number, forgot: number, learned: boolean) =>
       knew < forgot
         ? `La banda entró a ${n(knew, "cuenta", "cuentas")} con el mismo aparato. Sin lo que confirmaste habría entrado a ${forgot}.`
-        : freed || knew > forgot
-          ? `La banda entró a ${n(knew, "cuenta", "cuentas")}: liberaste accesos que eran suyos. Sin tocar nada habría entrado a ${forgot}.`
+        : learned || knew > forgot
+          ? `La banda entró a ${n(knew, "cuenta", "cuentas")}: liberaste accesos que eran suyos.${knew > forgot ? ` Sin tocar nada habría entrado a ${forgot}.` : ""}`
           : `La banda entró a ${n(knew, "cuenta", "cuentas")}, lo mismo que sin aprender nada: en la semana 1 no confirmaste su aparato.`,
     took: (money: string) => `Se llevó ${money}.`,
     later: "Una semana después.",
@@ -287,7 +287,7 @@ const en: CentroDict = {
     title: "Events",
     all: "Show all",
     quiet: (x, stopped) => [x > stopped && `${n(x - stopped, "event", "events")} with nothing to report`, stopped > 0 && `${stopped} prevented by a block`].filter(Boolean).join(", "),
-    did: { login_ok: "Logged in", login_fail: "Failed login", password_change: "Changed password", email_change: "Changed email", mfa_change: "Changed MFA", payout: "Withdrew" },
+    did: { login_ok: "Logged in", login_fail: "Failed login", password_change: "Changed password", email_change: "Changed email", mfa_change: "Changed MFA", payout: "Payout" },
     why: { foreign_fail: "abroad", foreign_login: "abroad", ip_bruteforce: "in bulk", impossible_travel: "too far", new_device: "new device", device_shared: "shared device", ip_known_bad: "known bad IP", payout_after_change: "after a change", change_burst: "several changes" },
     open: (result) => `${result}: open the case`,
     cols: { time: "Time", user: "Account", what: "Action", device: "Device/network", net: "Network", result: "Result" },
@@ -393,11 +393,11 @@ const en: CentroDict = {
   end: {
     run: (confirmed) => (confirmed ? `The three days are over. The agents learned ${n(confirmed, "pattern", "patterns")} from what you confirmed.` : "The three days are over and you confirmed no pattern: next time they start from zero."),
     next: "Bring the gang back",
-    week2: (knew, forgot, freed) =>
+    week2: (knew, forgot, learned) =>
       knew < forgot
         ? `The gang got into ${n(knew, "account", "accounts")} with the same device. Without what you confirmed it would have been ${forgot}.`
-        : freed || knew > forgot
-          ? `The gang got into ${n(knew, "account", "accounts")}: you released logins that were theirs. If you had left them alone it would have been ${forgot}.`
+        : learned || knew > forgot
+          ? `The gang got into ${n(knew, "account", "accounts")}: you released logins that were theirs.${knew > forgot ? ` If you had left them alone it would have been ${forgot}.` : ""}`
           : `The gang got into ${n(knew, "account", "accounts")}, the same as with nothing learned: you did not confirm its device in week 1.`,
     took: (money) => `It took ${money}.`,
     later: "One week later.",

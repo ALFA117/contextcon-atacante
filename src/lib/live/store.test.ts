@@ -134,11 +134,24 @@ describe("el reloj del centro de control", () => {
     await store.weekLater();
     while (snap().status !== "ended") await store.nextCase();
     const b = snap().back!;
-    expect([b.freed, b.knew.accounts]).toEqual([false, b.forgot.accounts]);
+    expect([b.learned, b.knew.accounts]).toEqual([false, b.forgot.accounts]);
   });
 
   it("adelantar hasta el final llega al último evento", async () => {
     await store.goTo(Infinity);
     expect(snap()).toMatchObject({ status: "ended", pos: 1998 });
+  });
+
+  it("liberar en la semana 2 un caso que no cambió nada no se cuenta como la causa", async () => {
+    await store.weekLater();
+    while (snap().status !== "ended") await store.nextCase();
+    const farm = snap().cases.filter((c) => c.truth && c.decision.reasons.some((r) => r.kind === "device_farm"));
+    await store.weekLater();
+    while (snap().status !== "ended") {
+      await store.nextCase();
+      if (snap().cases[0]?.seq === farm[0].seq) await store.release(farm[0].seq);
+    }
+    expect(snap().cases.some((c) => c.status === "released")).toBe(true);
+    expect(snap().back!.learned).toBe(false);
   });
 });

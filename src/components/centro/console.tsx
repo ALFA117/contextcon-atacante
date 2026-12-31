@@ -36,21 +36,30 @@ export default function Console({ lang }: { lang: Lang }) {
   const pick = picked.run === snap.run ? picked.id : null;
   const openCase = opened.run === snap.run ? opened.seq : null;
   const setPick = useCallback((id: string | null) => setPicked({ run: store.getSnapshot().run, id }), [store]);
-  const setOpenCase = useCallback((seq: number | null) => setOpened({ run: store.getSnapshot().run, seq }), [store]);
   const reading = side === "cases" ? openCase : null;
   const [keys, setKeys] = useState(true);
   const bar = useRef<HTMLDivElement>(null);
-  const body = useRef<HTMLDivElement>(null);
+  const top = useRef<HTMLDivElement>(null);
+  const endedAt = useRef(0);
   const goal = useRef<{ id: string; until: number } | null>(null);
   const focusNext = useCallback((id: string) => {
     goal.current = { id, until: performance.now() + 1500 };
   }, []);
   // En el celular todas las vistas comparten el desplazamiento: al cambiar de una a otra se empieza por arriba, no a la mitad.
-  useEffect(() => {
-    if (innerWidth >= 1280 || !bar.current || !body.current) return;
-    const gap = body.current.getBoundingClientRect().top - bar.current.getBoundingClientRect().bottom;
-    if (gap < -1) scrollBy({ top: gap, behavior: "instant" });
-  }, [view, pick, openCase, snap.run]);
+  const toTop = useCallback(() => {
+    requestAnimationFrame(() => {
+      if (innerWidth >= 1280 || !bar.current || !top.current) return;
+      const gap = top.current.getBoundingClientRect().top - bar.current.getBoundingClientRect().bottom;
+      if (gap < -1) scrollBy({ top: gap, behavior: "instant" });
+    });
+  }, []);
+  const setOpenCase = useCallback(
+    (seq: number | null) => {
+      setOpened({ run: store.getSnapshot().run, seq });
+      if (seq !== null) toTop();
+    },
+    [store, toTop],
+  );
   // Sin dependencias a propósito: lo que se busca puede tardar uno o dos dibujos en aparecer.
   useEffect(() => {
     const g = goal.current;
@@ -67,7 +76,8 @@ export default function Console({ lang }: { lang: Lang }) {
   const setView = useCallback((v: View) => {
     show(v);
     if (SIDE.includes(v)) setSide(v);
-  }, []);
+    toTop();
+  }, [toTop]);
   const look = useCallback(
     (id: string | null, stay = false) => {
       setPick(id);
@@ -80,7 +90,7 @@ export default function Console({ lang }: { lang: Lang }) {
   const nextCase = useCallback(async () => {
     const pressed = document.activeElement?.id === "cc-sig";
     await store.nextCase();
-    if (pressed && store.getSnapshot().status === "ended") focusNext("cc-main");
+    if (pressed && store.getSnapshot().status === "ended") focusNext("cc-fin");
     const c = store.getSnapshot().cases[0];
     if (!c) return;
     setPick(null);
@@ -117,13 +127,22 @@ export default function Console({ lang }: { lang: Lang }) {
   const latest = snap.cases[0];
   const again = ended && snap.source === "run"; // terminó la semana 1: lo que sigue es ver si se aprendió algo
   const motion = () => !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Quien venía pulsando «Siguiente caso» o «Pausar» puede dar un clic de más justo al terminar: ese no cuenta.
+  useEffect(() => {
+    if (ended) endedAt.current = performance.now();
+  }, [ended]);
+  const tooSoon = () => ended && performance.now() - endedAt.current < 800;
   const main = async () => {
+    if (tooSoon()) return;
     if (!ended) return playing ? store.pause() : store.play();
+    toTop();
     if (!again) return void store.restart();
     await store.weekLater();
     await store.begin(motion());
   };
   const restart = () => {
+    if (tooSoon()) return;
+    toTop();
     focusNext("cc-main");
     void store.restart();
   };
@@ -142,15 +161,15 @@ export default function Console({ lang }: { lang: Lang }) {
       <div className="contents" data-source={snap.source}>
         {/* Reloj de la corrida */}
         <div ref={bar} className="z-20 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line-strong bg-base px-4 py-2 max-xl:sticky max-xl:top-0 xl:h-[72px] xl:flex-nowrap" role="group" aria-label={t.controls.label}>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 max-sm:w-full">
             {/* Siempre el mismo botón, aunque cambie lo que hace: así no se pierde el foco de quien lo pulsó. */}
             <button id="cc-main" type="button" className="cc-btn min-w-[128px] max-[359px]:min-w-0" data-main onClick={() => void main()}>
               {ended && !again ? <RotateCcw {...ICON} /> : playing ? <Pause {...ICON} /> : <Play {...ICON} />}{" "}
               {again ? t.end.next : ended ? t.controls.restart : playing ? t.controls.pause : snap.pos ? t.controls.resume : t.controls.play} {!ended && <kbd>P</kbd>}
             </button>
-            {!ended && <button id="cc-sig" type="button" className="cc-btn" onClick={nextCase}>{t.controls.next} <kbd>N</kbd></button>}
-            {snap.pos > 0 && (!ended || again) && <button type="button" className="cc-btn min-w-11 px-0! xl:min-w-8" aria-label={t.controls.restart} title={t.controls.restart} onClick={restart}><RotateCcw {...ICON} /></button>}
-            {!ended && <button type="button" className="cc-btn max-sm:hidden" onClick={() => void store.stepOnce()}>{t.controls.step}</button>}
+            <button id="cc-sig" type="button" className={`cc-btn ${ended ? "max-sm:hidden" : ""}`} disabled={ended} onClick={nextCase}>{t.controls.next} <kbd>N</kbd></button>
+            <button type="button" className="cc-btn max-sm:hidden" disabled={ended} onClick={() => void store.stepOnce()}>{t.controls.step}</button>
+            {snap.pos > 0 && (!ended || again) && <button type="button" className="cc-btn min-w-11 px-0! max-sm:ml-auto xl:min-w-8" aria-label={t.controls.restart} title={t.controls.restart} onClick={restart}><RotateCcw {...ICON} /></button>}
           </div>
           <div role="radiogroup" aria-label={t.controls.speed} onKeyDown={arrowRadio} className="cc-pair max-sm:hidden">
             {(["normal", "fast"] as const).map((s) => (
@@ -183,8 +202,9 @@ export default function Console({ lang }: { lang: Lang }) {
           )}
         </div>
 
+        <div ref={top} aria-hidden />
         <Ending />
-        <div ref={body} className="cc-body">
+        <div className="cc-body">
           <section className="cc-zone" data-hide={view !== "events" || undefined} aria-label={t.events.title}><Events /></section>
           <section className="cc-zone" data-floor data-hide={view !== "web" || undefined} aria-label={t.web.title}><Loom /></section>
           <Agents />
