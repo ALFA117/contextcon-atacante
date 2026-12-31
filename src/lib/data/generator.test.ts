@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { runStream } from "../agents/pipeline";
+import { LocalSharedMemory } from "../agents/local-memory";
 import { generateDataset } from "./generator";
 
 describe("generateDataset", () => {
@@ -44,5 +46,48 @@ describe("generateDataset", () => {
   it("los ataques son una minoría del tráfico", () => {
     const share = ds.events.filter((e) => e.attackId).length / ds.events.length;
     expect(share).toBeLessThan(0.05);
+  });
+
+  // Con un comparador válido, cualquier algoritmo estable ordena igual. Si algo del camino ordena «al azar», aquí cambia el resultado,
+  // que fue lo que pasó en Firefox: otras víctimas y $85,500 en vez de $84,500.
+  it("da lo mismo en un navegador que ordena con otro algoritmo", async () => {
+    const run = async () => {
+      const data = generateDataset({ seed: 42 });
+      return { data, decisions: (await runStream(data, new LocalSharedMemory())).decisions };
+    };
+    const expected = await run();
+    const native = Array.prototype.sort;
+    let used = 0;
+    Array.prototype.sort = function <T>(this: T[], cmp?: (a: T, b: T) => number) {
+      if (!cmp) return native.call(this) as T[];
+      used++;
+      // Burbuja: estable, y pregunta en otro orden que Node.
+      for (let n = this.length; n > 1; ) {
+        let last = 0;
+        for (let i = 1; i < n; i++) if (cmp(this[i - 1], this[i]) > 0) [this[i - 1], this[i], last] = [this[i], this[i - 1], i];
+        n = last;
+      }
+      return this;
+    };
+    try {
+      const other = await run();
+      expect(used).toBeGreaterThan(0);
+      expect(JSON.stringify(other)).toBe(JSON.stringify(expected));
+    } finally {
+      Array.prototype.sort = native;
+    }
+  });
+
+  it("los datos publicados no cambian: víctimas y dinero de la semilla 42", () => {
+    expect(ds.attacks.reduce((sum, a) => sum + a.stolenAmount, 0)).toMatchInlineSnapshot(`135000`);
+    expect(ds.attacks.map((a) => a.victims.slice(0, 3).join())).toMatchInlineSnapshot(`
+      [
+        "u002",
+        "u047",
+        "u012,u049,u033",
+        "u017",
+        "u003",
+      ]
+    `);
   });
 });

@@ -12,6 +12,32 @@ function rng(seed: number) {
   };
 }
 
+/**
+ * Revuelve con el azar de la semilla. No usa sort(() => r() - 0.5): cada navegador ordena con su propio algoritmo, y Firefox sacaba
+ * otras víctimas y otras cifras. Este es el de Node (una racha inicial y luego inserción binaria), con el que se hicieron las
+ * corridas publicadas, así que con 8 a 63 elementos da lo mismo que antes.
+ */
+function shuffle<T>(items: readonly T[], r: () => number): T[] {
+  const out = [...items];
+  if (out.length < 2) return out;
+  const before = () => r() < 0.5;
+  const down = before();
+  let run = 2;
+  while (run < out.length && before() === down) run++;
+  if (down) out.unshift(...out.splice(0, run).reverse());
+  for (let i = run; i < out.length; i++) {
+    let lo = 0;
+    let hi = i;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (before()) hi = mid;
+      else lo = mid + 1;
+    }
+    out.splice(lo, 0, ...out.splice(i, 1));
+  }
+  return out;
+}
+
 const CITIES = {
   CDMX: { country: "MX", lat: 19.43, lon: -99.13 },
   Guadalajara: { country: "MX", lat: 20.67, lon: -103.35 },
@@ -133,7 +159,7 @@ export function generateDataset({ seed = 42, users = 50, normalEvents = 1940, re
     attacks.push({ id, kind, description, victims, ips, devices });
     return id;
   };
-  const victimsPool = [...profiles].filter((p) => p !== traveler).sort(() => r() - 0.5);
+  const victimsPool = shuffle(profiles.filter((p) => p !== traveler), r);
   const takeVictims = (n: number) => victimsPool.splice(0, n);
   const freshFarm = `dev-${hex(6)}`;
   const farmDevice = returning?.farmDevice ?? freshFarm;
